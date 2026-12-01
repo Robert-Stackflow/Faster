@@ -55,13 +55,22 @@ jobs:
           }
           Start-Process -FilePath $exe -WindowStyle Hidden
           $deadline = [DateTime]::UtcNow.AddSeconds(45)
+          $ping = $null
+          $webview = @()
+          $lastError = $null
           do {
-            $ping = Invoke-RestMethod 'http://127.0.0.1:29111/ping' -TimeoutSec 2 -ErrorAction SilentlyContinue
-            $webview = Invoke-RestMethod 'http://127.0.0.1:9223/json/list' -TimeoutSec 2 -ErrorAction SilentlyContinue
-            if ($ping.product -eq 'faster' -and @($webview | Where-Object { $_.type -eq 'page' }).Count -gt 0) { exit 0 }
+            try {
+              $ping = Invoke-RestMethod 'http://127.0.0.1:29111/ping' -TimeoutSec 2 -ErrorAction Stop
+              $webview = Invoke-RestMethod 'http://127.0.0.1:9223/json/list' -TimeoutSec 2 -ErrorAction Stop
+              if ($ping.product -eq 'faster' -and @($webview | Where-Object { $_.type -eq 'page' }).Count -gt 0) { exit 0 }
+            } catch {
+              $lastError = $_.Exception.Message
+            }
             Start-Sleep -Milliseconds 500
           } while ([DateTime]::UtcNow -lt $deadline)
-          throw "Faster API: $($ping.product); WebView2 targets: $(@($webview | Where-Object { $_.type }).Count)."
+          $edge = @(Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'")
+          $debugFlags = @($edge | Where-Object { $_.CommandLine -match '\bremote-debugging-port=9223\b' }).Count
+          throw "Faster API: $($ping.product); WebView2 processes: $($edge.Count); processes with debug flag: $debugFlags. $lastError"
       - name: Check the installed updater during an outage
         if: ${{ !cancelled() && steps.desktop.outcome == 'success' }}
         working-directory: extension
