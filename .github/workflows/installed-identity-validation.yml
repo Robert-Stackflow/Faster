@@ -43,6 +43,7 @@ jobs:
           $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
           $launcher = [IO.Path]::GetFullPath($manifest.path, (Split-Path -Path $path -Parent))
           $exe = Join-Path (Split-Path -Path $launcher -Parent) 'Faster.exe'
+          "FASTER_E2E_INSTALLED_EXE=$exe" >> $env:GITHUB_ENV
           # Elevated WebView2 hosts ignore environment flags and per-user policy.
           $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
           New-Item -Path $policy -Force | Out-Null
@@ -72,3 +73,39 @@ jobs:
         env:
           FASTER_E2E_UPDATE_VERSION: '4.1.4'
         run: pnpm exec playwright test -c e2e --grep 'checks, verifies and installs the signed Faster release'
+      - name: Confirm the new Windows executable and running version
+        env:
+          FASTER_E2E_UPDATE_VERSION: '4.1.4'
+        run: |
+          $exe = $env:FASTER_E2E_INSTALLED_EXE
+          $expected = $env:FASTER_E2E_UPDATE_VERSION
+          $deadline = [DateTime]::UtcNow.AddSeconds(120)
+          do {
+            $file = Get-Item -LiteralPath $exe -ErrorAction SilentlyContinue
+            $installed = $file.VersionInfo.ProductVersion
+            if ($installed -eq $expected) { break }
+            Start-Sleep -Milliseconds 500
+          } while ([DateTime]::UtcNow -lt $deadline)
+          if ($installed -ne $expected) { throw "Installed Faster version is '$installed', expected '$expected'." }
+          Write-Output "Installed Faster.exe reports $installed."
+
+          $deadline = [DateTime]::UtcNow.AddSeconds(45)
+          $restartAfter = [DateTime]::UtcNow.AddSeconds(10)
+          $startedByTest = $false
+          do {
+            try {
+              $ping = Invoke-RestMethod 'http://127.0.0.1:29111/ping' -TimeoutSec 2 -ErrorAction Stop
+              if ($ping.product -eq 'faster' -and $ping.version -eq $expected) {
+                Write-Output "Running Faster reports $expected (started by test: $startedByTest)."
+                exit 0
+              }
+            } catch {
+              $lastError = $_.Exception.Message
+            }
+            if (-not $startedByTest -and [DateTime]::UtcNow -gt $restartAfter -and -not (Get-Process -Name Faster -ErrorAction SilentlyContinue)) {
+              Start-Process -FilePath $exe -WindowStyle Hidden
+              $startedByTest = $true
+            }
+            Start-Sleep -Milliseconds 500
+          } while ([DateTime]::UtcNow -lt $deadline)
+          throw "Installed Faster $installed did not answer as $expected. $lastError"

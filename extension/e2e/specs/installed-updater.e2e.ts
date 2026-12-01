@@ -55,6 +55,10 @@ test('checks, verifies and installs the signed Faster release', async () => {
       throw error;
     }
   }
+  if (process.platform === 'win32' && process.env.FASTER_E2E_INSTALLED_EXE) {
+    // The installed Windows workflow checks both the executable and the running version.
+    return;
+  }
   await until(
     `Faster ${expected} to start after installation`,
     async () => (await invokeDesktop<string>('plugin:app|version', {})) === expected,
