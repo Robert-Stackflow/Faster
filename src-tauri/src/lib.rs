@@ -131,7 +131,11 @@ pub(crate) fn read_pref_bool(app: &tauri::AppHandle, key: &str, default: bool) -
 }
 
 fn keep_window_state_enabled(app: &tauri::AppHandle) -> bool {
-    read_pref_bool(app, "keepWindowState", false)
+    read_pref_bool(app, "keepWindowState", true)
+}
+
+fn auto_hide_window_enabled(app: &tauri::AppHandle) -> bool {
+    read_pref_bool(app, "autoHideWindow", true)
 }
 
 /// Restores window geometry when the user has opted into window-state restore.
@@ -351,6 +355,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(commands::bt_blocklist::BtPeerBlocklistUpdateState::new());
     app.manage(services::http_api::HttpApiState::new());
     app.manage(services::downloads::Handoffs::default());
+    app.manage(services::downloads::recapture::Recaptures::default());
     app.manage(commands::DownloadPreviewState::default());
     #[cfg(target_os = "linux")]
     app.manage(services::notification::LinuxNotificationRegistry::new());
@@ -461,7 +466,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // Windows, restoring a maximized state shows the hidden window.
     let silent_autostart = std::env::args()
         .any(|a| a == "--autostart" || a.starts_with("--autostart="))
-        && read_pref_bool(app.handle(), "autoHideWindow", false);
+        && auto_hide_window_enabled(app.handle());
     if silent_autostart {
         DEFERRED_WINDOW_STATE.store(true, std::sync::atomic::Ordering::SeqCst);
     } else if let Some(w) = app.get_webview_window("main") {
@@ -494,7 +499,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "macos")]
     {
         let is_autostart = std::env::args().any(|a| a == "--autostart");
-        let hide_dock = read_pref_bool(app.handle(), "autoHideWindow", false)
+        let hide_dock = auto_hide_window_enabled(app.handle())
             && read_pref_bool(app.handle(), "hideDockOnMinimize", false);
         if hide_dock && is_autostart {
             use tauri::ActivationPolicy;
@@ -523,7 +528,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     {
         let is_autostart =
             std::env::args().any(|a| a == "--autostart" || a.starts_with("--autostart="));
-        let auto_hide = read_pref_bool(app.handle(), "autoHideWindow", false);
+        let auto_hide = auto_hide_window_enabled(app.handle());
 
         let should_hide = is_autostart && auto_hide;
 
@@ -903,6 +908,10 @@ pub fn run() {
             commands::aria2_get_redirect_target,
             commands::aria2_add_uri,
             commands::aria2_replace_uri,
+            commands::create_separate_link_task,
+            services::downloads::recapture::begin_link_recapture,
+            services::downloads::recapture::take_link_recapture,
+            services::downloads::recapture::cancel_link_recapture,
             commands::tasks_find_duplicates,
             commands::tasks_set_detailed,
             commands::resolve_file_category,
@@ -923,6 +932,9 @@ pub fn run() {
             commands::aria2_batch_delete_tasks,
             commands::aria2_finish_sharing,
             commands::aria2_batch_finish_sharing,
+            services::tasks::queues::list_task_queues,
+            services::tasks::queues::save_task_queue,
+            services::tasks::queues::move_tasks_to_queue,
             commands::aria2_force_pause,
             commands::aria2_pause,
             commands::aria2_unpause,

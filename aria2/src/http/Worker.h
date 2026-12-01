@@ -26,6 +26,7 @@ public:
   std::string ifRange;     // the validator this request was sent with
 
   // Final response of this request.
+  bool ftp = false;
   long status = 0;
   bool accepted = false;
   bool done = false; // assignment complete; an abort is not a failure

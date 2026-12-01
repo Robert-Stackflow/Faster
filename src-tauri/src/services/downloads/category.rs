@@ -102,7 +102,12 @@ fn extensions(value: &str) -> Vec<String> {
 
 fn file_name(value: &str) -> String {
     match url::Url::parse(value) {
-        Ok(url) if matches!(url.scheme(), "http" | "https" | "ftp" | "ftps" | "sftp") => {
+        Ok(url)
+            if matches!(
+                url.scheme(),
+                "http" | "https" | "ftp" | "ftps" | "ftpes" | "sftp"
+            ) =>
+        {
             urlencoding::decode(url.path())
                 .map(std::borrow::Cow::into_owned)
                 .unwrap_or_else(|_| url.path().to_owned())

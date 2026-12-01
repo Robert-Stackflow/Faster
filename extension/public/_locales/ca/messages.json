@@ -423,7 +423,13 @@
     "message": "Baixant al navegador"
   },
   "notification_desktop_unreachable_body": {
-    "message": "El Faster no ha respost a temps; el navegador continua aquesta baixada."
+    "message": "Faster no està disponible. El navegador continua la baixada."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "No s’ha pogut enviar a Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Obre Faster o comprova la connexió a Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Tasca enviada",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Mostra’n més"
+  },
+  "page_send_replacement": {
+    "message": "Envia l’enllaç de substitució"
   },
   "page_send": {
     "message": "Envia a Faster"

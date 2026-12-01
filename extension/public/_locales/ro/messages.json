@@ -423,7 +423,13 @@
     "message": "Descărcare în browser"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster nu a răspuns la timp, așa că browserul continuă această descărcare."
+    "message": "Faster nu este disponibil. Browserul continuă descărcarea."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Trimiterea către Faster a eșuat"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Deschide Faster sau verifică conexiunea în Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Sarcină trimisă",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Arată mai multe"
+  },
+  "page_send_replacement": {
+    "message": "Trimite linkul de înlocuire"
   },
   "page_send": {
     "message": "Trimite către Faster"

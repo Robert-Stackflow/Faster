@@ -11,6 +11,7 @@
 #include "http/Checksum.h"
 #include "http/Client.h"
 #include "http/Request.h"
+#include "http/Probe.h"
 #include "http/Worker.h"
 #include "media/MediaTask.h"
 #include "state/StateStore.h"
@@ -31,6 +32,52 @@ using namespace std::chrono_literals;
 namespace {
 
 constexpr auto tickInterval = 500ms;
+
+// Strong entity tags are scoped to a resource. Compare the origin and encoded
+// path and retain representation-selecting parameters even for presigned URLs.
+std::string resourceQuery(const uri::Parts& url)
+{
+  auto query = text::split(url.query, '&', true);
+  const auto aws = url.host.ends_with(".amazonaws.com") &&
+                   url.host.find(".s3") != std::string::npos;
+  const auto google = url.host == "storage.googleapis.com" ||
+                      url.host.ends_with(".storage.googleapis.com");
+  const auto azure = url.host.ends_with(".blob.core.windows.net");
+  std::erase_if(query, [&](const std::string& pair) {
+    const auto name = std::string_view(pair).substr(0, pair.find('='));
+    if (aws || google) {
+      const auto prefix = aws ? std::string_view("X-Amz-")
+                              : std::string_view("X-Goog-");
+      if (!name.starts_with(prefix)) {
+        return false;
+      }
+      const auto field = name.substr(prefix.size());
+      return field == "Algorithm" || field == "Credential" || field == "Date" ||
+             field == "Expires" || field == "SignedHeaders" ||
+             field == "Signature" || field == "Security-Token";
+    }
+    return azure && (name == "sig" || name == "st" || name == "se" ||
+                     name == "sv" || name == "sp" || name == "spr" ||
+                     name == "sr" || name == "sip");
+  });
+  return text::join(query, "&");
+}
+
+bool sameHttpResource(std::string_view a, std::string_view b)
+{
+  const auto first = uri::parse(a);
+  const auto second = uri::parse(b);
+  return first && second && uri::sameOrigin(a, b) &&
+         (first->scheme == "http" || first->scheme == "https") &&
+         first->user == second->user && first->password == second->password &&
+         first->path == second->path &&
+         resourceQuery(*first) == resourceQuery(*second);
+}
+
+bool identityEncoding(std::string_view encoding)
+{
+  return encoding.empty() || text::iequals(encoding, "identity");
+}
 
 // The extension a file of this media type takes when its name has none, as
 // browsers name such downloads; empty for types without a clear one.
@@ -303,7 +350,7 @@ void Worker::onHeader(std::string_view line)
 size_t Worker::onData(const char* data, size_t size)
 {
   if (!accepted) {
-    // SFTP has no header block; its first bytes stand for the response.
+    // FTP and SFTP have no HTTP header block.
     task_.accept(*this);
     if (!accepted) {
       return 0;
@@ -316,6 +363,14 @@ void Worker::onDone(CURLcode result) { task_.finished(*this, result); }
 
 // ---------------------------------------------------------------- HttpTask --
 
+HttpTask::Source HttpTask::Source::from(std::string url)
+{
+  const auto parts = uri::parse(url);
+  return Source{.uri = std::move(url),
+                .host = parts ? parts->host : "",
+                .ftp = parts && uri::isFtpScheme(parts->scheme)};
+}
+
 HttpTask::HttpTask(Engine& engine, Gid gid, std::shared_ptr<Options> options,
                    std::vector<std::string> uris)
     : Task(engine, gid, std::move(options)),
@@ -323,9 +378,7 @@ HttpTask::HttpTask(Engine& engine, Gid gid, std::shared_ptr<Options> options,
       ticker_(engine.io())
 {
   for (auto& uri : uris) {
-    const auto parts = uri::parse(uri);
-    sources_.push_back(
-        Source{.uri = std::move(uri), .host = parts ? parts->host : ""});
+    sources_.push_back(Source::from(std::move(uri)));
   }
 }
 
@@ -339,7 +392,10 @@ HttpTask::~HttpTask()
 
 bool HttpTask::parallel() const
 {
-  return ranged_ && !single_ && planner_.length() > 0;
+  return ranged_ && !single_ && planner_.length() > 0 &&
+         std::none_of(sources_.begin(), sources_.end(), [](const Source& source) {
+           return source.ftp;
+         });
 }
 
 int HttpTask::connectionTarget() const
@@ -463,14 +519,19 @@ void HttpTask::start()
   // file means the partial download was deleted and starts over.
   if (!options().flag("remove-control-file") && !options().flag("dry-run")) {
     const auto record = storedRecord();
+    if (record) {
+      verifiedRefresh_ = record->verifiedRefresh;
+    }
     const auto suffix = record && record->totalLength > 0
-                            ? storedSuffix(record->path)
+                            ? storedSuffix(*record)
                             : std::nullopt;
     if (suffix) {
       path_ = record->path;
       suffix_ = *suffix;
       owned_ = true;
       etag_ = record->etag;
+      finalUrl_ = record->finalUrl;
+      verifiedRefresh_ = record->verifiedRefresh;
       lastModified_ = record->lastModified;
       planner_.setLength(record->totalLength);
       planner_.restore(record->completed);
@@ -483,6 +544,10 @@ void HttpTask::start()
       openOutput(false);
       return;
     }
+  }
+  if (verifiedRefresh_) {
+    abort(ErrorCode::CannotResume, "The verified partial file is unavailable");
+    return;
   }
   launch();
 }
@@ -796,6 +861,7 @@ void HttpTask::startWorker(int id, size_t slot, size_t sourceIndex,
   auto worker =
       std::make_shared<Worker>(*this, id, slot, sourceIndex, begin, requestEnd);
   const auto& url = source.redirect.empty() ? source.uri : source.redirect;
+  worker->ftp = source.ftp;
   worker->redirected = !source.redirect.empty();
   try {
     engine().http().configure(*worker, options(), url, source.uri);
@@ -822,7 +888,12 @@ void HttpTask::startWorker(int id, size_t slot, size_t sourceIndex,
   const bool bounded = requestEnd != unbounded;
   const auto range = std::to_string(begin) + '-' +
                      (bounded ? std::to_string(requestEnd - 1) : std::string());
-  if (ranged_) {
+  if (worker->ftp && begin > 0) {
+    // FTP REST starts at a byte offset. curl rejects a REST failure before
+    // streaming, so a server cannot overwrite the saved prefix.
+    curl_easy_setopt(easy, CURLOPT_RESUME_FROM_LARGE, static_cast<curl_off_t>(begin));
+  }
+  else if (ranged_ && !worker->ftp) {
     curl_easy_setopt(easy, CURLOPT_RANGE, range.c_str());
   }
   // Ranges address the stored representation; decoding is for one stream.
@@ -831,7 +902,7 @@ void HttpTask::startWorker(int id, size_t slot, size_t sourceIndex,
   curl_easy_setopt(easy, CURLOPT_HTTP_CONTENT_DECODING, decode ? 1L : 0L);
   const auto [etag, modified] = validators(source);
   const auto validator = etag.empty() ? modified : etag;
-  if (ranged_ && !validator.empty()) {
+  if (ranged_ && !worker->ftp && !validator.empty()) {
     worker->header("If-Range: " + validator);
     worker->ifRange = validator;
   }
@@ -875,7 +946,7 @@ bool HttpTask::rangesIgnored(Worker& worker)
   }
   // Without ranges the only way forward rewrites from byte 0, which would
   // destroy a prefix this task does not own.
-  if (!owned_ && !path_.empty()) {
+  if (verifiedRefresh_ || (!owned_ && !path_.empty())) {
     abort(ErrorCode::CannotResume,
           fmt::format("The server ignores byte ranges; {} was left unchanged",
                       path_));
@@ -934,8 +1005,30 @@ void HttpTask::accept(Worker& worker)
     return;
   }
   auto& source = sources_[worker.source];
+  if (verifiedRefresh_) {
+    const auto range = parseContentRange(worker.contentRange);
+    if (worker.status != 206 || !range || range->first != worker.begin ||
+        range->total != planner_.length() || strongTag(worker.etag) != etag_ ||
+        !sameHttpResource(finalUrl_, worker.effectiveUrl()) ||
+        !identityEncoding(worker.contentEncoding)) {
+      changed("refreshed source no longer matches");
+      return;
+    }
+  }
   int64_t total = -1;
-  if (worker.status == 206) {
+  curl_off_t ftpTime = -1;
+  if (worker.ftp) {
+    curl_off_t remaining = -1;
+    curl_easy_getinfo(worker.easy(), CURLINFO_CONTENT_LENGTH_DOWNLOAD_T,
+                      &remaining);
+    if (remaining >= 0 && remaining <= unbounded - worker.begin) {
+      total = worker.begin + remaining;
+    }
+    curl_easy_getinfo(worker.easy(), CURLINFO_FILETIME_T, &ftpTime);
+    if (ftpTime >= 0) {
+      worker.lastModified = "ftp:" + std::to_string(ftpTime);
+    }
+  } else if (worker.status == 206) {
     // RFC 9110 15.3.7 requires Content-Range on a single-part 206. Servers
     // that leave it out still answered the one range asked for; the body is
     // placed when its length leaves no doubt, and If-Range guards the file.
@@ -1019,7 +1112,7 @@ void HttpTask::accept(Worker& worker)
   if (const auto family = worker.connectedFamily()) {
     source.families[family == 6].worked = true;
   }
-  if (!worker.redirected) {
+  if (!worker.ftp && !worker.redirected) {
     source.refreshing = false;
     if (auto effective = worker.effectiveUrl();
         !effective.empty() && effective != source.uri) {
@@ -1049,9 +1142,14 @@ void HttpTask::accept(Worker& worker)
     return;
   }
   etag_ = tagsRotate_ ? std::string() : tag;
-  lastModified_ = strongDate(worker.lastModified, worker.date);
+  finalUrl_ = worker.effectiveUrl();
+  lastModified_ = worker.ftp ? worker.lastModified
+                             : strongDate(worker.lastModified, worker.date);
   contentType_ = worker.contentType;
-  if (!worker.lastModified.empty()) {
+  if (worker.ftp) {
+    remoteTime_ = ftpTime;
+  }
+  else if (!worker.lastModified.empty()) {
     remoteTime_ = curl_getdate(worker.lastModified.c_str(), nullptr);
   }
   if (options().flag("dry-run")) {
@@ -1153,7 +1251,7 @@ bool HttpTask::decidePath(Worker& worker)
   // was written (rayburst#767).
   if (const auto record = shared ? std::nullopt : claimRecord(path)) {
     path_ = record->path;
-    suffix_ = storedSuffix(record->path).value_or("");
+    suffix_ = storedSuffix(*record).value_or("");
     owned_ = true;
     const auto same = [](const std::string& stored, const std::string& now) {
       return stored.empty() || now.empty() || stored == now;
@@ -1229,8 +1327,18 @@ bool HttpTask::decidePath(Worker& worker)
   return true;
 }
 
-std::optional<std::string> HttpTask::storedSuffix(const std::string& path) const
+std::optional<std::string>
+HttpTask::storedSuffix(const TransferRecord& record) const
 {
+  if (!record.partialPath.empty()) {
+    if (record.partialPath.starts_with(record.path) &&
+        fileExists(record.partialPath)) {
+      return record.partialPath.substr(record.path.size());
+    }
+    return std::nullopt;
+  }
+  // Older records can only be looked up under the task's current suffix.
+  const auto& path = record.path;
   const auto suffix = options().get("incomplete-suffix");
   if (!suffix.empty() && fileExists(path + suffix)) {
     return suffix;
@@ -1244,7 +1352,7 @@ std::optional<std::string> HttpTask::storedSuffix(const std::string& path) const
 std::optional<TransferRecord> HttpTask::claimRecord(const std::string& path)
 {
   if (options().flag("remove-control-file") || options().flag("dry-run") ||
-      engine().writing(path, gid())) {
+      !options().flag("reuse-partial-file") || engine().writing(path, gid())) {
     return std::nullopt;
   }
   // Without --continue, the file this engine left unfinished is continued
@@ -1265,12 +1373,12 @@ std::optional<TransferRecord> HttpTask::claimRecord(const std::string& path)
           equal(found->lastModified, lastModified_)) ||
         !agree(found->etag, etag_) ||
         !agree(found->lastModified, lastModified_) ||
-        !storedSuffix(found->path)) {
+        !storedSuffix(*found)) {
       return std::nullopt;
     }
   }
   auto record = engine().state().claimTransfer(path, gid());
-  if (!record || record->totalLength <= 0 || !storedSuffix(record->path)) {
+  if (!record || record->totalLength <= 0 || !storedSuffix(*record)) {
     return std::nullopt;
   }
   return record;
@@ -1474,6 +1582,10 @@ void HttpTask::written(int64_t offset, size_t size, std::error_code error)
 
 void HttpTask::finished(Worker& worker, int code)
 {
+  if (worker.ftp && !worker.accepted && code == CURLE_OK &&
+      phase_ == Phase::Probing) {
+    accept(worker); // an empty file has no body callback
+  }
   flush(worker);
   const auto* planned = planner_.worker(worker.id);
   if (phase_ == Phase::Stopping || phase_ == Phase::Done ||
@@ -1507,6 +1619,13 @@ void HttpTask::finished(Worker& worker, int code)
 
 void HttpTask::failedResponse(Worker& worker, int code)
 {
+  if (worker.ftp && worker.begin > 0 &&
+      (code == CURLE_FTP_COULDNT_USE_REST ||
+       code == CURLE_BAD_DOWNLOAD_RESUME)) {
+    abort(ErrorCode::CannotResume,
+          "The FTP server refused to resume the partial file");
+    return;
+  }
   const auto status = worker.responseCode();
   const auto slot = worker.slot;
   auto& source = sources_[worker.source];
@@ -1746,7 +1865,7 @@ void HttpTask::cancelWorker(int id)
 void HttpTask::changed(const std::string& why)
 {
   // Stored bytes are kept only while they provably belong to the same file.
-  if (!owned_ && !path_.empty()) {
+  if (verifiedRefresh_ || (!owned_ && !path_.empty())) {
     abort(ErrorCode::CannotResume,
           fmt::format("The remote file changed ({}); {} was left unchanged",
                       why, path_));
@@ -2217,7 +2336,8 @@ void HttpTask::checkpoint()
   }
   engine().state().saveTransfer({gid(), sources_.front().uri, path_, etag_,
                                  lastModified_, planner_.length(),
-                                 persisted_.ranges()});
+                                 persisted_.ranges(), finalUrl_,
+                                 verifiedRefresh_, diskPath()});
 }
 
 void HttpTask::loadProgress()
@@ -2227,7 +2347,7 @@ void HttpTask::loadProgress()
   }
   const auto record = storedRecord();
   const auto suffix = record && record->totalLength > 0
-                          ? storedSuffix(record->path)
+                          ? storedSuffix(*record)
                           : std::nullopt;
   if (suffix) {
     path_ = record->path;
@@ -2241,6 +2361,14 @@ void HttpTask::loadProgress()
 std::optional<TransferRecord> HttpTask::storedRecord()
 {
   auto record = engine().state().loadTransfer(gid());
+  if (record && record->verifiedRefresh && sources_.size() == 1 &&
+      sources_.front().uri != record->uri) {
+    // The resume record may have committed before the session file.
+    const auto parts = uri::parse(record->uri);
+    if (parts) {
+      sources_.front() = Source{.uri = record->uri, .host = parts->host};
+    }
+  }
   if (!record && !options().get("out").empty()) {
     // A retry submitted as a new task names the file it continues; it claims
     // the record when added, before the failed task's result is removed.
@@ -2300,7 +2428,7 @@ void HttpTask::optionChanged(std::string_view name)
 bool HttpTask::changeUris(int fileIndex, const std::vector<std::string>& remove,
                           const std::vector<std::string>& add, int position)
 {
-  if (fileIndex != 1) {
+  if (fileIndex != 1 || verifiedRefresh_) {
     return false;
   }
   for (const auto& uri : remove) {
@@ -2315,14 +2443,85 @@ bool HttpTask::changeUris(int fileIndex, const std::vector<std::string>& remove,
       position < 0 ? static_cast<int64_t>(sources_.size()) : position, 0,
       static_cast<int64_t>(sources_.size()));
   for (const auto& uri : add) {
-    const auto parts = uri::parse(uri);
-    sources_.insert(sources_.begin() + at++,
-                    Source{.uri = uri, .host = parts ? parts->host : ""});
+    sources_.insert(sources_.begin() + at++, Source::from(uri));
   }
   if (state() == TaskState::Active) {
     launch();
   }
   return true;
+}
+
+void HttpTask::refreshSource(std::string uri, std::optional<std::string> header,
+                             std::function<void(bool)> done)
+{
+  const auto parts = uri::parse(uri);
+  const auto eligible = [this] {
+    return (state() == TaskState::Error || state() == TaskState::Paused) &&
+           sources_.size() == 1 && pendingWrites_ == 0 && workers_.empty() &&
+           !options().flag("remove-control-file");
+  };
+  if (!parts || (parts->scheme != "http" && parts->scheme != "https") ||
+      !eligible() || !uri::sameOrigin(sources_.front().uri, uri)) {
+    // Task request headers can include credentials for the original origin.
+    done(false);
+    return;
+  }
+  auto record = engine().state().loadTransfer(gid());
+  if (!record || record->uri != sources_.front().uri || record->finalUrl.empty() ||
+      strongTag(record->etag).empty() || record->totalLength <= 0 ||
+      record->completed.empty() || !storedSuffix(*record)) {
+    done(false);
+    return;
+  }
+  auto request = options().snapshot();
+  if (header) {
+    request->set("header", *header);
+  }
+  auto complete = [this, self = shared_from_this(), uri, host = parts->host,
+                   record = std::move(*record), eligible, header = std::move(header),
+                   done = std::move(done)](ProbeResult result) mutable {
+    try {
+      const auto suffix = storedSuffix(record);
+      if (!eligible() || engine().find(gid()).get() != this ||
+          sources_.front().uri != record.uri ||
+          engine().state().loadTransfer(gid()) != record ||
+          !suffix || result.status != 206 ||
+          !result.error.empty() || !result.validPrefixRange ||
+          result.size != record.totalLength ||
+          strongTag(result.etag) != strongTag(record.etag) ||
+          !sameHttpResource(record.finalUrl, result.finalUrl) ||
+          !identityEncoding(result.contentEncoding)) {
+        done(false);
+        return;
+      }
+      record.uri = uri;
+      record.finalUrl = result.finalUrl;
+      record.verifiedRefresh = true;
+      record.partialPath = record.path + *suffix;
+      engine().state().saveTransfer(record);
+      if (engine().state().loadTransfer(gid()) != record) {
+        done(false);
+        return;
+      }
+      if (header) {
+        options().set("header", *header);
+      }
+      sources_.front() = Source{.uri = uri, .host = std::move(host)};
+      finalUrl_ = std::move(result.finalUrl);
+      verifiedRefresh_ = true;
+      ranged_ = true;
+      rangesDistrusted_ = false;
+      if (state() == TaskState::Error) {
+        engine().requeue(self);
+      }
+      engine().saveSession();
+      done(true);
+    }
+    catch (const std::exception&) {
+      done(false);
+    }
+  };
+  probe(engine().http(), *request, uri, std::move(complete));
 }
 
 int64_t HttpTask::totalLength() const

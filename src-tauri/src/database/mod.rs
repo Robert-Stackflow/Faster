@@ -3,6 +3,7 @@ mod credentials;
 mod history;
 mod rename;
 mod selection;
+pub(crate) mod task_queues;
 pub(crate) mod traffic;
 pub(crate) mod transfer_details;
 use crate::error::AppError;
@@ -13,7 +14,7 @@ pub use selection::{MagnetSelectionPolicy, SelectionIntent};
 use std::{path::Path, sync::Arc};
 use tokio::sync::{MappedMutexGuard, Mutex, MutexGuard};
 
-pub const SCHEMA_VERSION: u32 = 7;
+pub const SCHEMA_VERSION: u32 = 8;
 // Connection is Send but not Sync; one owner serializes access and transactions.
 pub struct Database {
     conn: Mutex<Option<Connection>>,

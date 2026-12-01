@@ -18,6 +18,7 @@ const query = ref('');
 const limit = ref(50);
 const busy = ref(true);
 const error = ref('');
+const replacement = ref<{ id: string; page: string }>();
 const filtered = computed(() => {
   const term = query.value.trim().toLowerCase();
   return records.value.filter(({ name, kind, url }) =>
@@ -32,6 +33,13 @@ onMounted(async () => {
       func: collectPageResources,
     });
     records.value = frame?.result ?? [];
+    const page = (await browser.tabs.get(props.tabId)).url;
+    if (page) {
+      const { connection } = await loadSnapshot();
+      // Older desktop versions still support the ordinary page batch.
+      const id = await new DesktopApiClient(connection).findReplacement(page).catch(() => null);
+      if (id) replacement.value = { id, page };
+    }
   } catch (failure) {
     error.value = failure instanceof Error ? failure.message : String(failure);
   } finally {
@@ -40,12 +48,19 @@ onMounted(async () => {
 });
 
 async function submit() {
-  if (busy.value || !selected.value.size) return;
+  const links = [...selected.value];
+  const [link] = links;
+  if (busy.value || !link) return;
   busy.value = true;
   error.value = '';
   try {
     const { connection } = await loadSnapshot();
-    await new DesktopApiClient(connection).reviewLinks([...selected.value]);
+    const client = new DesktopApiClient(connection);
+    if (replacement.value) {
+      await client.sendReplacement(replacement.value.id, replacement.value.page, link);
+    } else {
+      await client.reviewLinks(links);
+    }
     emit('close');
   } catch (failure) {
     error.value = failure instanceof Error ? failure.message : String(failure);
@@ -55,7 +70,7 @@ async function submit() {
 }
 
 function select(urls: string[], checked: boolean) {
-  const next = new Set(selected.value);
+  const next = new Set(replacement.value && checked ? [] : selected.value);
   for (const url of urls) {
     if (checked) next.add(url);
     else next.delete(url);
@@ -81,33 +96,33 @@ function preview() {
           limit.value = 50;
         },
       }),
-      el(Checkbox, {
-        label: t('resources_select_all') + ' (' + filtered.value.length + ')',
-        disabled: busy.value || !filtered.value.length,
-        checked: !!filtered.value.length && filtered.value.every((r) => selected.value.has(r.url)),
-        onChange: (on: boolean) =>
-          select(
-            filtered.value.map((r) => r.url),
-            on,
-          ),
-      }),
+      !replacement.value &&
+        el(Checkbox, {
+          label: t('resources_select_all') + ' (' + filtered.value.length + ')',
+          disabled: busy.value || !filtered.value.length,
+          checked:
+            !!filtered.value.length && filtered.value.every((r) => selected.value.has(r.url)),
+          onChange: (on: boolean) =>
+            select(
+              filtered.value.map((r) => r.url),
+              on,
+            ),
+        }),
       el(
         'div',
         { className: 'page-resources-list', 'aria-busy': busy.value },
-        ...filtered.value
-          .slice(0, limit.value)
-          .map((r) =>
-            el(
-              'div',
-              { key: r.url, title: r.url },
-              el(Checkbox, {
-                label: r.name,
-                checked: selected.value.has(r.url),
-                onChange: (on: boolean) => select([r.url], on),
-              }),
-              el('small', null, r.url),
-            ),
+        ...filtered.value.slice(0, limit.value).map((r) =>
+          el(
+            'div',
+            { key: r.url, title: r.url },
+            el(Checkbox, {
+              label: r.name,
+              checked: selected.value.has(r.url),
+              onChange: (on: boolean) => select([r.url], on),
+            }),
+            el('small', null, r.url),
           ),
+        ),
         filtered.value.length > limit.value &&
           el(
             Button,
@@ -128,7 +143,9 @@ function preview() {
           loading: busy.value,
           onClick: () => void submit(),
         },
-        t('page_send') + ' (' + selected.value.size + ')',
+        replacement.value
+          ? t('page_send_replacement')
+          : t('page_send') + ' (' + selected.value.size + ')',
       ),
     ),
   });

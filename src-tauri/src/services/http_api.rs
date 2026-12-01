@@ -162,6 +162,8 @@ pub fn build_router(ctx: Arc<ApiContext>) -> Router {
         .route("/ping", get(handle_ping))
         .route("/add", post(handle_add))
         .route("/downloads/batch", post(handle_batch))
+        .route("/downloads/recapture/lookup", post(handle_recapture_lookup))
+        .route("/downloads/recapture", post(handle_recapture))
         .route("/downloads/capabilities", get(handle_download_capabilities))
         .route("/version", get(handle_version))
         .route("/stat", get(handle_stat))
@@ -400,6 +402,53 @@ async fn handle_batch(
     Ok(Json(serde_json::json!({ "count": count })))
 }
 
+#[derive(Deserialize)]
+struct RecapturePage {
+    page: String,
+}
+
+#[derive(Deserialize)]
+struct RecaptureLink {
+    id: uuid::Uuid,
+    page: String,
+    url: String,
+}
+
+async fn handle_recapture_lookup(
+    State(ctx): State<Arc<ApiContext>>,
+    headers: HeaderMap,
+    Json(body): Json<RecapturePage>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    validate_bearer_token(&headers, &read_api_secret(&ctx.app))?;
+    let id = ctx
+        .app
+        .state::<super::downloads::recapture::Recaptures>()
+        .find(&body.page, std::time::Instant::now());
+    Ok(Json(serde_json::json!({ "id": id })))
+}
+
+async fn handle_recapture(
+    State(ctx): State<Arc<ApiContext>>,
+    headers: HeaderMap,
+    Json(body): Json<RecaptureLink>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    validate_bearer_token(&headers, &read_api_secret(&ctx.app))?;
+    if !ctx
+        .app
+        .state::<super::downloads::recapture::Recaptures>()
+        .receive(
+            body.id,
+            &body.page,
+            &body.url,
+            None,
+            std::time::Instant::now(),
+        )
+    {
+        return Err(StatusCode::CONFLICT);
+    }
+    Ok(Json(serde_json::json!({ "received": true })))
+}
+
 async fn handle_add(
     State(ctx): State<Arc<ApiContext>>,
     headers: HeaderMap,
@@ -407,6 +456,17 @@ async fn handle_add(
 ) -> Result<Json<AddResponse>, StatusCode> {
     let secret = read_api_secret(&ctx.app);
     validate_bearer_token(&headers, &secret)?;
+
+    if body.verify
+        && ctx
+            .app
+            .state::<super::downloads::recapture::Recaptures>()
+            .receive_download(&body, std::time::Instant::now())
+    {
+        return Ok(Json(AddResponse::fallback(
+            super::downloads::contracts::FallbackReason::Recaptured,
+        )));
+    }
 
     log::info!(
         "http_api: POST /add url={} final_url={} header_count={} has_user_agent={} has_cookie={} verify={} filename={}",

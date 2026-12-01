@@ -423,7 +423,13 @@
     "message": "در حال دانلود در مرورگر"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster به‌موقع پاسخ نداد، بنابراین مرورگر این دانلود را ادامه می‌دهد."
+    "message": "Faster در دسترس نیست. مرورگر دانلود را انجام می‌دهد."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "ارسال به Faster انجام نشد"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Faster را باز کنید یا اتصال را در Faster Connector بررسی کنید."
   },
   "notification_duplicate_guard_title": {
     "message": "وظیفه ارسال شد",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "نمایش بیشتر"
+  },
+  "page_send_replacement": {
+    "message": "ارسال پیوند جایگزین"
   },
   "page_send": {
     "message": "ارسال به Faster"

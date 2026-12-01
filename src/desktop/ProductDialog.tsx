@@ -3,7 +3,9 @@ import { Dialog, IconButton, MenuItem, SettingRow, SettingsCard, Button } from '
 import { ArrowUpRight, Boxes, Copy, ExternalLink, Globe, SlidersHorizontal } from 'lucide-react'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { openUrl } from '@tauri-apps/plugin-opener'
+import { PROXY_SCOPES } from '@shared/constants'
 import type { AppConfig } from '@shared/types'
+import { resolveAppProxyUrl } from '@shared/utils/proxy'
 import { invoke, errorText, type EngineState } from './native'
 
 type Props = {
@@ -77,7 +79,7 @@ export function ProductDialog({ page, version, engine, config, text: t, onClose,
                   } else {
                     const found = await invoke<{ version: string } | null>('check_for_update', {
                       channel: config.updateChannel,
-                      proxy: null,
+                      proxy: resolveAppProxyUrl(config.proxy, PROXY_SCOPES.UPDATE_APP),
                     })
                     setUpdateVersion(found?.version ?? '')
                     setFeedback(

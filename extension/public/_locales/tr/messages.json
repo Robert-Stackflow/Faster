@@ -423,7 +423,13 @@
     "message": "Tarayıcıda indiriliyor"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster zamanında yanıt vermedi; bu indirmeyi tarayıcı sürdürüyor."
+    "message": "Faster kullanılamıyor. İndirme tarayıcıda devam ediyor."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Faster’a gönderilemedi"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Faster’ı açın veya Faster Connector’da bağlantıyı kontrol edin."
   },
   "notification_duplicate_guard_title": {
     "message": "Görev gönderildi",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Daha fazla göster"
+  },
+  "page_send_replacement": {
+    "message": "Yedek bağlantıyı gönder"
   },
   "page_send": {
     "message": "Faster’a gönder"

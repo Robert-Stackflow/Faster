@@ -423,7 +423,13 @@
     "message": "Mengunduh di browser"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster tidak merespons tepat waktu, jadi browser melanjutkan unduhan ini."
+    "message": "Faster tidak tersedia. Unduhan dilanjutkan di browser."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Tidak dapat mengirim ke Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Buka Faster atau periksa koneksi di Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Tugas dikirim",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Tampilkan lainnya"
+  },
+  "page_send_replacement": {
+    "message": "Kirim tautan pengganti"
   },
   "page_send": {
     "message": "Kirim ke Faster"

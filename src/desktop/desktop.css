@@ -778,6 +778,25 @@ body {
   gap: 10px 20px;
   margin: 0 0 12px;
 }
+.task-queue-picker,
+.task-queue-days {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.task-queue-form {
+  display: grid;
+  gap: 12px;
+}
+.task-queue-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.task-queue-note {
+  margin: 0;
+}
 .queue-tools {
   gap: 4px;
   margin-inline-start: auto;

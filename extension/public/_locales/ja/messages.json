@@ -423,7 +423,13 @@
     "message": "ブラウザーでダウンロード中"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster が時間内に応答しなかったため、このダウンロードはブラウザーで続行します。"
+    "message": "Faster に接続できないため、ブラウザーがダウンロードを続行します。"
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Faster に送信できませんでした"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Faster を開くか、Faster Connector で接続を確認してください。"
   },
   "notification_duplicate_guard_title": {
     "message": "タスクを送信しました",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "さらに表示"
+  },
+  "page_send_replacement": {
+    "message": "置き換え用リンクを送信"
   },
   "page_send": {
     "message": "Faster に送る"

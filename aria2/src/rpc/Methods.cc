@@ -9,6 +9,7 @@
 #include "core/Engine.h"
 #include "core/Version.h"
 #include "http/Probe.h"
+#include "http/HttpTask.h"
 #include "rpc/Dispatcher.h"
 
 #include <random>
@@ -221,6 +222,20 @@ void registerMethods(Dispatcher& dispatcher, Engine& engine)
       }
       reply(std::move(result));
     });
+  });
+
+  d.addAsync("aria2.refreshUri", [&e](json::array& p, Dispatcher::Reply reply) {
+    auto target = std::dynamic_pointer_cast<http::HttpTask>(task(e, p));
+    if (!target) {
+      reply(false);
+      return;
+    }
+    std::optional<std::string> header;
+    if (const auto* value = at(p, 2); value && !value->is_null()) {
+      header = text(p, 2, "header");
+    }
+    target->refreshSource(text(p, 1, "uri"), std::move(header),
+                          [reply](bool verified) { reply(verified); });
   });
 
   d.add("aria2.addUri", [&e](json::array& p) -> json::value {

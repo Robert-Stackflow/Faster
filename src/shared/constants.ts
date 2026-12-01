@@ -263,18 +263,18 @@ export const DEFAULT_APP_CONFIG = {
 
   // ── Interface & Behavior ──────────────────────────────────────
   openAtLogin: false, // never auto-start on first install
-  keepWindowState: false, // first launch has no saved state
+  keepWindowState: true,
 
-  autoHideWindow: false,
+  autoHideWindow: true,
   minimizeToTrayOnClose: false, // closing asks by default
   quitOnClose: false, // the user chose to quit without asking
   hideDockOnMinimize: false, // macOS: hide Dock icon when minimized to tray
   lightweightMode: false, // destroy WebView on minimize-to-tray to free ~300MB RAM
   showProgressBar: true,
   showTrayIcon: true,
-  traySpeedometer: false, // opt-in: supported on macOS menu bar + Linux appindicator
+  traySpeedometer: true,
   dockBadgeSpeed: true, // macOS Dock badge on by default
-  taskNotification: true, // users expect download-complete notifications
+  taskNotification: false,
   notifyOnStart: true,
   notifyOnComplete: true, // main value of OS notification: background completion alert
   mediaSelectBeforeDownload: true,
@@ -318,7 +318,7 @@ export const DEFAULT_APP_CONFIG = {
   ed2kPreviewPriority: false,
   ed2kSearchTimeout: 20,
   proxy: {
-    mode: 'direct' as const,
+    mode: 'system' as const,
     server: '',
     username: '',
     password: '',
@@ -327,7 +327,7 @@ export const DEFAULT_APP_CONFIG = {
   },
   clipboard: {
     enable: true,
-    background: false,
+    background: true,
     http: true,
     sftp: true,
     magnet: true,

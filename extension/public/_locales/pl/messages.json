@@ -423,7 +423,13 @@
     "message": "Pobieranie w przeglądarce"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster nie odpowiedział na czas, więc przeglądarka kontynuuje to pobieranie."
+    "message": "Faster jest niedostępny. Przeglądarka kontynuuje pobieranie."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Nie udało się wysłać do Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Otwórz Faster lub sprawdź połączenie w Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Zadanie wysłane",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Pokaż więcej"
+  },
+  "page_send_replacement": {
+    "message": "Wyślij link zastępczy"
   },
   "page_send": {
     "message": "Wyślij do Faster"

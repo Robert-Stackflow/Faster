@@ -423,7 +423,13 @@
     "message": "Đang tải trong trình duyệt"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster không phản hồi kịp, nên trình duyệt tiếp tục tải xuống này."
+    "message": "Không thể kết nối với Faster. Trình duyệt tiếp tục tải xuống."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Không thể gửi tới Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Mở Faster hoặc kiểm tra kết nối trong Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Đã gửi tác vụ",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Hiển thị thêm"
+  },
+  "page_send_replacement": {
+    "message": "Gửi liên kết thay thế"
   },
   "page_send": {
     "message": "Gửi đến Faster"

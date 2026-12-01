@@ -423,7 +423,13 @@
     "message": "Laster ned i nettleseren"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster svarte ikke i tide, så nettleseren fortsetter denne nedlastingen."
+    "message": "Faster er utilgjengelig. Nettleseren fortsetter nedlastingen."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Kunne ikke sende til Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Åpne Faster eller sjekk tilkoblingen i Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Oppgave sendt",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Vis flere"
+  },
+  "page_send_replacement": {
+    "message": "Send erstatningslenke"
   },
   "page_send": {
     "message": "Send til Faster"

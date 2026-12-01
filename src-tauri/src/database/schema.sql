@@ -85,3 +85,23 @@ CREATE TABLE IF NOT EXISTS transfer_events (
   time_ms INTEGER NOT NULL, state TEXT NOT NULL, completed_bytes INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS transfer_events_gid ON transfer_events(gid,id);
+
+CREATE TABLE IF NOT EXISTS task_queues (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    start_minute INTEGER,
+    stop_minute INTEGER,
+    weekdays INTEGER,
+    CHECK (
+        (start_minute IS NULL AND stop_minute IS NULL AND weekdays IS NULL)
+        OR (start_minute IS NOT NULL AND stop_minute IS NOT NULL AND weekdays IS NOT NULL
+            AND start_minute BETWEEN 0 AND 1439 AND stop_minute BETWEEN 0 AND 1439
+            AND start_minute <> stop_minute AND weekdays BETWEEN 1 AND 127)
+    )
+);
+
+CREATE TABLE IF NOT EXISTS task_queue_assignments (
+    gid TEXT PRIMARY KEY,
+    queue_id TEXT REFERENCES task_queues(id),
+    paused_by_schedule INTEGER NOT NULL DEFAULT 0 CHECK(paused_by_schedule IN (0, 1))
+);

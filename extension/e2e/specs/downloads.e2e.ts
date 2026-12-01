@@ -7,8 +7,10 @@ import { createReadStream } from 'node:fs';
 import { test, expect } from '../fixtures';
 import {
   deleteTask,
+  desktopDebugReachable,
   engineTasks,
   fileName,
+  invokeDesktop,
   rpc,
   track,
   type EngineStatus,
@@ -67,5 +69,67 @@ test('a clicked link moves to Rayburst and the popup pauses and resumes it', asy
     expect(await digest(done.path)).toBe(fixtureDigest(size));
   } finally {
     await deleteTask(task.gid);
+  }
+});
+
+test('captures a replacement from the original page and resumes the same Faster task', async ({
+  extension,
+  fixtures,
+}) => {
+  test.skip(!(await desktopDebugReachable()), 'Start Faster with pnpm e2e:app for native IPC');
+  const name = `e2e-recapture-${Date.now()}.bin`;
+  const size = 16 * MiB;
+  const original = fixtures.file(`/files/${name}`, { size, rate: 2 * MiB, etag: '"fixture"' });
+  const replacement = original + '?token=renewed';
+  const sourcePage = fixtures.page('/downloads', `<a href="${replacement}" download>${name}</a>`);
+  const gid = await rpc<string>('aria2.addUri', [original + '?token=expired'], {
+    out: name,
+    split: '1',
+    referer: sourcePage,
+  });
+  let captureId: string | undefined;
+  try {
+    await until('the partial file', async () => Number((await status(gid)).completedLength) > 0);
+    await rpc('aria2.forcePause', gid);
+    const paused = await until('the paused task', async () => {
+      const current = await status(gid);
+      return current.status === 'paused' && current;
+    });
+    expect(Number(paused.completedLength)).toBeLessThan(size);
+
+    captureId = await invokeDesktop<string>('begin_link_recapture', { gid });
+    if (!captureId) throw new Error('Start the desktop with pnpm e2e:app to request a replacement');
+    const page = await extension.context.newPage();
+    await page.goto(sourcePage);
+    const popup = await extension.popup(page);
+    await popup.getByRole('button', { name: 'Action', exact: true }).click();
+    await popup.getByRole('menuitem', { name: 'Page resources' }).click();
+    await popup.getByRole('checkbox', { name }).click();
+    const send = popup.getByRole('button', { name: 'Send replacement link' });
+    await send.click();
+    await expect(send).toBeHidden();
+    expect(await invokeDesktop('take_link_recapture', { id: captureId })).toEqual({
+      state: 'received',
+      url: replacement,
+    });
+
+    expect(await invokeDesktop('aria2_replace_uri', { gid, uri: replacement, captureId })).toBe(
+      true,
+    );
+    expect((await status(gid)).completedLength).toBe(paused.completedLength);
+    const task = track(gid);
+    await rpc('aria2.unpause', gid);
+    const complete = await until('resumed transfer completion', async () => {
+      const current = await task();
+      if (current.status === 'error') throw new Error(current.errorMessage);
+      return current.status === 'complete' && current;
+    });
+    expect(await digest(complete.path)).toBe(fixtureDigest(size));
+  } finally {
+    try {
+      if (captureId) await invokeDesktop('cancel_link_recapture', { id: captureId });
+    } finally {
+      await deleteTask(gid);
+    }
   }
 });

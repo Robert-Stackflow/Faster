@@ -76,7 +76,7 @@ enum SiteProxy {
 }
 
 /// The configured proxy server; a site rule may use it while downloads go direct.
-#[derive(Default, Deserialize)]
+#[derive(Deserialize)]
 #[serde(default)]
 struct ProxySettings {
     mode: String,
@@ -85,6 +85,18 @@ struct ProxySettings {
     password: Option<String>,
     /// What the proxy is for; settings saved before scopes existed use it for everything.
     scope: Option<Vec<String>>,
+}
+
+impl Default for ProxySettings {
+    fn default() -> Self {
+        Self {
+            mode: "system".into(),
+            server: String::new(),
+            username: None,
+            password: None,
+            scope: None,
+        }
+    }
 }
 
 /// Whether downloads go through a proxy of the preferences.
@@ -98,8 +110,12 @@ pub(super) fn proxy_on(prefs: &Preferences) -> bool {
 pub(super) fn apply_system_proxy(prefs: &Preferences, uris: &[String], options: &mut Value) {
     let proxy = &prefs.proxy;
     let web = |uri: &String| {
-        url::Url::parse(uri)
-            .is_ok_and(|url| matches!(url.scheme(), "http" | "https" | "ftp" | "sftp"))
+        url::Url::parse(uri).is_ok_and(|url| {
+            matches!(
+                url.scheme(),
+                "http" | "https" | "ftp" | "ftps" | "ftpes" | "sftp"
+            )
+        })
     };
     if proxy.mode != "system"
         || !uris.iter().all(web)
@@ -336,6 +352,16 @@ pub(super) fn options(prefs: &Preferences, request: &AddRequest) -> Result<Value
             .filter(|value| !value.is_empty())
             .unwrap_or(&prefs.user_agent),
     };
+    if let Some(header) = browser_headers(request, user_agent)? {
+        options["header"] = header.into();
+    }
+    Ok(options)
+}
+
+pub(super) fn browser_headers(
+    request: &AddRequest,
+    user_agent: &str,
+) -> Result<Option<String>, AppError> {
     let mut headers = reqwest::header::HeaderMap::new();
     for header in &request.request_headers {
         let name = reqwest::header::HeaderName::from_bytes(header.name.as_bytes())
@@ -347,7 +373,7 @@ pub(super) fn options(prefs: &Preferences, request: &AddRequest) -> Result<Value
     for (name, value) in [
         ("cookie", request.cookie.as_deref()),
         ("referer", request.referer.as_deref()),
-        ("user-agent", Some(user_agent.as_str())),
+        ("user-agent", Some(user_agent)),
     ] {
         if let Some(value) = value.filter(|value| !value.is_empty()) {
             let value = reqwest::header::HeaderValue::from_str(value)
@@ -365,9 +391,9 @@ pub(super) fn options(prefs: &Preferences, request: &AddRequest) -> Result<Value
                     .map_err(|error| AppError::InvalidInput(error.to_string()))
             })
             .collect::<Result<Vec<_>, _>>()?;
-        options["header"] = lines.join("\n").into();
+        return Ok(Some(lines.join("\n")));
     }
-    Ok(options)
+    Ok(None)
 }
 
 #[cfg(test)]
@@ -477,7 +503,8 @@ mod tests {
             );
         }
         assert!(proxy_on(&system));
-        assert!(!proxy_on(&prefs(json!({}))));
+        assert!(proxy_on(&prefs(json!({}))));
+        assert!(!proxy_on(&prefs(json!({"mode":"direct"}))));
     }
 
     #[test]

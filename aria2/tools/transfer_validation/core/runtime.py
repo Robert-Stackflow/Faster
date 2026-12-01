@@ -69,8 +69,11 @@ def wait_for_port(port: int, timeout: float = 15.0) -> None:
 
 
 def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
     with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
+        while chunk := source.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def create_payload(path: Path, size: int) -> str:

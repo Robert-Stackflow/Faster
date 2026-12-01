@@ -23,6 +23,8 @@ std::optional<Parts> parse(std::string_view url);
 // Resolves a possibly relative reference against a base URL.
 std::optional<std::string> resolve(std::string_view base,
                                    std::string_view reference);
+// ftpes is FTP with explicit TLS; ftps uses implicit TLS.
+bool isFtpScheme(std::string_view scheme);
 bool sameOrigin(std::string_view a, std::string_view b);
 // Removes user information and the query for logs and notifications.
 std::string redact(std::string_view url);

@@ -37,6 +37,22 @@ describe('hydrateAppConfig', () => {
     expect(result.config.clipboard).toEqual({ ...DEFAULT_APP_CONFIG.clipboard, http: false })
   })
 
+  it('uses the desktop defaults for missing settings and keeps saved choices', () => {
+    expect(hydrateAppConfig({}).config).toMatchObject({
+      clipboard: { background: true },
+      autoHideWindow: true,
+      keepWindowState: true,
+      traySpeedometer: true,
+      proxy: { mode: 'system' },
+      speedLimitEnabled: false,
+      taskNotification: false,
+    })
+    expect(hydrateAppConfig({ autoHideWindow: false, taskNotification: true }).config).toMatchObject({
+      autoHideWindow: false,
+      taskNotification: true,
+    })
+  })
+
   it('preserves user-owned arrays including intentionally empty arrays', () => {
     const result = hydrateAppConfig({
       trackerSource: [],

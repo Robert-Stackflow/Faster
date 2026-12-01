@@ -423,7 +423,13 @@
     "message": "Download im Browser"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster hat nicht rechtzeitig geantwortet, daher lädt der Browser diese Datei herunter."
+    "message": "Faster ist nicht erreichbar. Der Browser übernimmt diesen Download."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Senden an Faster fehlgeschlagen"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Öffnen Sie Faster oder prüfen Sie die Verbindung in Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Aufgabe übermittelt",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Mehr anzeigen"
+  },
+  "page_send_replacement": {
+    "message": "Ersatzlink senden"
   },
   "page_send": {
     "message": "An Faster senden"

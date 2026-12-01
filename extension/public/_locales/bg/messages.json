@@ -423,7 +423,13 @@
     "message": "Изтегляне в браузъра"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster не отговори навреме, затова браузърът продължава изтеглянето."
+    "message": "Faster е недостъпен. Браузърът продължава изтеглянето."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Неуспешно изпращане към Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Отворете Faster или проверете връзката във Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Задачата е изпратена",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Показване на още"
+  },
+  "page_send_replacement": {
+    "message": "Изпращане на заместваща връзка"
   },
   "page_send": {
     "message": "Изпращане към Faster"

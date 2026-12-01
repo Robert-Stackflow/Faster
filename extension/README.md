@@ -11,11 +11,11 @@
 ## Features
 
 - **Page media discovery** — Detect HLS/DASH manifests and audio/video sources without interrupting playback. Inspect and choose native tracks from the extension's Sniffer tab, sidebar or full-page workspace through Faster's [media API](docs/MEDIA_API.md). See [scope and local testing](docs/MEDIA.md).
-- **Download interception** — Automatically captures browser downloads and routes them to Faster for multi-threaded acceleration
+- **Download interception** — Routes browser downloads to Faster and shows a notice when a connection failure leaves the download in the browser
 - **Smart filtering** — Ordered checks for interception settings, Alt-click, extension-owned downloads, URL schemes, site rules, MIME types, file extensions, and minimum file size
 - **Alt-click bypass** — Hold Alt while clicking a link to let the browser download it this once
 - **Per-site rules** — Glob-pattern rules (e.g. `*.github.com`) to always intercept, always skip, or defer to global settings
-- **Context menu** — Right-click any link, image, audio, or video → "Download with Faster"
+- **Context menu** — Right-click any link, image, audio, or video → "Download with Faster". If Faster cannot be reached, the extension tells you the link was not sent.
 - **Magnet & torrent** — `magnet:` URIs and `.torrent` links are captured and routed to Faster, which opens the torrent or saves the file as its settings say
 - **Cookie forwarding** — Cookie forwarding is enabled by default for authenticated downloads and uses required cookie and site permissions
 - **Real-time dashboard** — Popup shows live download/upload speeds, task counts and a task list with progress, pause/resume and show-in-folder
@@ -28,19 +28,15 @@
 
 ## Installation
 
-### From Browser Stores
-
-Install Faster Connector from the [Chrome Web Store](https://chromewebstore.google.com/detail/ofeajdebdjajhkmcmamagokecnbephhl), [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/loojjolhejmakcdlbidigoniobfanjlb), or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/rayburst-connect/).
-
 ### From GitHub Releases
 
-Download `rayburst-connect-x.x.x-chromium-mv3.zip` or `rayburst-connect-x.x.x-firefox-mv3.zip` from [Releases](https://github.com/AnInsomniacy/rayburst-connect/releases), unpack it, then load it as described under [From Source](#from-source). If no Faster Connector package is available yet, build from source below.
+When a Faster Connector package is available on [Faster Releases](https://github.com/Robert-Stackflow/Faster/releases), download and unpack the archive for your browser. Load the unpacked folder as described under [From Source](#from-source).
 
 ### From Source
 
 ```bash
-git clone https://github.com/AnInsomniacy/rayburst-connect.git
-cd rayburst-connect
+git clone https://github.com/Robert-Stackflow/Faster.git
+cd Faster/extension
 pnpm install
 
 # Chrome / Edge
@@ -72,7 +68,7 @@ Then load the unpacked extension:
 
 <br>
 
-[Faster](https://github.com/AnInsomniacy/rayburst) is a full-featured download manager powered by Aria2 Next, built with Tauri 2, Vue 3, and Rust. This extension bridges your browser to the Faster desktop app running on your local machine.
+[Faster](https://github.com/Robert-Stackflow/Faster) is a full-featured download manager powered by Aria2 Next and built with Tauri 2 and Rust. This extension bridges your browser to the Faster desktop app running on your local machine.
 
 </details>
 
@@ -109,7 +105,7 @@ No personal data is sent to the developer or third parties. Settings, diagnostic
 
 - [Node.js](https://nodejs.org/) 24.16.0 LTS
 - [pnpm](https://pnpm.io/) 10.34.1
-- [Faster](https://github.com/AnInsomniacy/rayburst) desktop app running
+- [Faster](https://github.com/Robert-Stackflow/Faster) desktop app running
 
 ### Setup
 
@@ -132,7 +128,7 @@ pnpm zip
 ### Project Structure
 
 ```
-rayburst-connect/
+extension/
 ├── entrypoints/                # Extension entry points
 │   ├── background.ts           #   Service worker — orchestrator wiring, listeners
 │   ├── content.ts              #   Protocol links, media discovery and player controls

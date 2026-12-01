@@ -56,6 +56,12 @@ private:
     if (name == "content-type") {
       result_.contentType = field;
     }
+    else if (name == "etag") {
+      result_.etag = field;
+    }
+    else if (name == "content-encoding") {
+      result_.contentEncoding = field;
+    }
     else if (name == "content-disposition") {
       result_.filename = contentDispositionFileName(field);
     }
@@ -82,6 +88,7 @@ private:
     result.status = responseCode();
     result.finalUrl = effectiveUrl();
     const auto range = parseContentRange(contentRange_);
+    result.validPrefixRange = result.status == 206 && range && range->first == 0 && range->last == 0;
     if (result.status == 206 && (range || contentRange_.empty())) {
       // A 206 without Content-Range honoured the range but hides the size.
       result.size = range ? range->total : -1;
@@ -124,6 +131,7 @@ void probe(Client& client, const Options& options, const std::string& url,
   client.configure(*request, options, url, url);
   curl_easy_setopt(request->easy(), CURLOPT_PROTOCOLS_STR, "http,https");
   curl_easy_setopt(request->easy(), CURLOPT_REDIR_PROTOCOLS_STR, "http,https");
+  curl_easy_setopt(request->easy(), CURLOPT_ACCEPT_ENCODING, "identity");
   curl_easy_setopt(request->easy(), CURLOPT_RANGE, "0-0");
   curl_easy_setopt(request->easy(), CURLOPT_TIMEOUT, PROBE_TIMEOUT_SECONDS);
   curl_easy_setopt(

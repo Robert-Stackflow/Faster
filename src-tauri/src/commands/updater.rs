@@ -210,11 +210,16 @@ fn is_strict_semver_upgrade(current: &str, target: &str) -> bool {
 fn select_latest_candidate(
     current_version: &str,
     candidates: Vec<CandidateVersion>,
-) -> Option<CandidateVersion> {
-    candidates
+    failed_check: Option<AppError>,
+) -> Result<Option<CandidateVersion>, AppError> {
+    let latest = candidates
         .into_iter()
         .filter(|candidate| is_strict_semver_upgrade(current_version, &candidate.version))
-        .max_by(compare_candidate_versions)
+        .max_by(compare_candidate_versions);
+    match (latest, failed_check) {
+        (None, Some(error)) => Err(error),
+        (latest, _) => Ok(latest),
+    }
 }
 
 fn redact_proxy_for_log(proxy: &Option<String>) -> String {
@@ -255,7 +260,7 @@ fn build_updater(
         .is_none_or(str::is_empty)
     {
         return Err(AppError::Updater(
-            "Rayburst update signing is not configured".into(),
+            "Faster update signing is not configured".into(),
         ));
     }
     let endpoint =
@@ -302,17 +307,24 @@ async fn resolve_update(
 ) -> Result<Option<SelectedUpdate>, AppError> {
     let mut current_version: Option<String> = None;
     let mut updates: Vec<(CandidateVersion, tauri_plugin_updater::Update)> = Vec::new();
+    let mut failed_check = None;
     let channels = candidate_channels_for_policy(requested_policy);
     // Channels are independent; check them together.
-    let results = futures_util::future::try_join_all(
+    let results = futures_util::future::join_all(
         channels
             .iter()
             .map(|channel| check_release_channel(app, *channel, proxy)),
     )
-    .await?;
-    for (channel, update) in channels.into_iter().zip(results) {
-        let Some(update) = update else {
-            continue;
+    .await;
+    for (channel, result) in channels.into_iter().zip(results) {
+        let update = match result {
+            Ok(Some(update)) => update,
+            Ok(None) => continue,
+            Err(error) => {
+                log::debug!("updater:channel-unavailable channel={}", channel.as_str());
+                failed_check.get_or_insert(error);
+                continue;
+            }
         };
         current_version.get_or_insert_with(|| update.current_version.clone());
         let candidate = CandidateVersion::new(channel, update.version.clone());
@@ -325,7 +337,9 @@ async fn resolve_update(
             .iter()
             .map(|(candidate, _)| candidate.clone())
             .collect(),
-    ) else {
+        failed_check,
+    )?
+    else {
         return Ok(None);
     };
 
@@ -635,7 +649,9 @@ mod tests {
         ];
 
         assert_eq!(
-            select_latest_candidate("3.8.6", candidates).map(|candidate| candidate.channel),
+            select_latest_candidate("3.8.6", candidates, None)
+                .unwrap()
+                .map(|candidate| candidate.channel),
             Some(ReleaseChannel::Beta)
         );
     }
@@ -648,7 +664,9 @@ mod tests {
         ];
 
         assert_eq!(
-            select_latest_candidate("3.8.7", candidates).map(|candidate| candidate.channel),
+            select_latest_candidate("3.8.7", candidates, None)
+                .unwrap()
+                .map(|candidate| candidate.channel),
             Some(ReleaseChannel::Stable)
         );
     }
@@ -660,7 +678,31 @@ mod tests {
             CandidateVersion::new(ReleaseChannel::Beta, "3.8.7-beta.4"),
         ];
 
-        assert!(select_latest_candidate("3.8.7-beta.4", candidates).is_none());
+        assert!(select_latest_candidate("3.8.7-beta.4", candidates, None)
+            .unwrap()
+            .is_none());
+    }
+
+    #[test]
+    fn an_unavailable_channel_does_not_hide_an_available_update() {
+        let stable = CandidateVersion::new(ReleaseChannel::Stable, "4.1.4");
+        let latest = select_latest_candidate(
+            "4.1.3",
+            vec![stable.clone()],
+            Some(AppError::Updater("Beta metadata is unavailable".into())),
+        )
+        .unwrap();
+        assert_eq!(latest, Some(stable));
+    }
+
+    #[test]
+    fn a_failed_channel_check_does_not_report_up_to_date() {
+        let result = select_latest_candidate(
+            "4.1.4",
+            vec![CandidateVersion::new(ReleaseChannel::Stable, "4.1.4")],
+            Some(AppError::Updater("Beta metadata is unavailable".into())),
+        );
+        assert!(matches!(result, Err(AppError::Updater(_))));
     }
 
     #[test]

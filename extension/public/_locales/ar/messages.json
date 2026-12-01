@@ -423,7 +423,13 @@
     "message": "التنزيل في المتصفح"
   },
   "notification_desktop_unreachable_body": {
-    "message": "لم يستجب Faster في الوقت المناسب، لذا يتابع المتصفح هذا التنزيل."
+    "message": "Faster غير متاح. يتولى المتصفح هذا التنزيل."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "تعذّر الإرسال إلى Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "افتح Faster أو تحقّق من الاتصال في Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "تم إرسال المهمة",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "عرض المزيد"
+  },
+  "page_send_replacement": {
+    "message": "إرسال رابط بديل"
   },
   "page_send": {
     "message": "إرسال إلى Faster"

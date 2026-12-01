@@ -423,7 +423,13 @@
     "message": "Letöltés a böngészőben"
   },
   "notification_desktop_unreachable_body": {
-    "message": "A Faster nem válaszolt időben, ezért a böngésző folytatja a letöltést."
+    "message": "A Faster nem érhető el. A letöltést a böngésző folytatja."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Sikertelen küldés a Fasterbe"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Nyissa meg a Fastert, vagy ellenőrizze a kapcsolatot a Faster Connectorban."
   },
   "notification_duplicate_guard_title": {
     "message": "Feladat elküldve",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Továbbiak megjelenítése"
+  },
+  "page_send_replacement": {
+    "message": "Cserehivatkozás küldése"
   },
   "page_send": {
     "message": "Küldés a Faster alkalmazásba"

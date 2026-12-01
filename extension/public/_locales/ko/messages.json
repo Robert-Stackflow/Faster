@@ -423,7 +423,13 @@
     "message": "브라우저에서 다운로드 중"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Rayburst가 제때 응답하지 않아 브라우저가 이 다운로드를 계속합니다."
+    "message": "Faster에 연결할 수 없어 브라우저에서 다운로드를 계속합니다."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Faster로 보내지 못했습니다"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Faster를 열거나 Faster Connector에서 연결을 확인하세요."
   },
   "notification_duplicate_guard_title": {
     "message": "작업이 제출됨",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "더 보기"
+  },
+  "page_send_replacement": {
+    "message": "교체 링크 보내기"
   },
   "page_send": {
     "message": "Faster로 보내기"

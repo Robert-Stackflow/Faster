@@ -570,11 +570,52 @@ pub fn notification_access(_app: &tauri::AppHandle) -> NotificationAccess {
     }
 }
 
-/// macOS asks the user itself on the first notification and keeps no answer
-/// an unbundled check can read.
+/// Reads the installed bundle's current notification authorization.
 #[cfg(target_os = "macos")]
-pub fn notification_access(_app: &tauri::AppHandle) -> NotificationAccess {
-    NotificationAccess::Unknown
+pub async fn notification_access(app: &tauri::AppHandle) -> NotificationAccess {
+    use block2::RcBlock;
+    use objc2_foundation::NSBundle;
+    use objc2_user_notifications::{
+        UNAuthorizationStatus, UNNotificationSettings, UNUserNotificationCenter,
+    };
+    use std::{ptr::NonNull, sync::Mutex, time::Duration};
+
+    let identifier = app.config().identifier.clone();
+    let (reply, result) = tokio::sync::oneshot::channel();
+    let dispatched = app.run_on_main_thread(move || {
+        let installed = NSBundle::mainBundle()
+            .bundleIdentifier()
+            .is_some_and(|bundle_id| bundle_id.to_string() == identifier);
+        if !installed {
+            let _ = reply.send(NotificationAccess::Unknown);
+            return;
+        }
+
+        let reply = Mutex::new(Some(reply));
+        let complete = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
+            // SAFETY: UserNotifications keeps the settings alive for this callback.
+            let status = unsafe { settings.as_ref() }.authorizationStatus();
+            let access = match status {
+                UNAuthorizationStatus::Denied => NotificationAccess::BlockedForApp,
+                UNAuthorizationStatus::Authorized
+                | UNAuthorizationStatus::Provisional
+                | UNAuthorizationStatus::Ephemeral => NotificationAccess::Allowed,
+                _ => NotificationAccess::Unknown,
+            };
+            if let Some(reply) = reply.lock().ok().and_then(|mut reply| reply.take()) {
+                let _ = reply.send(access);
+            }
+        });
+        UNUserNotificationCenter::currentNotificationCenter()
+            .getNotificationSettingsWithCompletionHandler(&complete);
+    });
+    if dispatched.is_err() {
+        return NotificationAccess::Unknown;
+    }
+    match tokio::time::timeout(Duration::from_secs(3), result).await {
+        Ok(Ok(access)) => access,
+        _ => NotificationAccess::Unknown,
+    }
 }
 
 /// Registers the toast identity under `HKCU\Software\Classes\AppUserModelId`.

@@ -81,6 +81,8 @@ pub enum FallbackReason {
     SizeMismatch,
     /// The confirmation dialog was not answered in time.
     Unconfirmed,
+    /// Saved a replacement draft. The browser still owns its download.
+    Recaptured,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

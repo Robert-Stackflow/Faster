@@ -27,10 +27,10 @@ Choose a separate destination for any file still owned by a Rayburst task.
 ## Bundled engine
 
 Release builds use the six platform engine binaries committed under
-`src-tauri/binaries`. Update those files from a published aria2-next release before
-the desktop release, then review their SHA-256 values. The checkout is the single
-source used by local and release builds; CI does not download or replace the
-engine during packaging.
+`src-tauri/binaries`. When the vendored engine changes, rebuild all six from the
+same `aria2/` source revision with `aria2/packaging/scripts/build-release`. Verify
+the target architecture, runtime dependencies and SHA-256 of each binary before
+committing it. The desktop release workflow packages the committed binaries.
 
 ## Browser identities
 
@@ -76,11 +76,7 @@ macOS packages use macOS 26 runners with Xcode 26.3 for both architectures.
 Keep the build host aligned with the Icon Composer asset runtime; compiling on
 macOS 15 can crash AssetCatalogAgent even after the application compiles successfully.
 
-Homebrew publication requires `HOMEBREW_ENABLED=true` and `HOMEBREW_TAP_TOKEN`
-with write access to `AnInsomniacy/homebrew-rayburst`. The tap owns `Casks/rayburst.rb`;
-the stable release job clones the tap with git and runs `.github/scripts/update-homebrew-cask.sh`
-to update the version and both architecture checksums without replacing its installation or
-cleanup rules. It does not load the tap through Homebrew, so tap trust policy cannot block it. Windows signing requires `SIGNPATH_ENABLED=true` and the existing
+Windows signing requires `SIGNPATH_ENABLED=true` and the existing
 `SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG` and
 `SIGNPATH_RELEASE_ARTIFACT_CONFIGURATION_SLUG` settings. Match the artifact
 configuration to the new installer names in the signing service.
@@ -97,9 +93,9 @@ submitting to stores and platform acceptance are separate actions.
 
 ## Website
 
-Cloudflare Pages serves `https://rayburst.pages.dev` from this repository's `main`
-branch. Use the `website` root directory, `pnpm build` build command, `dist` output
-directory and no framework preset.
+For a Faster Cloudflare Pages deployment, use this repository's `main` branch, the
+`website` root directory, the `pnpm build` command, the `dist` output directory
+and no framework preset.
 
 Include only `website/*` in build watch paths, leave exclusions empty, and disable
 preview branch deployments. Cloudflare bypasses path filtering for pushes with no

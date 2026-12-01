@@ -266,7 +266,9 @@ describe('detectKind', () => {
   })
 
   it('classifies SFTP URLs with .torrent as uri', () => {
-    expect(detectKind('sftp://mirror.example.com/pub/file.torrent')).toBe('uri')
+    for (const scheme of ['ftp', 'ftps', 'ftpes', 'sftp']) {
+      expect(detectKind(`${scheme}://mirror.example.com/pub/file.torrent`)).toBe('uri')
+    }
   })
 
   // ── 3. Local file paths ───────────────────────────────────────────

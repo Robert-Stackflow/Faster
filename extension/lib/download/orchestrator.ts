@@ -64,8 +64,7 @@ export interface OrchestratorDeps {
   onDuplicateBlocked: () => void;
   /** Rayburst added an intercepted download without asking. */
   onAdded?: () => void;
-  /** Rayburst could not be reached in time, so the browser kept the download. */
-  onDesktopUnreachable?: () => void;
+  onConnectionFailure?: (outcome: DesktopConnectionFailure) => void;
   /** This extension's ID; its own browser fallback downloads are never taken over. */
   extensionId?: string;
 }
@@ -125,23 +124,16 @@ type DeliveryFailureReason =
   | 'desktop-routing-failed'
   | 'desktop-fallback';
 
-/**
- * Failures the user should hear about: the browser kept a download it was
- * meant to hand over. A desktop that answered with a fallback explains itself,
- * and a closed desktop under "Use Browser" is the fallback the user chose.
- */
-const UNREACHABLE_REASONS: ReadonlySet<DeliveryFailureReason> = new Set([
-  'desktop-unavailable',
-  'api-unreachable',
-  'desktop-activation-timeout',
-  'desktop-activation-failed',
-]);
+export type DesktopConnectionFailure = 'browser-continued' | 'send-failed';
 
-type Readiness = { ok: true } | { ok: false; reason: DeliveryFailureReason; error?: string };
+type DeliveryFailure = { ok: false; reason: DeliveryFailureReason; error?: string };
+type Readiness = { ok: true } | DeliveryFailure;
 
-type DeliveryResult =
-  | { ok: true; action: 'accepted' | 'added' | 'cancelled' }
-  | { ok: false; reason: DeliveryFailureReason; error?: string };
+type DeliveryResult = { ok: true; action: 'accepted' | 'added' | 'cancelled' } | DeliveryFailure;
+
+function isConnectionFailure(failure: DeliveryFailure): boolean {
+  return failure.reason !== 'desktop-fallback' || failure.error === 'unreachable';
+}
 
 type DownloadSource =
   | 'chromium-download'
@@ -305,7 +297,7 @@ export class DownloadOrchestrator {
     if (!readiness.ok) {
       this.deps.duplicateGuard.release(duplicate.reservation);
       this.logBrowserFallback(item, readiness.reason, 'continued', readiness.error);
-      if (UNREACHABLE_REASONS.has(readiness.reason)) this.deps.onDesktopUnreachable?.();
+      if (isConnectionFailure(readiness)) this.deps.onConnectionFailure?.('browser-continued');
       return false;
     }
     stage('request');
@@ -319,7 +311,7 @@ export class DownloadOrchestrator {
     }
     this.deps.duplicateGuard.release(duplicate.reservation);
     this.logBrowserFallback(item, delivery.reason, 'continued', delivery.error);
-    if (UNREACHABLE_REASONS.has(delivery.reason)) this.deps.onDesktopUnreachable?.();
+    if (isConnectionFailure(delivery)) this.deps.onConnectionFailure?.('browser-continued');
     return false;
   }
 
@@ -386,6 +378,8 @@ export class DownloadOrchestrator {
         },
         'error',
       );
+      if (options.source === 'context-menu' && isConnectionFailure(delivery))
+        this.deps.onConnectionFailure?.('send-failed');
       throw new Error(delivery.reason);
     }
 
@@ -431,8 +425,7 @@ export class DownloadOrchestrator {
     if (settings.desktopUnavailable.action === 'launch')
       return this.ensureDesktopActivated(settings);
     if (await this.deps.desktopClient.isReady()) return { ok: true };
-    // A desktop that answers but is not ready may be losing downloads; one
-    // that does not answer is closed, which "Use Browser" covers (#119).
+    // Distinguish a closed desktop from an app that answered but is still starting.
     return (await this.deps.desktopClient.isRunning())
       ? { ok: false, reason: 'desktop-unavailable' }
       : { ok: false, reason: 'desktop-not-running' };

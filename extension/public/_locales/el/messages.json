@@ -423,7 +423,13 @@
     "message": "Λήψη στο πρόγραμμα περιήγησης"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Το Faster δεν απάντησε εγκαίρως, οπότε η λήψη συνεχίζεται στο πρόγραμμα περιήγησης."
+    "message": "Το Faster δεν είναι διαθέσιμο. Η λήψη συνεχίζεται στο πρόγραμμα περιήγησης."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Αποτυχία αποστολής στο Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Ανοίξτε το Faster ή ελέγξτε τη σύνδεση στο Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Η εργασία υποβλήθηκε",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Εμφάνιση περισσότερων"
+  },
+  "page_send_replacement": {
+    "message": "Αποστολή συνδέσμου αντικατάστασης"
   },
   "page_send": {
     "message": "Αποστολή στο Faster"

@@ -64,9 +64,10 @@ Gid assignGid(Engine& engine, Options& options)
   return gid;
 }
 
-bool isHttp(const std::string& scheme)
+bool isStreamSource(const std::string& scheme)
 {
-  return scheme == "http" || scheme == "https" || scheme == "sftp";
+  return scheme == "http" || scheme == "https" || scheme == "sftp" ||
+         uri::isFtpScheme(scheme);
 }
 
 std::string torrentDirectory(Engine& engine)
@@ -247,7 +248,7 @@ std::vector<std::shared_ptr<Task>> createTasks(Engine& engine,
     }
     const auto parts = uri::parse(uri);
     const auto scheme = parts ? parts->scheme : std::string();
-    if (isHttp(scheme)) {
+    if (isStreamSource(scheme)) {
       mirrors.push_back(std::move(uri));
       continue;
     }
@@ -258,7 +259,9 @@ std::vector<std::shared_ptr<Task>> createTasks(Engine& engine,
     fail(ErrorCode::Option, "Unsupported URI: {}", uri::redact(uri));
   }
   const auto gid = assignGid(engine, *options);
-  if (media::MediaTask::handles(mirrors.front(), *options)) {
+  const auto first = uri::parse(mirrors.front());
+  if (first && !uri::isFtpScheme(first->scheme) &&
+      media::MediaTask::handles(mirrors.front(), *options)) {
     if (mirrors.size() > 1) {
       fail(ErrorCode::Option, "A media presentation has one source URI");
     }

@@ -43,7 +43,8 @@ export const commands = {
   resumeAll: () => invoke('aria2_resume_eligible'),
   showInFolder: (path: string) => invoke('show_item_in_dir', { path }),
   openPath: (path: string) => invoke('open_path_normalized', { path }),
-  replaceSource: (gid: string, uri: string) => invoke('aria2_replace_uri', { gid, uri }),
+  replaceSource: (gid: string, uri: string, captureId?: string) =>
+    invoke<boolean>('aria2_replace_uri', { gid, uri, captureId }),
 }
 
 export function errorText(error: unknown) {

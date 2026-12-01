@@ -423,7 +423,13 @@
     "message": "กำลังดาวน์โหลดในเบราว์เซอร์"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster ไม่ตอบสนองทันเวลา เบราว์เซอร์จึงดาวน์โหลดไฟล์นี้ต่อ"
+    "message": "เชื่อมต่อ Faster ไม่ได้ เบราว์เซอร์จะดาวน์โหลดต่อ"
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "ส่งไปยัง Faster ไม่สำเร็จ"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "เปิด Faster หรือตรวจสอบการเชื่อมต่อใน Faster Connector"
   },
   "notification_duplicate_guard_title": {
     "message": "ส่งงานแล้ว",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "แสดงเพิ่มเติม"
+  },
+  "page_send_replacement": {
+    "message": "ส่งลิงก์ทดแทน"
   },
   "page_send": {
     "message": "ส่งไปยัง Faster"

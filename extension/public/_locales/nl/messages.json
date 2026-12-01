@@ -423,7 +423,13 @@
     "message": "Downloaden in de browser"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster reageerde niet op tijd, dus de browser zet deze download voort."
+    "message": "Faster is niet beschikbaar. De browser gaat verder met de download."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Verzenden naar Faster mislukt"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Open Faster of controleer de verbinding in Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Taak ingediend",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Meer tonen"
+  },
+  "page_send_replacement": {
+    "message": "Vervangende link verzenden"
   },
   "page_send": {
     "message": "Naar Faster sturen"

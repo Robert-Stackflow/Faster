@@ -23,7 +23,7 @@ namespace aria2::http {
 
 class Worker;
 
-// An HTTP, HTTPS or SFTP download over one or more mirror URIs. See
+// An HTTP, HTTPS, FTP, FTPS or SFTP download over one or more mirror URIs. See
 // engine/DESIGN.md for the scheduling model.
 class HttpTask final : public Task {
 public:
@@ -51,6 +51,11 @@ public:
   bool changeUris(int fileIndex, const std::vector<std::string>& remove,
                   const std::vector<std::string>& add, int position) override;
 
+  // Checks identity while stopped, then replaces the source and retries an error
+  // or keeps an explicitly paused task paused.
+  void refreshSource(std::string uri, std::optional<std::string> header,
+                     std::function<void(bool)> done);
+
   // A Metalink's declared size, which mirrors must match, and piece hashes
   // that let a corrupt download be repaired instead of failed.
   void setMetalink(int64_t size, PieceHashes pieces);
@@ -62,10 +67,13 @@ private:
   friend class Worker;
 
   struct Source {
+    static Source from(std::string uri);
+
     std::string uri;
     std::string redirect;    // last validated redirect destination
     bool refreshing = false; // the destination expired; asking the URI again
     std::string host;
+    bool ftp = false;
     int active = 0;
     int notFound = 0;
     int failures = 0;            // consecutive, reset by a valid response
@@ -144,7 +152,7 @@ private:
   std::string diskPath() const { return path_ + suffix_; }
   std::string relocatedPath(const std::string& dir) const;
   // The suffix a stored record's file carries, or nullopt when it is gone.
-  std::optional<std::string> storedSuffix(const std::string& path) const;
+  std::optional<std::string> storedSuffix(const TransferRecord& record) const;
   // With --continue, takes over the record of the unfinished file an earlier
   // task left at `path`, when that file is still there.
   std::optional<TransferRecord> claimRecord(const std::string& path);
@@ -190,6 +198,8 @@ private:
   std::vector<std::pair<int64_t, std::string>> held_;
   std::string path_;
   std::string etag_;
+  std::string finalUrl_;
+  bool verifiedRefresh_ = false;
   std::string lastModified_;
   std::string contentType_;
   int64_t remoteTime_ = -1;

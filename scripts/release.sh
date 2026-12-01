@@ -46,7 +46,8 @@ echo "Running pre-release checks..."
 
 pnpm lint || { echo "❌ ESLint check failed."; exit 1; }
 pnpm format:check || { echo "❌ Format check failed. Run 'pnpm format' first."; exit 1; }
-npx vue-tsc --noEmit || { echo "❌ TypeScript type check failed."; exit 1; }
+pnpm check:repo || { echo "❌ Repo integrity check failed."; exit 1; }
+pnpm typecheck || { echo "❌ TypeScript type check failed."; exit 1; }
 pnpm test || { echo "❌ Frontend tests failed."; exit 1; }
 pnpm build:native-launcher || { echo "❌ Native messaging launcher build failed."; exit 1; }
 
@@ -68,7 +69,7 @@ fi
 git tag -a "$TAG" -m "$TAG"
 
 # Push commit and tag
-git push && git push --tags
+git push && git push origin "refs/tags/$TAG"
 
 # Determine release channel
 if [[ "$TAG" == *"-beta"* ]] || [[ "$TAG" == *"-rc"* ]] || [[ "$TAG" == *"-alpha"* ]]; then

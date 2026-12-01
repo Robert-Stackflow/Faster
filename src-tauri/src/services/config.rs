@@ -85,7 +85,7 @@ impl Default for ClipboardConfig {
     fn default() -> Self {
         Self {
             enable: true,
-            background: false,
+            background: true,
             http: true,
             sftp: true,
             magnet: true,
@@ -110,7 +110,7 @@ impl Default for RuntimeConfig {
             speed_schedule_days: 0,
             max_overall_download_limit: String::new(),
             max_overall_upload_limit: String::new(),
-            tray_speedometer: false,
+            tray_speedometer: true,
             show_tray_icon: true,
             #[cfg(target_os = "macos")]
             dock_badge_speed: true,
@@ -118,7 +118,7 @@ impl Default for RuntimeConfig {
             show_progress_bar: false,
             shutdown_when_complete: false,
             keep_awake: false,
-            task_notification: true,
+            task_notification: false,
             notify_on_complete: true,
             notify_on_start: true,
             extension_api_port: DEFAULT_EXTENSION_API_PORT,
@@ -221,6 +221,9 @@ mod tests {
         let json = serde_json::json!({});
         let cfg: RuntimeConfig = serde_json::from_value(json).expect("deserialize");
         assert!(!cfg.speed_limit_enabled);
+        assert!(cfg.clipboard.background);
+        assert!(cfg.tray_speedometer);
+        assert!(!cfg.task_notification);
         #[cfg(target_os = "macos")]
         assert!(cfg.dock_badge_speed); // default true
         assert_eq!(cfg.speed_schedule_from, "00:00");

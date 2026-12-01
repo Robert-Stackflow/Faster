@@ -1,14 +1,13 @@
 <div align="center">
   <img src="public/faster.png" alt="Faster" width="88" />
 
-[![GitHub release](https://img.shields.io/github/v/release/AnInsomniacy/rayburst.svg)](https://github.com/Robert-Stackflow/Faster/releases)
-![Build](https://img.shields.io/github/actions/workflow/status/AnInsomniacy/rayburst/ci.yml?branch=main&label=Build)
-![Total Downloads](https://img.shields.io/github/downloads/AnInsomniacy/rayburst/total.svg)
+[![GitHub release](https://img.shields.io/github/v/release/Robert-Stackflow/Faster.svg)](https://github.com/Robert-Stackflow/Faster/releases)
+![Build](https://img.shields.io/github/actions/workflow/status/Robert-Stackflow/Faster/ci.yml?branch=main&label=Build)
+![Total Downloads](https://img.shields.io/github/downloads/Robert-Stackflow/Faster/total.svg)
 <br>
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue.svg)
 
-[![Website](https://img.shields.io/badge/Website-946ECE?style=for-the-badge&logo=safari&logoColor=white)](https://rayburst.pages.dev/)
-[![Extension](https://img.shields.io/badge/Extension-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/AnInsomniacy/rayburst-connect)
+[![Extension](https://img.shields.io/badge/Extension-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/)
 
 </div>
 
@@ -29,7 +28,7 @@ Faster is a desktop download manager based on Rayburst. Its browser companion is
 </div>
 
 > [!NOTE]
-> Rayburst uses [Aria2 Next](https://github.com/AnInsomniacy/aria2-next) as its download engine, a maintained aria2 fork that preserves the original interfaces while fixing long-standing issues, moving to CMake, adding native ED2K and HLS/DASH support, and updating modern dependencies.
+> Faster uses [Aria2 Next](https://github.com/AnInsomniacy/aria2-next) as its download engine, a maintained aria2 fork that preserves the original interfaces while fixing long-standing issues, moving to CMake, adding native ED2K and HLS/DASH support, and updating modern dependencies.
 
 ## Design & Motion
 
@@ -42,7 +41,7 @@ Every transition and micro-interaction has been carefully tuned to follow [Mater
 
 ## Features
 
-- **Multi-protocol downloads** — HTTP, HTTPS, SFTP, ED2K, BitTorrent, Magnet, and `.torrent` tasks
+- **Multi-protocol downloads** — HTTP, HTTPS, FTP, FTPS, SFTP, ED2K, BitTorrent, Magnet, and `.torrent` tasks
 - **HLS and DASH** — Native track selection, subtitles, live recording, resumable media downloads and MP4/MKV output. See [media downloads](docs/MEDIA.md).
 - **BitTorrent** — Selective file download, DHT, peer exchange, encryption controls, metadata caching, GeoIP peer flags, and tracker probing
 - **Browser extension integration** — Embedded Extension API with independent authentication, download confirmation, smart auto-submit, filename hints, referer/cookie forwarding, and real-time controls ([Faster Connector](extension/))
@@ -74,7 +73,7 @@ Download the `.dmg` installer from [Releases](https://github.com/Robert-Stackflo
 | Apple Silicon | `Faster_x.x.x_aarch64.dmg` |
 | Intel         | `Faster_x.x.x_x64.dmg`     |
 
-Rayburst requires macOS 11 or later with an up-to-date Safari (16.2 or later). The `.app.tar.gz` macOS artifacts are published for the Tauri updater.
+Faster requires macOS 11 or later with an up-to-date Safari (16.2 or later). The `.app.tar.gz` macOS artifacts are published for the Tauri updater.
 
 > [!TIP]
 > If macOS says the app is **"damaged and can't be opened"**, see the [FAQ below](#faq).
@@ -125,7 +124,7 @@ All formats are available for both x64 and ARM64. If the window is blank, partly
 This app is not code-signed. Open Terminal and run:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Rayburst.app
+xattr -dr com.apple.quarantine /Applications/Faster.app
 ```
 
 This removes only Gatekeeper's quarantine attribute. Run it again after each upgrade.
@@ -137,7 +136,7 @@ This removes only Gatekeeper's quarantine attribute. Run it again after each upg
 
 <br>
 
-Rayburst relies on [Aria2 Next](https://github.com/AnInsomniacy/aria2-next) as its download engine and launches it through a bundled `aria2-next` sidecar process at runtime. The sidecar binaries are built and released from the aria2-next repository for all 6 supported desktop targets. This architecture means:
+Faster relies on [Aria2 Next](https://github.com/AnInsomniacy/aria2-next) as its download engine and launches it through a bundled `aria2-next` sidecar process at runtime. Faster builds the sidecars for all six desktop targets from the [vendored engine source](aria2/). This architecture means:
 
 - The **Aria2 Next sidecar binary must exist alongside the main executable** — it cannot be embedded into a single `.exe`.
 - **Deep links** (`magnet://`, `ed2k://`, `thunder://`) and **file associations** (`.torrent`) require Windows registry entries that only an installer can configure.
@@ -153,9 +152,9 @@ We provide **NSIS installers** for Windows — with the bundled download engine.
 
 macOS builds use ad-hoc signing and are not notarized. Windows Authenticode signing is optional through the [SignPath workflow](.github/workflows/sign-windows-release.yml). Unsigned installers may trigger browser or system warnings.
 
-The app is fully open-source and every release binary is built automatically by [GitHub Actions CI](https://github.com/AnInsomniacy/rayburst/actions). For added peace of mind, you can always [build from source](#development).
+The app is fully open-source and every release binary is built automatically by [GitHub Actions CI](https://github.com/Robert-Stackflow/Faster/actions). For added peace of mind, you can always [build from source](#development).
 
-Release `.sig` files are Tauri updater signatures, not GPG signatures. They can be verified with minisign using the two-line public key format required by minisign. Decode `plugins.updater.pubkey` from [tauri.conf.json](src-tauri/tauri.conf.json) from base64 and save it as `rayburst.pub`, then replace `Faster_x.x.x_<file>` with the release file you downloaded:
+Release `.sig` files are Tauri updater signatures, not GPG signatures. They can be verified with minisign using the two-line public key format required by minisign. Decode `plugins.updater.pubkey` from [tauri.conf.json](src-tauri/tauri.conf.json) from base64 and save it as `faster.pub`, then replace `Faster_x.x.x_<file>` with the release file you downloaded:
 
 ```bash
 python3 -c 'import base64,sys; sys.stdout.write(base64.b64decode(sys.stdin.read()).decode())' \
@@ -165,7 +164,7 @@ python3 -c 'import base64,sys; sys.stdout.write(base64.b64decode(sys.stdin.read(
 minisign -V \
   -m Faster_x.x.x_<file> \
   -x Faster_x.x.x_<file>.minisig \
-  -p rayburst.pub
+  -p faster.pub
 ```
 
 Expected result:
@@ -212,8 +211,8 @@ sizes seed the download total. Upload accounting starts with observed engine dat
 
 ```bash
 # Clone the repository
-git clone https://github.com/AnInsomniacy/rayburst.git
-cd rayburst
+git clone https://github.com/Robert-Stackflow/Faster.git
+cd Faster
 
 # Install frontend dependencies
 pnpm install
@@ -228,7 +227,7 @@ pnpm tauri build
 ### Project Structure
 
 ```
-rayburst/
+Faster/
 ├── src/                        # Frontend (Vue 3 + TypeScript)
 │   ├── api/                    # aria2-compatible JSON-RPC client
 │   ├── components/             # Vue components

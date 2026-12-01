@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DownloadOrchestrator } from '@/lib/download/orchestrator';
-import { ApiUnreachableError } from '@/lib/api';
+import { ApiAuthError, ApiUnreachableError } from '@/lib/api';
 import { createDefaultSnapshot } from '@/lib/schema';
 import { downloadItem as createDownloadItem, downloadDeps } from '../fixtures/download';
 
@@ -57,13 +57,13 @@ describe('automatic download fallback', () => {
     );
   });
 
-  it('keeps a download quietly in browser mode when Rayburst is closed (#119)', async () => {
-    const onDesktopUnreachable = vi.fn();
-    const deps = { ...createDeps({ running: false }), onDesktopUnreachable };
+  it('explains why the browser kept the download when Faster is closed', async () => {
+    const onConnectionFailure = vi.fn();
+    const deps = { ...createDeps({ running: false }), onConnectionFailure };
     const orchestrator = new DownloadOrchestrator(deps);
 
     expect(await orchestrator.handleFirefoxCreatedDownload(createDownloadItem())).toBe(false);
-    expect(onDesktopUnreachable).not.toHaveBeenCalled();
+    expect(onConnectionFailure).toHaveBeenCalledExactlyOnceWith('browser-continued');
     expect(deps.diagnosticLog.append).toHaveBeenCalledWith(
       expect.objectContaining({
         code: 'download_restored_to_browser',
@@ -72,13 +72,24 @@ describe('automatic download fallback', () => {
     );
   });
 
-  it('still reports a running Rayburst that is not ready in browser mode', async () => {
-    const onDesktopUnreachable = vi.fn();
-    const deps = { ...createDeps({ running: true }), onDesktopUnreachable };
+  it('reports a running Faster that is not ready in browser mode', async () => {
+    const onConnectionFailure = vi.fn();
+    const deps = { ...createDeps({ running: true }), onConnectionFailure };
     const orchestrator = new DownloadOrchestrator(deps);
 
     expect(await orchestrator.handleFirefoxCreatedDownload(createDownloadItem())).toBe(false);
-    expect(onDesktopUnreachable).toHaveBeenCalledTimes(1);
+    expect(onConnectionFailure).toHaveBeenCalledExactlyOnceWith('browser-continued');
+  });
+
+  it('keeps the browser download and reports a rejected API secret', async () => {
+    const onConnectionFailure = vi.fn();
+    const deps = { ...createDeps({ ready: true }), onConnectionFailure };
+    vi.mocked(deps.desktopClient.addDownload).mockRejectedValue(new ApiAuthError());
+    const orchestrator = new DownloadOrchestrator(deps);
+
+    expect(await orchestrator.handleFirefoxCreatedDownload(createDownloadItem())).toBe(false);
+    expect(deps.downloads.cancel).not.toHaveBeenCalled();
+    expect(onConnectionFailure).toHaveBeenCalledExactlyOnceWith('browser-continued');
   });
 
   it('intercepts normally in browser mode when Rayburst and its engine are ready', async () => {
@@ -177,5 +188,20 @@ describe('automatic download fallback', () => {
 
     expect(deps.activateDesktop).toHaveBeenCalledTimes(1);
     expect(deps.downloads.cancel).not.toHaveBeenCalled();
+  });
+});
+
+describe('Download with Faster', () => {
+  it('reports an unsent context-menu download when Faster cannot be reached', async () => {
+    const onConnectionFailure = vi.fn();
+    const deps = { ...createDeps({ running: false }), onConnectionFailure };
+    const orchestrator = new DownloadOrchestrator(deps);
+
+    await expect(
+      orchestrator.sendUrl('https://example.com/file.zip', 'https://example.com/', {
+        source: 'context-menu',
+      }),
+    ).rejects.toThrow('desktop-activation-disabled');
+    expect(onConnectionFailure).toHaveBeenCalledExactlyOnceWith('send-failed');
   });
 });

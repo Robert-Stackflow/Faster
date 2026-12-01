@@ -423,7 +423,13 @@
     "message": "已在瀏覽器中下載"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster 未及時回應，此下載已交由瀏覽器完成。"
+    "message": "無法連線至 Faster，瀏覽器將繼續下載。"
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "無法傳送至 Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "請開啟 Faster，或在 Faster Connector 中檢查連線。"
   },
   "notification_duplicate_guard_title": {
     "message": "任務已提交",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "顯示更多"
+  },
+  "page_send_replacement": {
+    "message": "傳送替代連結"
   },
   "page_send": {
     "message": "傳送至 Faster"

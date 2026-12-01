@@ -64,6 +64,11 @@ std::optional<std::string> resolve(std::string_view base,
   return get(url.get(), CURLUPART_URL);
 }
 
+bool isFtpScheme(std::string_view scheme)
+{
+  return scheme == "ftp" || scheme == "ftps" || scheme == "ftpes";
+}
+
 bool sameOrigin(std::string_view a, std::string_view b)
 {
   const auto left = parse(a);

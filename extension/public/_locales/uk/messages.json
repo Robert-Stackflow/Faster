@@ -423,7 +423,13 @@
     "message": "Завантаження в браузері"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster не відповів вчасно, тож завантаження продовжує браузер."
+    "message": "Faster недоступний. Браузер продовжує завантаження."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Не вдалося надіслати до Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Відкрийте Faster або перевірте підключення у Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Завдання надіслано",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Показати ще"
+  },
+  "page_send_replacement": {
+    "message": "Надіслати посилання для заміни"
   },
   "page_send": {
     "message": "Надіслати до Faster"

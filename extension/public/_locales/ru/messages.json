@@ -423,7 +423,13 @@
     "message": "Загрузка в браузере"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster не ответил вовремя, поэтому загрузку продолжает браузер."
+    "message": "Faster недоступен. Браузер продолжает загрузку."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Не удалось отправить в Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Откройте Faster или проверьте подключение в Faster Connector."
   },
   "notification_duplicate_guard_title": {
     "message": "Задача отправлена",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "Показать ещё"
+  },
+  "page_send_replacement": {
+    "message": "Отправить ссылку для замены"
   },
   "page_send": {
     "message": "Отправить в Faster"

@@ -15,7 +15,7 @@ class Engine;
 
 using ByteRanges = std::vector<std::pair<int64_t, int64_t>>; // [begin, end)
 
-// Resume record of one HTTP/SFTP download. Its presence also marks the output
+// Resume record of one HTTP, FTP or SFTP download. Its presence marks the output
 // file as created by this engine.
 struct TransferRecord {
   Gid gid = 0;
@@ -25,13 +25,18 @@ struct TransferRecord {
   std::string lastModified;
   int64_t totalLength = -1;
   ByteRanges completed;
+  std::string finalUrl;
+  bool verifiedRefresh = false;
+  std::string partialPath;
+
+  bool operator==(const TransferRecord&) const = default;
 };
 
 std::string encodeRanges(const ByteRanges& ranges);
 std::optional<ByteRanges> decodeRanges(std::string_view text);
 
 // Engine state below --state-dir:
-//   stream/state.db      HTTP and SFTP resume records
+//   stream/state.db      HTTP, FTP and SFTP resume records
 //   bittorrent/          libtorrent session and resume data
 //   ed2k/state.db        ED2K identity, credits and part files
 //   media/               HLS/DASH task state
@@ -57,7 +62,6 @@ private:
   void forgetDeletedFiles();
 
   std::string root_;
-  std::string suffix_;
   std::optional<sqlite::Database> transfers_;
 };
 

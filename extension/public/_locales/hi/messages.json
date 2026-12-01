@@ -423,7 +423,13 @@
     "message": "ब्राउज़र में डाउनलोड हो रहा है"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster ने समय पर जवाब नहीं दिया, इसलिए यह डाउनलोड ब्राउज़र में जारी है।"
+    "message": "Faster उपलब्ध नहीं है। ब्राउज़र यह डाउनलोड कर रहा है।"
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Faster को नहीं भेजा जा सका"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Faster खोलें या Faster Connector में कनेक्शन जाँचें।"
   },
   "notification_duplicate_guard_title": {
     "message": "कार्य भेजा गया",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "और दिखाएँ"
+  },
+  "page_send_replacement": {
+    "message": "बदला हुआ लिंक भेजें"
   },
   "page_send": {
     "message": "Faster को भेजें"

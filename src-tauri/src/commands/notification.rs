@@ -17,9 +17,16 @@ pub async fn send_app_system_notification(
 /// the system, so it runs off the main thread.
 #[tauri::command]
 pub async fn notification_access_state(app: AppHandle) -> NotificationAccess {
-    tauri::async_runtime::spawn_blocking(move || notification_access(&app))
-        .await
-        .unwrap_or(NotificationAccess::Unknown)
+    #[cfg(target_os = "macos")]
+    {
+        notification_access(&app).await
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        tauri::async_runtime::spawn_blocking(move || notification_access(&app))
+            .await
+            .unwrap_or(NotificationAccess::Unknown)
+    }
 }
 
 /// Opens the system's notification settings.

@@ -423,7 +423,13 @@
     "message": "已在浏览器中下载"
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster 未及时响应，此下载已交由浏览器完成。"
+    "message": "无法连接 Faster，浏览器将继续下载。"
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "未能发送到 Faster"
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "请打开 Faster，或在 Faster Connector 中检查连接。"
   },
   "notification_duplicate_guard_title": {
     "message": "任务已提交",
@@ -1260,6 +1266,9 @@
   },
   "page_more": {
     "message": "显示更多"
+  },
+  "page_send_replacement": {
+    "message": "发送替换链接"
   },
   "page_send": {
     "message": "发送到 Faster"

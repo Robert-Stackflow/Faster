@@ -1,7 +1,11 @@
 import { respondWith } from '@/lib/messaging';
 import { MediaApiError } from '@/lib/api';
 import { browser, type Browser } from 'wxt/browser';
-import { DownloadOrchestrator, type DownloadCandidate } from '@/lib/download/orchestrator';
+import {
+  DownloadOrchestrator,
+  type DesktopConnectionFailure,
+  type DownloadCandidate,
+} from '@/lib/download/orchestrator';
 import { holdChromiumDownload } from '@/lib/download/chromium-takeover';
 import { DuplicateDownloadGuard } from '@/lib/download/duplicate-guard';
 import { RequestHeaderContextStore } from '@/lib/download/request-context';
@@ -195,26 +199,38 @@ export default defineBackground(() => {
   }
 
   const DESKTOP_LINK_NOTIFICATION = 'desktop-link';
-  const DESKTOP_UNREACHABLE_NOTIFICATION = 'desktop-unreachable';
 
   /** One notice per burst: a page of downloads falls back together. */
   let unreachableNotifiedAt = 0;
-  async function notifyDesktopUnreachable(): Promise<void> {
-    const now = Date.now();
-    if (now - unreachableNotifiedAt < 30_000) return;
-    unreachableNotifiedAt = now;
+  async function notifyConnectionFailure(outcome: DesktopConnectionFailure): Promise<void> {
+    const continued = outcome === 'browser-continued';
+    if (continued) {
+      const now = Date.now();
+      if (now - unreachableNotifiedAt < 30_000) return;
+      unreachableNotifiedAt = now;
+    }
     try {
-      await browser.notifications.create(DESKTOP_UNREACHABLE_NOTIFICATION, {
-        type: 'basic',
-        iconUrl: NOTIFICATION_ICON,
-        title: bgI18n.t('notification_desktop_unreachable_title', 'Downloading in the browser'),
-        message: bgI18n.t(
-          'notification_desktop_unreachable_body',
-          'Faster did not respond in time, so the browser kept this download.',
-        ),
-      });
+      await browser.notifications.create(
+        continued ? 'desktop-unreachable' : 'desktop-send-failed',
+        {
+          type: 'basic',
+          iconUrl: NOTIFICATION_ICON,
+          title: continued
+            ? bgI18n.t('notification_desktop_unreachable_title', 'Downloading in the browser')
+            : bgI18n.t('notification_desktop_send_failed_title', 'Could not send to Faster'),
+          message: continued
+            ? bgI18n.t(
+                'notification_desktop_unreachable_body',
+                'Faster is unavailable. The browser is handling this download.',
+              )
+            : bgI18n.t(
+                'notification_desktop_send_failed_body',
+                'Open Faster or check the connection in Faster Connector.',
+              ),
+        },
+      );
     } catch (error) {
-      logWarn('notification_failed', 'Fallback notification could not be shown', {
+      logWarn('notification_failed', 'Connection notification could not be shown', {
         error: errorMessage(error),
       });
     }
@@ -302,7 +318,7 @@ export default defineBackground(() => {
       pause: (id) => browser.downloads.pause(id),
       resume: resumeDownload,
     },
-    onDesktopUnreachable: () => void notifyDesktopUnreachable(),
+    onConnectionFailure: (outcome) => void notifyConnectionFailure(outcome),
     onAdded: () => {
       if (import.meta.env.FIREFOX || !settings.showPopupAfterHandoff) return;
       // Chrome 127+; without a focused window the browser declines.

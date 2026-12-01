@@ -199,6 +199,28 @@ describe('DesktopApiClient', () => {
   };
   const { verify: _verify, mime: _mime, size: _size, ...legacyFields } = payload;
 
+  it('sends an explicit replacement with the page-bound ticket and desktop authentication', async () => {
+    const id = '6dc34d98-c9a7-47b8-81f6-d074fb588b36';
+    const page = 'https://example.com/downloads';
+    const url = 'https://example.com/file?sig=a%2Fb';
+    desktop({
+      '/downloads/recapture/lookup': () => Response.json({ id }),
+      '/downloads/recapture': () => Response.json({ received: true }),
+    });
+
+    await expect(client.findReplacement(page)).resolves.toBe(id);
+    await client.sendReplacement(id, page, url);
+    const lookup = requestTo('/downloads/recapture/lookup');
+    const delivery = requestTo('/downloads/recapture');
+    for (const request of [lookup, delivery]) {
+      expect(request.method).toBe('POST');
+      expect(request.headers.get('Authorization')).toBe('Bearer secret');
+      expect(request.headers.get('X-Faster-Client')).toBe('faster-connector');
+    }
+    await expect(jsonBody(lookup)).resolves.toEqual({ page });
+    await expect(jsonBody(delivery)).resolves.toEqual({ id, page, url });
+  });
+
   it('submits the complete download contract with bearer authentication', async () => {
     const identified = vi.fn();
     client = new DesktopApiClient({ port: 29111, secret: 'secret' }, identified);

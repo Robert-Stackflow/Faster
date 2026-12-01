@@ -428,8 +428,16 @@
     "description": "Notification title when Faster did not answer and the browser kept a download."
   },
   "notification_desktop_unreachable_body": {
-    "message": "Faster did not respond in time, so the browser kept this download.",
-    "description": "Notification body when Faster did not answer and the browser kept a download."
+    "message": "Faster is unavailable. The browser is handling this download.",
+    "description": "Notification when a connection failure leaves the download in the browser."
+  },
+  "notification_desktop_send_failed_title": {
+    "message": "Could not send to Faster",
+    "description": "Title when a context-menu download could not be sent to Faster."
+  },
+  "notification_desktop_send_failed_body": {
+    "message": "Open Faster or check the connection in Faster Connector.",
+    "description": "Connection guidance after a context-menu download failed."
   },
   "notification_duplicate_guard_title": {
     "message": "Task submitted",
@@ -1271,6 +1279,9 @@
   },
   "page_more": {
     "message": "Show more"
+  },
+  "page_send_replacement": {
+    "message": "Send replacement link"
   },
   "page_send": {
     "message": "Send to Faster"

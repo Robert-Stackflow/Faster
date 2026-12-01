@@ -13,12 +13,9 @@ import {
   type Page,
   type Worker,
 } from '@playwright/test';
-import { chromePath } from './support/browser';
+import { chromePath, connectorWorker, extensionPath } from './support/browser';
 import { desktopConfig, desktopReachable } from './support/desktop';
 import { startFixtureServer, type FixtureServer } from './support/server';
-
-const EXTENSION =
-  process.env.RAYBURST_E2E_EXTENSION ?? join(import.meta.dirname, '..', '.output', 'chromium-mv3');
 
 export interface Extension {
   context: BrowserContext;
@@ -46,7 +43,7 @@ export const test = base.extend<{ extension: Extension; fixtures: FixtureServer 
   },
   // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring form.
   extension: async ({}, use) => {
-    test.skip(!(await desktopReachable()), 'Rayburst desktop is not running');
+    test.skip(!(await desktopReachable()), 'Faster desktop is not running');
     const profile = await mkdtemp(join(tmpdir(), 'rayburst-e2e-profile-'));
     const context = await chromium.launchPersistentContext(profile, {
       executablePath: await chromePath(),
@@ -55,8 +52,8 @@ export const test = base.extend<{ extension: Extension; fixtures: FixtureServer 
       // Specs find controls by their English names.
       locale: 'en-US',
       args: [
-        `--disable-extensions-except=${EXTENSION}`,
-        `--load-extension=${EXTENSION}`,
+        `--disable-extensions-except=${extensionPath}`,
+        `--load-extension=${extensionPath}`,
         '--autoplay-policy=no-user-gesture-required',
         '--lang=en-US',
         // A second CDP client reaches the action popup, which Playwright does not adopt.
@@ -70,7 +67,7 @@ export const test = base.extend<{ extension: Extension; fixtures: FixtureServer 
     ).send('Browser.setDownloadBehavior', {
       behavior: 'default',
     });
-    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+    const worker = await connectorWorker(context);
     const id = new URL(worker.url()).host;
     const { apiPort, apiSecret } = desktopConfig();
     await worker.evaluate((connection) => chrome.storage.local.set({ connection }), {
