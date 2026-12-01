@@ -1,4 +1,4 @@
-name: Faster installed identity verification
+name: Faster signed update verification
 
 on:
   push:
@@ -30,14 +30,10 @@ jobs:
           if ($installer.Count -ne 1) { throw 'Expected one Faster installer.' }
           $result = Start-Process -FilePath $installer[0].FullName -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
           if ($result.ExitCode -ne 0) { throw "Installer exited with $($result.ExitCode)." }
-      - name: Prepare Connector
+      - name: Install updater test dependencies
         working-directory: extension
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm e2e:install
-          pnpm build
+        run: pnpm install --frozen-lockfile
       - name: Start the installed desktop with WebView2 test access
-        id: desktop
         run: |
           $roots = @('HKCU:\Software', 'HKLM:\Software', 'HKLM:\Software\WOW6432Node')
           $keys = $roots | ForEach-Object { "$_\Microsoft\Edge\NativeMessagingHosts\com.cloudchewie.faster.browser" }
@@ -53,12 +49,6 @@ jobs:
           foreach ($appId in @('com.cloudchewie.faster', 'Faster.exe')) {
             New-ItemProperty -LiteralPath $policy -Name $appId -PropertyType String -Value '--remote-debugging-address=127.0.0.1 --remote-debugging-port=9223' -Force | Out-Null
           }
-          # This disposable profile exercises the Connector's background handoff mode.
-          $configDir = Join-Path $env:APPDATA 'com.cloudchewie.faster'
-          New-Item -Path $configDir -ItemType Directory -Force | Out-Null
-          $configFile = Join-Path $configDir 'config.json'
-          if (Test-Path -LiteralPath $configFile) { throw 'Expected a fresh Faster profile.' }
-          @{ preferences = @{ extensionDownloadBehavior = 'background' } } | ConvertTo-Json | Set-Content -LiteralPath $configFile -Encoding utf8
           Start-Process -FilePath $exe -WindowStyle Hidden
           $deadline = [DateTime]::UtcNow.AddSeconds(45)
           $ping = $null
@@ -77,10 +67,8 @@ jobs:
           $edge = @(Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'")
           $debugFlags = @($edge | Where-Object { $_.CommandLine -match '\bremote-debugging-port=9223\b' }).Count
           throw "Faster API: $($ping.product); WebView2 processes: $($edge.Count); processes with debug flag: $debugFlags. $lastError"
-      - name: Verify Connector handoff and recapture through the installed app
+      - name: Upgrade the signed installed desktop
         working-directory: extension
-        run: |
-          $env:PLAYWRIGHT_JSON_OUTPUT_FILE = Join-Path $env:RUNNER_TEMP 'faster-connector-e2e.json'
-          pnpm exec playwright test -c e2e specs/downloads.e2e.ts --reporter=line,json
-          $status = (Get-Content -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE -Raw | ConvertFrom-Json).stats
-          if ($status.expected -ne 2 -or $status.unexpected -ne 0) { throw 'Both Connector download checks must pass.' }
+        env:
+          FASTER_E2E_UPDATE_VERSION: '4.1.4'
+        run: pnpm exec playwright test -c e2e --grep 'checks, verifies and installs the signed Faster release'
