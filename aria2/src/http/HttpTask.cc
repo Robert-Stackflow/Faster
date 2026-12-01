@@ -523,7 +523,7 @@ void HttpTask::start()
       verifiedRefresh_ = record->verifiedRefresh;
     }
     const auto suffix = record && record->totalLength > 0
-                            ? storedSuffix(record->path)
+                            ? storedSuffix(*record)
                             : std::nullopt;
     if (suffix) {
       path_ = record->path;
@@ -1251,7 +1251,7 @@ bool HttpTask::decidePath(Worker& worker)
   // was written (rayburst#767).
   if (const auto record = shared ? std::nullopt : claimRecord(path)) {
     path_ = record->path;
-    suffix_ = storedSuffix(record->path).value_or("");
+    suffix_ = storedSuffix(*record).value_or("");
     owned_ = true;
     const auto same = [](const std::string& stored, const std::string& now) {
       return stored.empty() || now.empty() || stored == now;
@@ -1327,8 +1327,18 @@ bool HttpTask::decidePath(Worker& worker)
   return true;
 }
 
-std::optional<std::string> HttpTask::storedSuffix(const std::string& path) const
+std::optional<std::string>
+HttpTask::storedSuffix(const TransferRecord& record) const
 {
+  if (!record.partialPath.empty()) {
+    if (record.partialPath.starts_with(record.path) &&
+        fileExists(record.partialPath)) {
+      return record.partialPath.substr(record.path.size());
+    }
+    return std::nullopt;
+  }
+  // Older records can only be looked up under the task's current suffix.
+  const auto& path = record.path;
   const auto suffix = options().get("incomplete-suffix");
   if (!suffix.empty() && fileExists(path + suffix)) {
     return suffix;
@@ -1363,12 +1373,12 @@ std::optional<TransferRecord> HttpTask::claimRecord(const std::string& path)
           equal(found->lastModified, lastModified_)) ||
         !agree(found->etag, etag_) ||
         !agree(found->lastModified, lastModified_) ||
-        !storedSuffix(found->path)) {
+        !storedSuffix(*found)) {
       return std::nullopt;
     }
   }
   auto record = engine().state().claimTransfer(path, gid());
-  if (!record || record->totalLength <= 0 || !storedSuffix(record->path)) {
+  if (!record || record->totalLength <= 0 || !storedSuffix(*record)) {
     return std::nullopt;
   }
   return record;
@@ -2327,7 +2337,7 @@ void HttpTask::checkpoint()
   engine().state().saveTransfer({gid(), sources_.front().uri, path_, etag_,
                                  lastModified_, planner_.length(),
                                  persisted_.ranges(), finalUrl_,
-                                 verifiedRefresh_});
+                                 verifiedRefresh_, diskPath()});
 }
 
 void HttpTask::loadProgress()
@@ -2337,7 +2347,7 @@ void HttpTask::loadProgress()
   }
   const auto record = storedRecord();
   const auto suffix = record && record->totalLength > 0
-                          ? storedSuffix(record->path)
+                          ? storedSuffix(*record)
                           : std::nullopt;
   if (suffix) {
     path_ = record->path;
@@ -2459,7 +2469,7 @@ void HttpTask::refreshSource(std::string uri, std::optional<std::string> header,
   auto record = engine().state().loadTransfer(gid());
   if (!record || record->uri != sources_.front().uri || record->finalUrl.empty() ||
       strongTag(record->etag).empty() || record->totalLength <= 0 ||
-      record->completed.empty() || !storedSuffix(record->path)) {
+      record->completed.empty() || !storedSuffix(*record)) {
     done(false);
     return;
   }
@@ -2471,10 +2481,11 @@ void HttpTask::refreshSource(std::string uri, std::optional<std::string> header,
                    record = std::move(*record), eligible, header = std::move(header),
                    done = std::move(done)](ProbeResult result) mutable {
     try {
+      const auto suffix = storedSuffix(record);
       if (!eligible() || engine().find(gid()).get() != this ||
           sources_.front().uri != record.uri ||
           engine().state().loadTransfer(gid()) != record ||
-          !storedSuffix(record.path) || result.status != 206 ||
+          !suffix || result.status != 206 ||
           !result.error.empty() || !result.validPrefixRange ||
           result.size != record.totalLength ||
           strongTag(result.etag) != strongTag(record.etag) ||
@@ -2486,6 +2497,7 @@ void HttpTask::refreshSource(std::string uri, std::optional<std::string> header,
       record.uri = uri;
       record.finalUrl = result.finalUrl;
       record.verifiedRefresh = true;
+      record.partialPath = record.path + *suffix;
       engine().state().saveTransfer(record);
       if (engine().state().loadTransfer(gid()) != record) {
         done(false);

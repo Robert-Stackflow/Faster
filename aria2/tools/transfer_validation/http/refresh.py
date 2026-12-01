@@ -103,6 +103,9 @@ def validate(run: RunDirectory, engine_path: Path | None) -> dict[str, object]:
         # Restart after verification, then reject a server that changed since probing.
         engine.stop()
         engine.start(options)
+        restored = engine.rpc.wait_status(gid, "paused")
+        assert int(restored["completedLength"]) == before
+        assert sha256(partial) == original
         changed.set()
         engine.rpc.call("aria2.unpause", [gid])
         rejected = engine.rpc.wait_status(gid, "error")

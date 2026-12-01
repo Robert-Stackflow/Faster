@@ -68,8 +68,7 @@ std::string defaultStateDirectory()
 }
 
 StateStore::StateStore(Engine& engine)
-    : root_(engine.global().get("state-dir")),
-      suffix_(engine.global().get("incomplete-suffix"))
+    : root_(engine.global().get("state-dir"))
 {
   if (root_.empty()) {
     root_ = defaultStateDirectory();
@@ -111,6 +110,8 @@ sqlite::Database& StateStore::transfers()
               "ALTER TABLE downloads ADD COLUMN final_url TEXT NOT NULL DEFAULT ''");
     addColumn("verified_refresh",
               "ALTER TABLE downloads ADD COLUMN verified_refresh INTEGER NOT NULL DEFAULT 0");
+    addColumn("partial_path",
+              "ALTER TABLE downloads ADD COLUMN partial_path TEXT NOT NULL DEFAULT ''");
     forgetDeletedFiles();
   }
   return *transfers_;
@@ -123,7 +124,11 @@ void StateStore::forgetDeletedFiles()
 try {
   auto& db = *transfers_;
   std::vector<std::string> gone;
-  sqlite::Statement query(db, "SELECT gid,path FROM downloads");
+  // Legacy records do not know their per-task suffix. A verified refresh
+  // must still fail closed if its file is gone when the task resumes.
+  sqlite::Statement query(
+      db, "SELECT gid,partial_path FROM downloads "
+          "WHERE partial_path<>'' AND verified_refresh=0");
   while (query.step()) {
     const auto path = query.text(1);
     const auto parent = toPath(path).parent_path();
@@ -131,7 +136,7 @@ try {
     if (parent.empty() || !fs::is_directory(parent, error)) {
       continue;
     }
-    if (!fileExists(path) && (suffix_.empty() || !fileExists(path + suffix_))) {
+    if (!fileExists(path)) {
       gone.push_back(query.text(0));
     }
   }
@@ -153,8 +158,9 @@ catch (const std::exception& error) {
 std::optional<TransferRecord> StateStore::loadTransfer(Gid gid)
 try {
   sqlite::Statement query(
-      transfers(), "SELECT uri,etag,last_modified,total_length,"
-                   "completed_ranges,path,final_url,verified_refresh FROM downloads WHERE gid=?1");
+      transfers(), "SELECT uri,etag,last_modified,total_length,completed_ranges,"
+                   "path,final_url,verified_refresh,partial_path "
+                   "FROM downloads WHERE gid=?1");
   query.bind(1, gidText(gid));
   if (!query.step()) {
     return std::nullopt;
@@ -171,7 +177,8 @@ try {
                         query.integer(3),
                         std::move(*ranges),
                         query.text(6),
-                        query.integer(7) != 0};
+                        query.integer(7) != 0,
+                        query.text(8)};
 }
 catch (const std::exception& error) {
   log::warn("Resume data unavailable: {}", error.what());
@@ -190,15 +197,17 @@ try {
   stale.bind(1, record.path).bind(2, gidText(record.gid)).run();
   sqlite::Statement upsert(
       db, "INSERT INTO downloads(gid,uri,path,etag,last_modified,total_length,"
-          "completed_length,completed_ranges,updated_at,final_url,verified_refresh) "
-          "VALUES(?1,?2,?3,?4,?5,?6,?7,?8,unixepoch(),?9,?10) "
+          "completed_length,completed_ranges,updated_at,final_url,"
+          "verified_refresh,partial_path) "
+          "VALUES(?1,?2,?3,?4,?5,?6,?7,?8,unixepoch(),?9,?10,?11) "
           "ON CONFLICT(gid) DO UPDATE SET uri=excluded.uri,path=excluded.path,"
           "etag=excluded.etag,last_modified=excluded.last_modified,"
           "total_length=excluded.total_length,"
           "completed_length=excluded.completed_length,"
           "completed_ranges=excluded.completed_ranges,"
           "updated_at=excluded.updated_at,final_url=excluded.final_url,"
-          "verified_refresh=excluded.verified_refresh");
+          "verified_refresh=excluded.verified_refresh,"
+          "partial_path=excluded.partial_path");
   upsert.bind(1, gidText(record.gid))
       .bind(2, record.uri)
       .bind(3, record.path)
@@ -209,6 +218,7 @@ try {
       .bind(8, encodeRanges(record.completed))
       .bind(9, record.finalUrl)
       .bind(10, static_cast<int64_t>(record.verifiedRefresh))
+      .bind(11, record.partialPath)
       .run();
   transaction.commit();
 }

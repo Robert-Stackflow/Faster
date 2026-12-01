@@ -152,7 +152,7 @@ private:
   std::string diskPath() const { return path_ + suffix_; }
   std::string relocatedPath(const std::string& dir) const;
   // The suffix a stored record's file carries, or nullopt when it is gone.
-  std::optional<std::string> storedSuffix(const std::string& path) const;
+  std::optional<std::string> storedSuffix(const TransferRecord& record) const;
   // With --continue, takes over the record of the unfinished file an earlier
   // task left at `path`, when that file is still there.
   std::optional<TransferRecord> claimRecord(const std::string& path);
