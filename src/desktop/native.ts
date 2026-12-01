@@ -107,11 +107,19 @@ export function remaining(task: Aria2Task) {
 }
 
 export async function readConfig(): Promise<AppConfig> {
-  const store = await load('config.json')
-  const saved = await store.get<Partial<AppConfig>>('preferences')
-  const config = hydrateAppConfig(saved ?? {}).config
-  if (!config.dir) config.dir = await downloadDir()
-  return config
+  // All WebViews share the preferences store. Persist first-run secrets before
+  // returning them to an engine caller or another window.
+  return navigator.locks.request('faster-initialize-preferences', async () => {
+    const store = await load('config.json')
+    const saved = await store.get<Partial<AppConfig>>('preferences')
+    const { config, repairs } = hydrateAppConfig(saved ?? {})
+    if (!config.dir) config.dir = await downloadDir()
+    if (!saved || !saved.dir || repairs.length) {
+      await store.set('preferences', config)
+      await store.save()
+    }
+    return config
+  })
 }
 
 const liveEngineKeys = new Set([
