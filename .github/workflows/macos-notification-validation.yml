@@ -1,0 +1,23 @@
+name: macOS notification check
+
+on:
+  push:
+    branches: ['codex/macos-notification-validation']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Build native messaging launcher
+        run: node scripts/build-native-messaging-launcher.mjs
+      - name: Check the macOS desktop
+        working-directory: src-tauri
+        run: cargo check --locked --lib
