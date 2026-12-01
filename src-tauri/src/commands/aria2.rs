@@ -384,8 +384,18 @@ pub async fn create_separate_link_task(
         "allow-overwrite": "false",
         "auto-file-renaming": "true",
         "continue": "false",
-        "remove-control-file": "true",
     });
+    let has_refresh = app
+        .state::<TaskServiceState>()
+        .0
+        .supports_source_refresh()
+        .await?;
+    if has_refresh {
+        // Refuse another task's resume record while keeping this task's own resume data.
+        options["reuse-partial-file"] = "false".into();
+    } else {
+        options["remove-control-file"] = "true".into();
+    }
     if let Some(header) = recaptured_header(&app, &gid, &uri, capture_id) {
         options["header"] = header.into();
     }

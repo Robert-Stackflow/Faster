@@ -259,6 +259,14 @@ resumed response. An error task retries after verification. A paused task stays
 paused. If verification fails, the desktop offers a separate task that leaves
 the original partial file untouched.
 
+The original page is read from the task's saved HTTP referer. Opening it from
+the task details starts a ten-minute capture. In Faster Connector, open Page
+Resources and choose one replacement link. If Connector intercepts a download
+from that page, it can also return the URL and fresh request headers to the
+desktop. The browser keeps that download until the user decides what to do
+with it. A capture only fills the replacement field. Selecting Verify and
+Update checks the resource and applies the link to the task.
+
 ## Snapshots and API limits
 
 The pump's WebView snapshot carries at most 64 files per task, selected files

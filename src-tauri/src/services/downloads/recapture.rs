@@ -51,6 +51,25 @@ fn web_url(value: &str) -> Option<Url> {
     Some(url)
 }
 
+fn original_page(options: &serde_json::Value) -> Option<Url> {
+    // Automatic browser handoffs store Referer among the request headers.
+    // A manually entered Referer is an individual aria2 option.
+    options["header"]
+        .as_str()
+        .and_then(|headers| {
+            headers
+                .lines()
+                .filter_map(|line| line.split_once(':'))
+                .find_map(|(name, value)| {
+                    name.trim()
+                        .eq_ignore_ascii_case("referer")
+                        .then(|| web_url(value.trim()))
+                        .flatten()
+                })
+        })
+        .or_else(|| options["referer"].as_str().and_then(web_url))
+}
+
 impl Recaptures {
     fn start(&self, gid: String, page: Url, now: Instant) -> Result<Uuid, AppError> {
         let mut drafts = self.0.lock().unwrap_or_else(|err| err.into_inner());
@@ -177,13 +196,9 @@ pub async fn begin_link_recapture(app: AppHandle, gid: String) -> Result<Uuid, A
         ));
     }
     let options = engine.get_option(&gid).await?;
-    let page = options
-        .get("referer")
-        .and_then(serde_json::Value::as_str)
-        .and_then(web_url)
-        .ok_or_else(|| {
-            AppError::InvalidInput("No original browser page was saved for this task".into())
-        })?;
+    let page = original_page(&options).ok_or_else(|| {
+        AppError::InvalidInput("No original browser page was saved for this task".into())
+    })?;
     let captures = app.state::<Recaptures>();
     let id = captures.start(gid, page.clone(), Instant::now())?;
     if let Err(error) = app.opener().open_url(page.as_str(), None::<&str>) {
@@ -206,6 +221,26 @@ pub fn cancel_link_recapture(app: AppHandle, id: Uuid) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn uses_the_effective_referer_from_automatic_and_manual_tasks() {
+        let options = serde_json::json!({
+            "header": "user-agent: Faster
+        ReFeReR: https://example.test/original",
+            "referer": "https://example.test/override"
+        });
+        assert_eq!(
+            original_page(&options).unwrap().as_str(),
+            "https://example.test/original"
+        );
+        assert_eq!(
+            original_page(&serde_json::json!({ "referer": "https://example.test/manual" }))
+                .unwrap()
+                .as_str(),
+            "https://example.test/manual"
+        );
+        assert!(original_page(&serde_json::json!({ "referer": "*" })).is_none());
+    }
 
     #[test]
     fn only_the_original_page_can_supply_one_link_before_expiry() {

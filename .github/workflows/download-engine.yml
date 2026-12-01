@@ -28,8 +28,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Build download engine
-        run: |
-          chmod +x packaging/scripts/check-runtime-deps
-          bash packaging/scripts/build-release linux
+        run: packaging/scripts/build-release linux
       - name: Verify HTTP link refresh
         run: python3 tools/transfer_validation/http/refresh.py --engine build/release/aria2-next

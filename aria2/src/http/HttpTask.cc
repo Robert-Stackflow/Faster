@@ -1311,7 +1311,7 @@ std::optional<std::string> HttpTask::storedSuffix(const std::string& path) const
 std::optional<TransferRecord> HttpTask::claimRecord(const std::string& path)
 {
   if (options().flag("remove-control-file") || options().flag("dry-run") ||
-      engine().writing(path, gid())) {
+      !options().flag("reuse-partial-file") || engine().writing(path, gid())) {
     return std::nullopt;
   }
   // Without --continue, the file this engine left unfinished is continued

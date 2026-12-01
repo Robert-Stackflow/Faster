@@ -88,6 +88,7 @@ constexpr std::array catalog{
   OptionSpec{"auto-file-renaming-style", 0, Choice, "dot", TG, "file", "Numbered names: dot (name.1.ext, as aria2) or parentheses (name (1).ext, as browsers).", 0, 0, "dot|parentheses"},
   OptionSpec{"file-allocation", 'a', Choice, "none", TG, "file", "none/trunc: sparse file; prealloc/falloc: reserve its space before downloading.", 0, 0, "none|prealloc|falloc|trunc"},
   OptionSpec{"remove-control-file", 0, Flag, "false", TG, "file", "Ignore stored progress and start over."},
+  OptionSpec{"reuse-partial-file", 0, Flag, "true", scope::Task, "file", "Reuse an eligible partial file left by another task."},
   OptionSpec{"force-save", 0, Flag, "false", TLG, "file", "Save the task in the session even when it is finished."},
   OptionSpec{"save-not-found", 0, Flag, "true", TLG, "file", "Save tasks that failed with 404 in the session."},
   OptionSpec{"index-out", 'O', List, "", Task, "file", "INDEX=PATH output path for a torrent file; repeatable."},

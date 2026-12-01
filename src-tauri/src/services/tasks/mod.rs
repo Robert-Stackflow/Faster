@@ -540,6 +540,14 @@ impl TaskService {
         }
     }
 
+    pub async fn supports_source_refresh(&self) -> Result<bool, AppError> {
+        Ok(self
+            .list_methods()
+            .await?
+            .iter()
+            .any(|method| method == "aria2.refreshUri"))
+    }
+
     /// Refreshes a stopped HTTP download when the engine can verify its bytes.
     pub async fn refresh_uri(
         &self,
@@ -547,12 +555,7 @@ impl TaskService {
         uri: &str,
         header: Option<String>,
     ) -> Result<bool, AppError> {
-        if !self
-            .list_methods()
-            .await?
-            .iter()
-            .any(|method| method == "aria2.refreshUri")
-        {
+        if !self.supports_source_refresh().await? {
             return Ok(false);
         }
         self.rpc
