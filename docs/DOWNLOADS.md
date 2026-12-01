@@ -250,6 +250,15 @@ configured arguments. Arguments split at unquoted whitespace, double quotes grou
 and `{file}`, `{dir}` and `{name}` are replaced after splitting, so paths with
 spaces stay one argument. Its exit status is only logged.
 
+### Refreshing a download source
+
+For a paused or failed single-source HTTP download, the task details can verify a
+replacement link. The engine checks the recorded resource, strong ETag, length and
+byte-range support before changing the task, then checks those conditions on each
+resumed response. An error task retries after verification. A paused task stays
+paused. If verification fails, the desktop offers a separate task that leaves
+the original partial file untouched.
+
 ## Snapshots and API limits
 
 The pump's WebView snapshot carries at most 64 files per task, selected files

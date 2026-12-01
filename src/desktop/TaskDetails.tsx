@@ -23,6 +23,8 @@ import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import type { AppConfig, Aria2BtTracker, Aria2Task, HistoryRecord } from '@shared/types'
 import { bytes, commands, errorText, invoke, progress, taskName } from './native'
 
+type RecaptureStatus = { state: 'waiting' | 'expired' } | { state: 'received'; url: string }
+
 type Props = {
   initial: Aria2Task
   history?: HistoryRecord
@@ -104,8 +106,52 @@ export function TaskDetails({
   const [audio, setAudio] = useState('best')
   const [subtitle, setSubtitle] = useState('none')
   const [uri, setUri] = useState('')
+  const [unverifiedUri, setUnverifiedUri] = useState('')
+  const [recaptureId, setRecaptureId] = useState<string>()
+  const [receivedCaptureId, setReceivedCaptureId] = useState<string>()
   const [error, setError] = useState('')
   const [working, setWorking] = useState(false)
+  useEffect(() => {
+    if (!recaptureId) return
+    let current = true
+    let received = false
+    let timer: ReturnType<typeof setTimeout>
+    async function poll() {
+      try {
+        const result = await invoke<RecaptureStatus>('take_link_recapture', { id: recaptureId })
+        if (!current) return
+        if (result.state === 'waiting') {
+          timer = setTimeout(() => void poll(), 750)
+        } else {
+          setRecaptureId(undefined)
+          if (result.state === 'received') {
+            received = true
+            setReceivedCaptureId(recaptureId)
+            setUri(result.url)
+            setUnverifiedUri('')
+          }
+        }
+      } catch (failure) {
+        if (!current) return
+        setRecaptureId(undefined)
+        setError(errorText(failure))
+      }
+    }
+    void poll()
+    return () => {
+      current = false
+      clearTimeout(timer)
+      if (!received) void invoke('cancel_link_recapture', { id: recaptureId }).catch(() => undefined)
+    }
+  }, [recaptureId])
+
+  useEffect(() => {
+    if (!receivedCaptureId) return
+    return () => {
+      void invoke('cancel_link_recapture', { id: receivedCaptureId }).catch(() => undefined)
+    }
+  }, [receivedCaptureId])
+
   useEffect(() => {
     if (!engineOwned) return
     let current = true
@@ -641,22 +687,92 @@ export function TaskDetails({
               </Button>
             </section>
           )}
-          {tab === 'general' && !task.bittorrent && !task.ed2k && !task.media && task.status === 'error' && (
-            <div className="directory-field">
-              <Input
-                label={t('Replacement URL', '新的下载地址')}
-                value={uri}
-                onChange={(event) => setUri(event.target.value)}
-              />
-              <Button
-                variant="secondary"
-                disabled={!/^https?:\/\//i.test(uri.trim()) || working}
-                onClick={() => void act(() => commands.replaceSource(task.gid, uri.trim()), true)}
-              >
-                {t('Update source', '更新地址')}
-              </Button>
-            </div>
-          )}
+          {tab === 'general' &&
+            engineOwned &&
+            !task.bittorrent &&
+            !task.ed2k &&
+            !task.media &&
+            task.files.length === 1 &&
+            (task.status === 'error' || task.status === 'paused') && (
+              <div className="directory-field">
+                <Input
+                  label={t('Replacement URL', '新的下载地址')}
+                  value={uri}
+                  disabled={working}
+                  onChange={(event) => {
+                    setUri(event.target.value)
+                    setReceivedCaptureId(undefined)
+                    setUnverifiedUri('')
+                  }}
+                />
+                <Button
+                  variant="secondary"
+                  disabled={!/^https?:\/\//i.test(uri.trim()) || working}
+                  onClick={() =>
+                    void act(async () => {
+                      const replacement = uri.trim()
+                      if (await commands.replaceSource(task.gid, replacement, receivedCaptureId)) onClose()
+                      else setUnverifiedUri(replacement)
+                    })
+                  }
+                >
+                  {t('Verify and update', '验证并更新')}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={working}
+                  onClick={() =>
+                    recaptureId
+                      ? setRecaptureId(undefined)
+                      : void act(async () => {
+                          const id = await invoke<string>('begin_link_recapture', { gid: task.gid })
+                          setReceivedCaptureId(undefined)
+                          setRecaptureId(id)
+                        })
+                  }
+                >
+                  {recaptureId
+                    ? t('Cancel capture', '取消捕获')
+                    : t('Recapture from original page', '从原网页重新捕获')}
+                </Button>
+                {recaptureId && (
+                  <p role="status">
+                    {t(
+                      'Use Faster Connector to select a new link on the original page.',
+                      '请在原网页通过 Faster Connector 选择新的链接。',
+                    )}
+                  </p>
+                )}
+                {unverifiedUri && (
+                  <>
+                    <p role="status">
+                      {t(
+                        'Could not verify the replacement. Your partial file is preserved.',
+                        '无法验证新地址，原有的部分文件已保留。',
+                      )}
+                    </p>
+                    <Button
+                      variant="secondary"
+                      disabled={working}
+                      onClick={() =>
+                        void act(
+                          () =>
+                            invoke('create_separate_link_task', {
+                              gid: task.gid,
+                              uri: unverifiedUri,
+                              captureId: receivedCaptureId,
+                              dir: task.dir || config.dir,
+                            }),
+                          true,
+                        )
+                      }
+                    >
+                      {t('Create separate task', '创建独立任务')}
+                    </Button>
+                  </>
+                )}
+              </div>
+            )}
           {error && (
             <p className="form-error" role="alert">
               {error}

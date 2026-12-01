@@ -19,8 +19,11 @@ struct ProbeResult {
   long status = 0;      // final HTTP status; 0 when no response arrived
   std::string finalUrl; // after redirects
   std::string contentType;
+  std::string contentEncoding;
+  std::string etag;
   std::string filename; // from Content-Disposition; empty when absent
   int64_t size = -1;    // -1: unknown
+  bool validPrefixRange = false;
   bool resumable = false;
   std::string error; // transport or HTTP failure; empty on success
 };

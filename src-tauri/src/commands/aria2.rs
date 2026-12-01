@@ -327,29 +327,76 @@ pub async fn tasks_find_duplicates(
     Ok(found)
 }
 
-/// Replaces the source URL of an unfinished single-file download; the
-/// downloaded data is kept.
+/// Refreshes the URL of a stopped HTTP task after the engine verifies it.
 #[tauri::command]
 pub async fn aria2_replace_uri(
     app: AppHandle,
     state: State<'_, TaskServiceState>,
     gid: String,
     uri: String,
-) -> Result<(), AppError> {
-    let parsed = url::Url::parse(uri.trim())
-        .map_err(|error| AppError::InvalidInput(format!("Invalid URL: {error}")))?;
-    if !matches!(parsed.scheme(), "http" | "https" | "ftp" | "sftp") {
+    capture_id: Option<uuid::Uuid>,
+) -> Result<bool, AppError> {
+    let uri = uri.trim();
+    let parsed = url::Url::parse(uri)
+        .map_err(|_| AppError::InvalidInput("Invalid replacement URL".into()))?;
+    if !matches!(parsed.scheme(), "http" | "https") || parsed.host().is_none() {
         return Err(AppError::InvalidInput(
-            "Only HTTP, FTP and SFTP sources can be replaced".into(),
+            "The replacement must be an HTTP or HTTPS URL".into(),
         ));
     }
-    state
-        .0
-        .replace_uris(&gid, vec![uri.trim().to_owned()])
-        .await?;
-    log::info!("aria2:replace-uri gid={gid}");
-    crate::services::pump::wake(&app);
-    Ok(())
+    let header = recaptured_header(&app, &gid, uri, capture_id);
+    let verified = state.0.refresh_uri(&gid, uri, header).await?;
+    if verified {
+        crate::services::pump::wake(&app);
+    }
+    Ok(verified)
+}
+
+fn recaptured_header(
+    app: &AppHandle,
+    gid: &str,
+    uri: &str,
+    id: Option<uuid::Uuid>,
+) -> Option<String> {
+    id.and_then(|id| {
+        app.state::<crate::services::downloads::recapture::Recaptures>()
+            .header(id, gid, uri, std::time::Instant::now())
+    })
+}
+
+#[tauri::command]
+pub async fn create_separate_link_task(
+    app: AppHandle,
+    gid: String,
+    uri: String,
+    capture_id: Option<uuid::Uuid>,
+    dir: String,
+) -> Result<String, AppError> {
+    let parsed = url::Url::parse(&uri)
+        .map_err(|_| AppError::InvalidInput("Invalid replacement URL".into()))?;
+    if !matches!(parsed.scheme(), "http" | "https") || parsed.host().is_none() {
+        return Err(AppError::InvalidInput(
+            "The replacement must be an HTTP or HTTPS URL".into(),
+        ));
+    }
+    let mut options = serde_json::json!({
+        "dir": dir,
+        "allow-overwrite": "false",
+        "auto-file-renaming": "true",
+        "continue": "false",
+        "remove-control-file": "true",
+    });
+    if let Some(header) = recaptured_header(&app, &gid, &uri, capture_id) {
+        options["header"] = header.into();
+    }
+    crate::services::downloads::submit(
+        &app,
+        crate::services::downloads::TaskInput::Uris(vec![uri]),
+        options,
+        None,
+        None,
+    )
+    .await
 }
 
 /// Add URI download(s). Each URI gets its own aria2 task with optional

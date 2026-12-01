@@ -1261,6 +1261,9 @@
   "page_more": {
     "message": "और दिखाएँ"
   },
+  "page_send_replacement": {
+    "message": "बदला हुआ लिंक भेजें"
+  },
   "page_send": {
     "message": "Faster को भेजें"
   }

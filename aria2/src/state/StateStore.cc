@@ -97,6 +97,20 @@ sqlite::Database& StateStore::transfers()
         "total_length INTEGER NOT NULL, completed_length INTEGER NOT NULL, "
         "completed_ranges TEXT NOT NULL, "
         "updated_at INTEGER NOT NULL DEFAULT (unixepoch()));");
+    // Existing engine databases retain their original resume records.
+    const auto addColumn = [this](std::string_view column, const char* sql) {
+      sqlite::Statement info(*transfers_, "PRAGMA table_info(downloads)");
+      while (info.step()) {
+        if (info.text(1) == column) {
+          return;
+        }
+      }
+      transfers_->execute(sql);
+    };
+    addColumn("final_url",
+              "ALTER TABLE downloads ADD COLUMN final_url TEXT NOT NULL DEFAULT ''");
+    addColumn("verified_refresh",
+              "ALTER TABLE downloads ADD COLUMN verified_refresh INTEGER NOT NULL DEFAULT 0");
     forgetDeletedFiles();
   }
   return *transfers_;
@@ -140,7 +154,7 @@ std::optional<TransferRecord> StateStore::loadTransfer(Gid gid)
 try {
   sqlite::Statement query(
       transfers(), "SELECT uri,etag,last_modified,total_length,"
-                   "completed_ranges,path FROM downloads WHERE gid=?1");
+                   "completed_ranges,path,final_url,verified_refresh FROM downloads WHERE gid=?1");
   query.bind(1, gidText(gid));
   if (!query.step()) {
     return std::nullopt;
@@ -155,7 +169,9 @@ try {
                         query.text(1),
                         query.text(2),
                         query.integer(3),
-                        std::move(*ranges)};
+                        std::move(*ranges),
+                        query.text(6),
+                        query.integer(7) != 0};
 }
 catch (const std::exception& error) {
   log::warn("Resume data unavailable: {}", error.what());
@@ -174,14 +190,15 @@ try {
   stale.bind(1, record.path).bind(2, gidText(record.gid)).run();
   sqlite::Statement upsert(
       db, "INSERT INTO downloads(gid,uri,path,etag,last_modified,total_length,"
-          "completed_length,completed_ranges,updated_at) "
-          "VALUES(?1,?2,?3,?4,?5,?6,?7,?8,unixepoch()) "
+          "completed_length,completed_ranges,updated_at,final_url,verified_refresh) "
+          "VALUES(?1,?2,?3,?4,?5,?6,?7,?8,unixepoch(),?9,?10) "
           "ON CONFLICT(gid) DO UPDATE SET uri=excluded.uri,path=excluded.path,"
           "etag=excluded.etag,last_modified=excluded.last_modified,"
           "total_length=excluded.total_length,"
           "completed_length=excluded.completed_length,"
           "completed_ranges=excluded.completed_ranges,"
-          "updated_at=excluded.updated_at");
+          "updated_at=excluded.updated_at,final_url=excluded.final_url,"
+          "verified_refresh=excluded.verified_refresh");
   upsert.bind(1, gidText(record.gid))
       .bind(2, record.uri)
       .bind(3, record.path)
@@ -190,6 +207,8 @@ try {
       .bind(6, record.totalLength)
       .bind(7, completed)
       .bind(8, encodeRanges(record.completed))
+      .bind(9, record.finalUrl)
+      .bind(10, static_cast<int64_t>(record.verifiedRefresh))
       .run();
   transaction.commit();
 }

@@ -1261,6 +1261,9 @@
   "page_more": {
     "message": "Meer tonen"
   },
+  "page_send_replacement": {
+    "message": "Vervangende link verzenden"
+  },
   "page_send": {
     "message": "Naar Faster sturen"
   }

@@ -1261,6 +1261,9 @@
   "page_more": {
     "message": "Показване на още"
   },
+  "page_send_replacement": {
+    "message": "Изпращане на заместваща връзка"
+  },
   "page_send": {
     "message": "Изпращане към Faster"
   }

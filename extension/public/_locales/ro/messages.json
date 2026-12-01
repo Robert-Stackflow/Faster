@@ -1261,6 +1261,9 @@
   "page_more": {
     "message": "Arată mai multe"
   },
+  "page_send_replacement": {
+    "message": "Trimite linkul de înlocuire"
+  },
   "page_send": {
     "message": "Trimite către Faster"
   }

@@ -1261,6 +1261,9 @@
   "page_more": {
     "message": "Daha fazla göster"
   },
+  "page_send_replacement": {
+    "message": "Yedek bağlantıyı gönder"
+  },
   "page_send": {
     "message": "Faster’a gönder"
   }

@@ -277,6 +277,25 @@ export class DesktopApiClient {
     );
   }
 
+  async findReplacement(page: string): Promise<string | null> {
+    const result = await this.request(
+      'downloads/recapture/lookup',
+      z.object({ id: z.uuid().nullable() }),
+      { method: 'POST', headers: this.authHeaders(), json: { page }, retry: 0 },
+      'Find replacement request',
+    );
+    return result.id;
+  }
+
+  async sendReplacement(id: string, page: string, url: string): Promise<void> {
+    await this.request(
+      'downloads/recapture',
+      z.object({ received: z.literal(true) }),
+      { method: 'POST', headers: this.authHeaders(), json: { id, page, url }, retry: 0 },
+      'Send replacement link',
+    );
+  }
+
   async getStat(): Promise<StatResponse> {
     return this.request(
       'stat',

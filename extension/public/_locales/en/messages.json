@@ -1272,6 +1272,9 @@
   "page_more": {
     "message": "Show more"
   },
+  "page_send_replacement": {
+    "message": "Send replacement link"
+  },
   "page_send": {
     "message": "Send to Faster"
   }

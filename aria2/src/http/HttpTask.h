@@ -51,6 +51,11 @@ public:
   bool changeUris(int fileIndex, const std::vector<std::string>& remove,
                   const std::vector<std::string>& add, int position) override;
 
+  // Checks identity while stopped, then replaces the source and retries an error
+  // or keeps an explicitly paused task paused.
+  void refreshSource(std::string uri, std::optional<std::string> header,
+                     std::function<void(bool)> done);
+
   // A Metalink's declared size, which mirrors must match, and piece hashes
   // that let a corrupt download be repaired instead of failed.
   void setMetalink(int64_t size, PieceHashes pieces);
@@ -190,6 +195,8 @@ private:
   std::vector<std::pair<int64_t, std::string>> held_;
   std::string path_;
   std::string etag_;
+  std::string finalUrl_;
+  bool verifiedRefresh_ = false;
   std::string lastModified_;
   std::string contentType_;
   int64_t remoteTime_ = -1;

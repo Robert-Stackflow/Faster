@@ -25,6 +25,10 @@ struct TransferRecord {
   std::string lastModified;
   int64_t totalLength = -1;
   ByteRanges completed;
+  std::string finalUrl;
+  bool verifiedRefresh = false;
+
+  bool operator==(const TransferRecord&) const = default;
 };
 
 std::string encodeRanges(const ByteRanges& ranges);

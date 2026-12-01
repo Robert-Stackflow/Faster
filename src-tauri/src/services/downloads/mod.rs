@@ -4,6 +4,7 @@ pub mod contracts;
 mod handoff;
 mod native;
 pub(crate) mod preferences;
+pub mod recapture;
 mod unreachable;
 
 use crate::aria2::types::Aria2Probe;

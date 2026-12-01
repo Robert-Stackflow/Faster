@@ -1261,6 +1261,9 @@
   "page_more": {
     "message": "显示更多"
   },
+  "page_send_replacement": {
+    "message": "发送替换链接"
+  },
   "page_send": {
     "message": "发送到 Faster"
   }

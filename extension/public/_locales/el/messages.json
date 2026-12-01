@@ -1261,6 +1261,9 @@
   "page_more": {
     "message": "Εμφάνιση περισσότερων"
   },
+  "page_send_replacement": {
+    "message": "Αποστολή συνδέσμου αντικατάστασης"
+  },
   "page_send": {
     "message": "Αποστολή στο Faster"
   }

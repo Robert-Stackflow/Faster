@@ -1261,6 +1261,9 @@
   "page_more": {
     "message": "عرض المزيد"
   },
+  "page_send_replacement": {
+    "message": "إرسال رابط بديل"
+  },
   "page_send": {
     "message": "إرسال إلى Faster"
   }

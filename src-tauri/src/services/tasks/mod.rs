@@ -540,30 +540,28 @@ impl TaskService {
         }
     }
 
-    /// Replaces every source of a single-file download with `uris`. Sources
-    /// with open connections stay until those connections end.
-    pub async fn replace_uris(&self, gid: &str, uris: Vec<String>) -> Result<(), AppError> {
-        let files = self.get_files(gid).await?;
-        let [file] = files.as_slice() else {
-            return Err(AppError::InvalidInput(
-                "Only single-file downloads have replaceable sources".into(),
-            ));
-        };
-        let mut current: Vec<String> = file.uris.iter().map(|uri| uri.uri.clone()).collect();
-        current.sort();
-        current.dedup();
-        let _: serde_json::Value = self
-            .call(
-                "changeUri",
-                vec![
-                    gid.into(),
-                    1.into(),
-                    serde_json::json!(current),
-                    serde_json::json!(uris),
-                ],
+    /// Refreshes a stopped HTTP download when the engine can verify its bytes.
+    pub async fn refresh_uri(
+        &self,
+        gid: &str,
+        uri: &str,
+        header: Option<String>,
+    ) -> Result<bool, AppError> {
+        if !self
+            .list_methods()
+            .await?
+            .iter()
+            .any(|method| method == "aria2.refreshUri")
+        {
+            return Ok(false);
+        }
+        self.rpc
+            .call_within(
+                "aria2.refreshUri",
+                vec![gid.into(), uri.into(), serde_json::json!(header)],
+                std::time::Duration::from_secs(25),
             )
-            .await?;
-        Ok(())
+            .await
     }
 
     /// Gracefully pauses a task (waits for piece boundary).

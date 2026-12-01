@@ -1261,6 +1261,9 @@
   "page_more": {
     "message": "더 보기"
   },
+  "page_send_replacement": {
+    "message": "교체 링크 보내기"
+  },
   "page_send": {
     "message": "Faster로 보내기"
   }

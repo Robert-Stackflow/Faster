@@ -351,6 +351,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(commands::bt_blocklist::BtPeerBlocklistUpdateState::new());
     app.manage(services::http_api::HttpApiState::new());
     app.manage(services::downloads::Handoffs::default());
+    app.manage(services::downloads::recapture::Recaptures::default());
     app.manage(commands::DownloadPreviewState::default());
     #[cfg(target_os = "linux")]
     app.manage(services::notification::LinuxNotificationRegistry::new());
@@ -903,6 +904,10 @@ pub fn run() {
             commands::aria2_get_redirect_target,
             commands::aria2_add_uri,
             commands::aria2_replace_uri,
+            commands::create_separate_link_task,
+            services::downloads::recapture::begin_link_recapture,
+            services::downloads::recapture::take_link_recapture,
+            services::downloads::recapture::cancel_link_recapture,
             commands::tasks_find_duplicates,
             commands::tasks_set_detailed,
             commands::resolve_file_category,
