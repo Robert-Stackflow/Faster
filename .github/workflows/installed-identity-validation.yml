@@ -72,7 +72,30 @@ jobs:
         working-directory: extension
         env:
           FASTER_E2E_UPDATE_VERSION: '4.1.4'
-        run: pnpm exec playwright test -c e2e --grep 'checks, verifies and installs the signed Faster release'
+        run: |
+          $trace = 'FasterInstallerExit'
+          $installerExe = "Faster-$env:FASTER_E2E_UPDATE_VERSION-installer.exe"
+          $query = "SELECT * FROM Win32_ProcessStopTrace WHERE ProcessName = '$installerExe' OR ProcessName = 'faster-maintenance.exe' OR ProcessName = 'Au_.exe'"
+          $tracing = $false
+          try {
+            Register-CimIndicationEvent -Query $query -SourceIdentifier $trace | Out-Null
+            $tracing = $true
+          } catch {
+            Write-Output "Installer exit tracing unavailable. $($_.Exception.Message)"
+          }
+          try {
+            pnpm exec playwright test -c e2e --grep 'checks, verifies and installs the signed Faster release'
+            if ($LASTEXITCODE -ne 0) { throw 'The updater command did not hand off to the installer.' }
+            if ($tracing) { Start-Sleep -Seconds 12 }
+          } finally {
+            if ($tracing) {
+              Get-Event -SourceIdentifier $trace -ErrorAction SilentlyContinue | ForEach-Object {
+                $detail = $_.SourceEventArgs.NewEvent
+                Write-Output "Installer trace: $($detail.ProcessName) exited with $($detail.ExitStatus)."
+              }
+              Unregister-Event -SourceIdentifier $trace
+            }
+          }
       - name: Confirm the new Windows executable and running version
         env:
           FASTER_E2E_UPDATE_VERSION: '4.1.4'
@@ -109,3 +132,25 @@ jobs:
             Start-Sleep -Milliseconds 500
           } while ([DateTime]::UtcNow -lt $deadline)
           throw "Installed Faster $installed did not answer as $expected. $lastError"
+      - name: Report installer targets on failure
+        if: ${{ failure() }}
+        env:
+          FASTER_E2E_UPDATE_VERSION: '4.1.4'
+        run: |
+          $roots = @('HKCU:\Software', 'HKLM:\Software', 'HKLM:\Software\WOW6432Node')
+          foreach ($root in $roots) {
+            $key = "$root\Microsoft\Edge\NativeMessagingHosts\com.cloudchewie.faster.browser"
+            if (-not (Test-Path -LiteralPath $key)) { continue }
+            $path = (Get-Item -LiteralPath $key).GetValue('')
+            $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            $launcher = [IO.Path]::GetFullPath($manifest.path, (Split-Path -Path $path -Parent))
+            $application = Join-Path (Split-Path -Path $launcher -Parent) 'Faster.exe'
+            $file = Get-Item -LiteralPath $application -ErrorAction SilentlyContinue
+            Write-Output "$root registered $application with version $($file.VersionInfo.ProductVersion)."
+          }
+          $version = $env:FASTER_E2E_UPDATE_VERSION
+          Get-ChildItem -LiteralPath $env:TEMP -Directory -Filter "Faster-$version-updater-*" | ForEach-Object {
+            Get-ChildItem -LiteralPath $_.FullName -Filter '*.exe' -File | Select-Object Name, Length
+          }
+          Get-Process -Name Faster,"Faster-$version-installer",faster-maintenance -ErrorAction SilentlyContinue |
+            Select-Object ProcessName, Id, MainWindowTitle

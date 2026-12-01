@@ -43,9 +43,9 @@ test('checks, verifies and installs the signed Faster release', async () => {
     proxy: null,
   });
   expect(update?.version).toBe(expected);
-  await invokeDesktop('download_update', { version: expected });
+  await invokeDesktop('download_update', { version: expected }, { requireConnection: true });
   try {
-    await invokeDesktop('apply_update', {});
+    await invokeDesktop('apply_update', {}, { requireConnection: true });
   } catch (error) {
     // The running app can close its WebView during the native installer handoff.
     if (

@@ -115,11 +115,14 @@ export async function desktopDebugReachable(): Promise<boolean> {
 export async function invokeDesktop<T>(
   command: string,
   args: Record<string, unknown>,
+  { requireConnection = false } = {},
 ): Promise<T | undefined> {
   const { chromium } = await import('@playwright/test');
-  const app = await chromium.connectOverCDP(debugUrl).catch(() => undefined);
+  const connecting = chromium.connectOverCDP(debugUrl);
+  const app = await (requireConnection ? connecting : connecting.catch(() => undefined));
   try {
     const page = app?.contexts().flatMap((context) => context.pages())[0];
+    if (requireConnection && !page) throw new Error('Faster has no WebView for native commands.');
     return await page?.evaluate(
       async ({ command, args }) => {
         // This page runs inside Tauri, which injects the IPC bridge.
