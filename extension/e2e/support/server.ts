@@ -38,6 +38,7 @@ export interface FixtureServer {
   origin: string;
   page(path: string, html: string): string;
   file(path: string, file: FixtureFile): string;
+  temporaryRedirect(path: string, destination: string): { url: string; expire(): void };
   close(): Promise<void>;
 }
 
@@ -59,8 +60,15 @@ export async function startFixtureServer(): Promise<FixtureServer> {
   const pages = new Map<string, string>();
   const files = new Map<string, FixtureFile>();
   const paces = new Map<string, Pace>();
+  const redirects = new Map<string, { destination: string; expired: boolean }>();
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://fixture').pathname;
+    const redirect = redirects.get(path);
+    if (redirect) {
+      if (redirect.expired) response.writeHead(403).end();
+      else response.writeHead(302, { Location: redirect.destination }).end();
+      return;
+    }
     const html = pages.get(path);
     if (html !== undefined) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -105,6 +113,16 @@ export async function startFixtureServer(): Promise<FixtureServer> {
       files.set(path, file);
       if (file.rate) paces.set(path, { rate: file.rate, next: 0 });
       return origin + path;
+    },
+    temporaryRedirect(path, destination) {
+      const redirect = { destination, expired: false };
+      redirects.set(path, redirect);
+      return {
+        url: origin + path,
+        expire() {
+          redirect.expired = true;
+        },
+      };
     },
     close: () =>
       new Promise((resolve) => {

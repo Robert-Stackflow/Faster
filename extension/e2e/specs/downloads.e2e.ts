@@ -34,7 +34,7 @@ const status = (gid: string) => rpc<EngineStatus>('aria2.tellStatus', gid);
 const byName = (name: string) => async () =>
   (await engineTasks()).find((task) => fileName(task) === name);
 
-test('a clicked link moves to Rayburst and the popup pauses and resumes it', async ({
+test('a clicked link moves to Faster in background mode and the popup pauses and resumes it', async ({
   extension,
   fixtures,
 }) => {
@@ -79,10 +79,11 @@ test('captures a replacement from the original page and resumes the same Faster 
   test.skip(!(await desktopDebugReachable()), 'Start Faster with pnpm e2e:app for native IPC');
   const name = `e2e-recapture-${Date.now()}.bin`;
   const size = 16 * MiB;
-  const original = fixtures.file(`/files/${name}`, { size, rate: 2 * MiB, etag: '"fixture"' });
-  const replacement = original + '?token=renewed';
+  const resource = fixtures.file(`/files/${name}`, { size, rate: 2 * MiB, etag: '"fixture"' });
+  const original = fixtures.temporaryRedirect(`/temporary/original/${name}`, resource);
+  const { url: replacement } = fixtures.temporaryRedirect(`/temporary/renewed/${name}`, resource);
   const sourcePage = fixtures.page('/downloads', `<a href="${replacement}" download>${name}</a>`);
-  const gid = await rpc<string>('aria2.addUri', [original + '?token=expired'], {
+  const gid = await rpc<string>('aria2.addUri', [original.url], {
     out: name,
     split: '1',
     referer: sourcePage,
@@ -96,6 +97,8 @@ test('captures a replacement from the original page and resumes the same Faster 
       return current.status === 'paused' && current;
     });
     expect(Number(paused.completedLength)).toBeLessThan(size);
+    original.expire();
+    expect((await fetch(original.url)).status).toBe(403);
 
     captureId = await invokeDesktop<string>('begin_link_recapture', { gid });
     if (!captureId) throw new Error('Start the desktop with pnpm e2e:app to request a replacement');
