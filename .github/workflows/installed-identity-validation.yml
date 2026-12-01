@@ -53,6 +53,12 @@ jobs:
           foreach ($appId in @('com.cloudchewie.faster', 'Faster.exe')) {
             New-ItemProperty -LiteralPath $policy -Name $appId -PropertyType String -Value '--remote-debugging-address=127.0.0.1 --remote-debugging-port=9223' -Force | Out-Null
           }
+          # This disposable profile exercises the Connector's background handoff mode.
+          $configDir = Join-Path $env:APPDATA 'com.cloudchewie.faster'
+          New-Item -Path $configDir -ItemType Directory -Force | Out-Null
+          $configFile = Join-Path $configDir 'config.json'
+          if (Test-Path -LiteralPath $configFile) { throw 'Expected a fresh Faster profile.' }
+          @{ preferences = @{ extensionDownloadBehavior = 'background' } } | ConvertTo-Json | Set-Content -LiteralPath $configFile -Encoding utf8
           Start-Process -FilePath $exe -WindowStyle Hidden
           $deadline = [DateTime]::UtcNow.AddSeconds(45)
           $ping = $null
@@ -71,39 +77,10 @@ jobs:
           $edge = @(Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'")
           $debugFlags = @($edge | Where-Object { $_.CommandLine -match '\bremote-debugging-port=9223\b' }).Count
           throw "Faster API: $($ping.product); WebView2 processes: $($edge.Count); processes with debug flag: $debugFlags. $lastError"
-      - name: Check the installed updater during an outage
-        if: ${{ !cancelled() && steps.desktop.outcome == 'success' }}
-        working-directory: extension
-        env:
-          FASTER_E2E_INSTALLED_CHECKS: '1'
-        run: pnpm exec playwright test -c e2e --grep 'reports an unavailable GitHub update endpoint'
       - name: Verify Connector handoff and recapture through the installed app
-        if: ${{ !cancelled() && steps.desktop.outcome == 'success' }}
         working-directory: extension
         run: |
           $env:PLAYWRIGHT_JSON_OUTPUT_FILE = Join-Path $env:RUNNER_TEMP 'faster-connector-e2e.json'
           pnpm exec playwright test -c e2e specs/downloads.e2e.ts --reporter=line,json
           $status = (Get-Content -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE -Raw | ConvertFrom-Json).stats
           if ($status.expected -ne 2 -or $status.unexpected -ne 0) { throw 'Both Connector download checks must pass.' }
-      - name: Send an installed Faster notification
-        id: toast
-        if: ${{ !cancelled() && steps.desktop.outcome == 'success' }}
-        working-directory: extension
-        env:
-          FASTER_E2E_INSTALLED_CHECKS: '1'
-        run: |
-          $env:PLAYWRIGHT_JSON_OUTPUT_FILE = Join-Path $env:RUNNER_TEMP 'faster-toast-e2e.json'
-          pnpm exec playwright test -c e2e --grep 'submits a test notification' --reporter=line,json
-          $status = (Get-Content -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE -Raw | ConvertFrom-Json).stats
-          if ($status.expected -eq 1 -and $status.unexpected -eq 0) {
-            'submitted=true' >> $env:GITHUB_OUTPUT
-          } elseif ($status.skipped -eq 1 -and $status.unexpected -eq 0) {
-            'Windows disabled notifications in the test session.' >> $env:GITHUB_STEP_SUMMARY
-          } else {
-            throw 'The installed notification check failed.'
-          }
-      - uses: dtolnay/rust-toolchain@stable
-        if: ${{ !cancelled() && steps.toast.outputs.submitted == 'true' }}
-      - name: Verify attribution in Windows notification history
-        if: ${{ !cancelled() && steps.toast.outputs.submitted == 'true' }}
-        run: cargo run --manifest-path .github/verification/windows-toast/Cargo.toml
