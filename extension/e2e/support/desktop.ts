@@ -121,9 +121,16 @@ export async function invokeDesktop<T>(
   try {
     const page = app?.contexts().flatMap((context) => context.pages())[0];
     return await page?.evaluate(
-      ({ command, args }) => {
+      async ({ command, args }) => {
         // This page runs inside Tauri, which injects the IPC bridge.
-        return (window as unknown as TauriWindow).__TAURI_INTERNALS__.invoke<T>(command, args);
+        try {
+          return await (window as unknown as TauriWindow).__TAURI_INTERNALS__.invoke<T>(
+            command,
+            args,
+          );
+        } catch (error) {
+          throw new Error(typeof error === 'string' ? error : JSON.stringify(error));
+        }
       },
       { command, args },
     );

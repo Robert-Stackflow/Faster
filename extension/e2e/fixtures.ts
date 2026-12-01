@@ -37,16 +37,20 @@ interface Reply<T> {
   error?: string;
 }
 
-export const test = base.extend<{ extension: Extension; fixtures: FixtureServer }>({
+export const test = base.extend<{
+  extension: Extension;
+  fixtures: FixtureServer;
+  connectDesktop: boolean;
+}>({
+  connectDesktop: [true, { option: true }],
   // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring form.
   fixtures: async ({}, use) => {
     const server = await startFixtureServer();
     await use(server);
     await server.close();
   },
-  // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring form.
-  extension: async ({}, use) => {
-    test.skip(!(await desktopReachable()), 'Rayburst desktop is not running');
+  extension: async ({ connectDesktop }, use) => {
+    if (connectDesktop) test.skip(!(await desktopReachable()), 'Faster desktop is not running');
     const profile = await mkdtemp(join(tmpdir(), 'rayburst-e2e-profile-'));
     const context = await chromium.launchPersistentContext(profile, {
       executablePath: await chromePath(),
@@ -72,11 +76,13 @@ export const test = base.extend<{ extension: Extension; fixtures: FixtureServer 
     });
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
     const id = new URL(worker.url()).host;
-    const { apiPort, apiSecret } = desktopConfig();
-    await worker.evaluate((connection) => chrome.storage.local.set({ connection }), {
-      port: apiPort,
-      secret: apiSecret,
-    });
+    if (connectDesktop) {
+      const { apiPort, apiSecret } = desktopConfig();
+      await worker.evaluate((connection) => chrome.storage.local.set({ connection }), {
+        port: apiPort,
+        secret: apiSecret,
+      });
+    }
     const port = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0];
     let messenger: Page | undefined;
     let inspector: Browser | undefined;

@@ -1,0 +1,73 @@
+name: Faster installed identity verification
+
+on:
+  push:
+    branches: ['codex/installed-identity-validation']
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 46624940614
+          github-token: ${{ github.token }}
+          name: faster-x64-installer-validation
+          path: faster-installer
+      - name: Download the pinned Rayburst installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v4.1.3 --repo AnInsomniacy/rayburst --pattern 'Rayburst_4.1.3_x64-setup.exe' --dir rayburst-installer
+      - name: Verify coexistence and leave Faster installed
+        run: |
+          $installer = @(Get-ChildItem -LiteralPath faster-installer -Filter '*-setup.exe')
+          if ($installer.Count -ne 1) { throw 'Expected one Faster installer.' }
+          & .github/verification/faster-coexistence.ps1 -FasterInstaller $installer[0].FullName -RayburstInstaller 'rayburst-installer/Rayburst_4.1.3_x64-setup.exe'
+      - name: Prepare Connector
+        working-directory: extension
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm e2e:install
+          pnpm build
+      - name: Launch the desktop through Native Messaging
+        working-directory: extension
+        env:
+          FASTER_E2E_COLD_START: '1'
+          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9223'
+        run: pnpm exec playwright test -c e2e --grep 'launches Faster from the unpaired Connector'
+      - name: Check the installed updater during an outage
+        working-directory: extension
+        env:
+          FASTER_E2E_INSTALLED_CHECKS: '1'
+        run: pnpm exec playwright test -c e2e --grep 'reports an unavailable GitHub update endpoint'
+      - name: Send an installed Faster notification
+        id: toast
+        working-directory: extension
+        env:
+          FASTER_E2E_INSTALLED_CHECKS: '1'
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'faster-toast-e2e.json'
+          pnpm exec playwright test -c e2e --grep 'submits a test notification' --reporter=json > $report
+          $status = (Get-Content -LiteralPath $report -Raw | ConvertFrom-Json).stats
+          if ($status.expected -eq 1 -and $status.unexpected -eq 0) {
+            'submitted=true' >> $env:GITHUB_OUTPUT
+          } elseif ($status.skipped -eq 1 -and $status.unexpected -eq 0) {
+            'Windows disabled notifications in the test session.' >> $env:GITHUB_STEP_SUMMARY
+          } else {
+            throw 'The installed notification check failed.'
+          }
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.toast.outputs.submitted == 'true'
+      - name: Verify attribution in Windows notification history
+        if: steps.toast.outputs.submitted == 'true'
+        run: cargo run --manifest-path .github/verification/windows-toast/Cargo.toml
