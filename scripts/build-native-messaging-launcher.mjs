@@ -10,7 +10,7 @@ const tauriDir = join(root, 'src-tauri')
 const targetTriple =
   process.env.TAURI_ENV_TARGET_TRIPLE || execFileSync('rustc', ['--print', 'host-tuple'], { encoding: 'utf8' }).trim()
 const extension = targetTriple.includes('windows') ? '.exe' : ''
-const binaryName = `rayburst-browser-launcher${extension}`
+const binaryName = `faster-browser-launcher${extension}`
 
 execFileSync(
   'cargo',
@@ -19,9 +19,9 @@ execFileSync(
     '--locked',
     '--release',
     '--package',
-    'rayburst-browser-launcher',
+    'faster-browser-launcher',
     '--bin',
-    'rayburst-browser-manifests',
+    'faster-browser-manifests',
     '--',
     'native-messaging/manifests',
   ],
@@ -32,9 +32,9 @@ const cargoArgs = [
   'build',
   '--locked',
   '--package',
-  'rayburst-browser-launcher',
+  'faster-browser-launcher',
   '--bin',
-  'rayburst-browser-launcher',
+  'faster-browser-launcher',
   '--target',
   targetTriple,
   '--release',
@@ -43,7 +43,7 @@ const cargoArgs = [
 execFileSync('cargo', cargoArgs, { cwd: tauriDir, stdio: 'inherit' })
 
 const source = join(tauriDir, 'target', targetTriple, 'release', binaryName)
-const destination = join(tauriDir, 'generated-binaries', `rayburst-browser-launcher-${targetTriple}${extension}`)
+const destination = join(tauriDir, 'generated-binaries', `faster-browser-launcher-${targetTriple}${extension}`)
 mkdirSync(dirname(destination), { recursive: true })
 const unchanged = existsSync(destination) && readFileSync(source).equals(readFileSync(destination))
 if (!unchanged) copyFileSync(source, destination)

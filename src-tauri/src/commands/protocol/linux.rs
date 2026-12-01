@@ -4,12 +4,12 @@ use crate::error::AppError;
 use gio::{glib, prelude::*, AppInfo, DesktopAppInfo};
 use std::path::{Path, PathBuf};
 
-pub const DESKTOP_ID: &str = "Rayburst.desktop";
-/// The entry Rayburst writes for an executable no installed entry runs, such
+pub const DESKTOP_ID: &str = "Faster.desktop";
+/// The entry Faster writes for an executable no installed entry runs, such
 /// as an AppImage. A user entry named like the installed one would replace it,
-/// menu item included (rayburst-connect#106).
-const HANDLER_ID: &str = "rayburst-handler.desktop";
-pub const PROTOCOLS: [&str; 5] = [".torrent", "magnet", "ed2k", "thunder", "rayburst"];
+/// menu item included (faster-connect#106).
+const HANDLER_ID: &str = "faster-handler.desktop";
+pub const PROTOCOLS: [&str; 5] = [".torrent", "magnet", "ed2k", "thunder", "faster"];
 const DEFAULTS: &str = "Default Applications";
 
 fn failure(context: &str, error: impl std::fmt::Display) -> AppError {
@@ -91,7 +91,7 @@ impl Associations {
                 .map_err(|error| failure("read desktop entry", error))?;
             // Never overwrite a different application or a user's custom launcher.
             if !saved
-                .boolean("Desktop Entry", "X-Rayburst-Managed")
+                .boolean("Desktop Entry", "X-Faster-Managed")
                 .unwrap_or(false)
             {
                 return Err(failure(
@@ -107,10 +107,10 @@ impl Associations {
         .map_err(|error| failure("create desktop entry directory", error))?;
         let keyfile = glib::KeyFile::new();
         for (key, value) in [
-            ("Type", "Application"), ("Name", "Rayburst"), ("Exec", self.command.as_str()),
-            ("Icon", "rayburst"), ("Terminal", "false"), ("NoDisplay", "true"),
-            ("X-Rayburst-Managed", "true"),
-            ("MimeType", "application/x-bittorrent;x-scheme-handler/magnet;x-scheme-handler/ed2k;x-scheme-handler/thunder;x-scheme-handler/rayburst;"),
+            ("Type", "Application"), ("Name", "Faster"), ("Exec", self.command.as_str()),
+            ("Icon", "faster"), ("Terminal", "false"), ("NoDisplay", "true"),
+            ("X-Faster-Managed", "true"),
+            ("MimeType", "application/x-bittorrent;x-scheme-handler/magnet;x-scheme-handler/ed2k;x-scheme-handler/thunder;x-scheme-handler/faster;"),
         ] {
             keyfile.set_string("Desktop Entry", key, value);
         }
@@ -133,7 +133,7 @@ impl Associations {
             .ok_or_else(|| failure("load saved desktop entry", path.display()))
     }
 
-    /// Removes user entries that misdirect Rayburst's associations.
+    /// Removes user entries that misdirect Faster's associations.
     pub fn tidy(&self) {
         remove_shadowing_entry();
         if DesktopAppInfo::new(DESKTOP_ID).is_some_and(|info| self.owns(info.upcast_ref())) {
@@ -143,7 +143,7 @@ impl Associations {
 
     /// Removes the managed handler entry when the installed entry is ours and
     /// the handler runs another program, such as the browser AppImage an
-    /// earlier version took for Rayburst (rayburst-connect#106).
+    /// earlier version took for Faster (faster-connect#106).
     fn remove_foreign_handler(&self) {
         let path = glib::user_data_dir().join("applications").join(HANDLER_ID);
         let saved = glib::KeyFile::new();
@@ -151,7 +151,7 @@ impl Associations {
             .load_from_file(&path, glib::KeyFileFlags::NONE)
             .is_err()
             || !saved
-                .boolean("Desktop Entry", "X-Rayburst-Managed")
+                .boolean("Desktop Entry", "X-Faster-Managed")
                 .unwrap_or(false)
             || DesktopAppInfo::from_filename(&path).is_some_and(|info| self.owns(info.upcast_ref()))
         {
@@ -233,7 +233,7 @@ fn remove_shadowing_entry() {
             .load_from_file(&path, glib::KeyFileFlags::NONE)
             .is_err()
         || !saved
-            .boolean("Desktop Entry", "X-Rayburst-Managed")
+            .boolean("Desktop Entry", "X-Faster-Managed")
             .unwrap_or(false)
     {
         return;
@@ -424,9 +424,9 @@ mod tests {
         )
         .unwrap();
         std::fs::write(&desktop_defaults, "# Keep this comment\n[Default Applications]\nx-scheme-handler/magnet=other.desktop;\nx-scheme-handler/thunder=other.desktop;\n").unwrap();
-        // A conflict only matters where Rayburst needs its own handler entry.
+        // A conflict only matters where Faster needs its own handler entry.
         let executable = if matches!(scenario, "portable" | "conflict") {
-            let executable = root.join("Rayburst $`'\" test.AppImage");
+            let executable = root.join("Faster $`'\" test.AppImage");
             std::fs::copy("/usr/bin/true", &executable).unwrap();
             executable
         } else {
@@ -448,14 +448,14 @@ mod tests {
         } else if scenario == "installed" {
             std::fs::write(
                 &shadowing,
-                desktop_file("/usr/bin/true") + "NoDisplay=true\nX-Rayburst-Managed=true\n",
+                desktop_file("/usr/bin/true") + "NoDisplay=true\nX-Faster-Managed=true\n",
             )
             .unwrap();
             // A handler an earlier version wrote for the browser AppImage whose
-            // environment it inherited (rayburst-connect#106).
+            // environment it inherited (faster-connect#106).
             std::fs::write(
                 &user_entry,
-                desktop_file("/usr/bin/false") + "NoDisplay=true\nX-Rayburst-Managed=true\n",
+                desktop_file("/usr/bin/false") + "NoDisplay=true\nX-Faster-Managed=true\n",
             )
             .unwrap();
         } else if scenario == "invalid-config" {
@@ -512,7 +512,7 @@ mod tests {
         }
         assert!(associations.set_default("https").is_err());
         if scenario == "portable" {
-            let moved = root.join("Moved Rayburst.AppImage");
+            let moved = root.join("Moved Faster.AppImage");
             std::fs::rename(&executable, &moved).unwrap();
             let relocated = Associations::new(&moved).unwrap();
             relocated.set_default("magnet").unwrap();

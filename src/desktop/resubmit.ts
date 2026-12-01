@@ -1,8 +1,8 @@
 /**
  * @fileoverview Explicit retry and re-download transactions for terminal tasks.
  *
- * Retry resumes an interrupted payload. Re-download creates a fresh stream
- * download while preserving the original source and request options.
+ * Retry resumes an interrupted payload. Re-download creates a separate task
+ * while preserving the original record, source, and request options.
  */
 import { basename, dirname } from '@tauri-apps/api/path'
 import { TASK_STATUS } from '@shared/constants'
@@ -44,19 +44,16 @@ function assertModeMatchesTask(task: Aria2Task, mode: TaskResubmissionMode): voi
 }
 
 async function readResubmissionOptions(task: Aria2Task, api: TaskResubmissionApi): Promise<Record<string, string>> {
-  const options: Record<string, string> = task.mediaOptions
-    ? Object.fromEntries(
-        Object.entries(changeKeysToCamelCase(task.mediaOptions)).filter(
-          (entry): entry is [string, string] => typeof entry[1] === 'string',
-        ),
-      )
-    : {}
+  const options: Record<string, string> = {}
+  function copyOptions(source?: Record<string, string>) {
+    for (const [key, value] of Object.entries(changeKeysToCamelCase(source))) {
+      if (RESUBMITTABLE_KEYS.has(key) && typeof value === 'string' && value !== '') options[key] = value
+    }
+  }
+  copyOptions(task.mediaOptions)
   if (task.dir) options.dir = task.dir
   try {
-    const original = await api.getOption({ gid: task.gid })
-    for (const [key, value] of Object.entries(original)) {
-      if (RESUBMITTABLE_KEYS.has(key) && value !== '') options[key] = value
-    }
+    copyOptions(await api.getOption({ gid: task.gid }))
   } catch (error) {
     logger.warn('taskResubmission', `getOption gid=${task.gid} failed, using saved task: ${getErrorMessage(error)}`)
   }
@@ -76,6 +73,7 @@ async function restoreOutputOptions(options: Record<string, string>, path?: stri
 }
 
 function applyModeOptions(options: Record<string, string>, mode: TaskResubmissionMode, isBt: boolean): void {
+  options.pause = 'false'
   options.continue = mode === 'retry' || isBt ? 'true' : 'false'
   options.allowOverwrite = 'false'
   options.autoFileRenaming = mode === 'redownload' && !isBt ? 'true' : 'false'
@@ -145,7 +143,7 @@ export async function resubmitTask(
   applyModeOptions(options, mode, isBt)
   if (task.media) {
     if (mode !== 'redownload') throw new Error('Media retries require the native retry operation')
-    options.mediaPauseAfterProbe = 'true'
+    options.mediaPauseAfterProbe = 'false'
     // Representation IDs belong to one manifest inspection, never another task.
     for (const key of ['mediaVideo', 'mediaAudio', 'mediaSubtitles']) {
       if (task.media.tracks.some((track) => track.id === options[key])) options[key] = 'best'
@@ -158,6 +156,9 @@ export async function resubmitTask(
       const submissionOptions = isBt
         ? options
         : await restoreOutputOptions(options, path || (descriptors.length === 1 ? options.out : undefined))
+      if (uris.every((uri) => /^https?:\/\//i.test(uri))) {
+        submissionOptions.mediaPauseAfterProbe = 'false'
+      }
       if (task.media) {
         const format = options.mediaFormat === 'mkv' ? 'mkv' : 'mp4'
         const name = submissionOptions.out?.replace(/\.[^.]*$/, '') || 'media'
@@ -172,15 +173,17 @@ export async function resubmitTask(
     throw error
   }
 
-  try {
-    await api.removeTaskRecord({ gid: task.gid })
-  } catch (error) {
-    logger.debug('taskResubmission.removeRecord', error)
-  }
-  try {
-    await historyApi.removeRecord(task.gid)
-  } catch (error) {
-    logger.debug('taskResubmission.removeHistoryRecord', error)
+  if (mode === 'retry') {
+    try {
+      await api.removeTaskRecord({ gid: task.gid })
+    } catch (error) {
+      logger.debug('taskResubmission.removeRecord', error)
+    }
+    try {
+      await historyApi.removeRecord(task.gid)
+    } catch (error) {
+      logger.debug('taskResubmission.removeHistoryRecord', error)
+    }
   }
 
   return createdGids

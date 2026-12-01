@@ -154,7 +154,7 @@ pub fn build_router(ctx: Arc<ApiContext>) -> Router {
         .allow_headers([
             header::CONTENT_TYPE,
             header::AUTHORIZATION,
-            HeaderName::from_static("x-rayburst-client"),
+            HeaderName::from_static("x-faster-client"),
         ])
         .allow_private_network(true);
 
@@ -232,9 +232,9 @@ async fn require_product_client(request: Request, next: Next) -> Response {
     let browser = origin.is_some();
     let product_client = request
         .headers()
-        .get("x-rayburst-client")
+        .get("x-faster-client")
         .and_then(|value| value.to_str().ok())
-        == Some("rayburst-connect");
+        == Some("faster-connector");
     if browser && !public && !product_client && request.method() != Method::OPTIONS {
         return StatusCode::BAD_REQUEST.into_response();
     }
@@ -332,7 +332,7 @@ fn too_many_requests() -> Response {
 async fn handle_ping(State(ctx): State<Arc<ApiContext>>) -> impl IntoResponse {
     let version = ctx.app.package_info().version.to_string();
     Json(PingResponse {
-        product: "rayburst",
+        product: "faster",
         status: "ok".to_string(),
         version,
     })
@@ -352,7 +352,7 @@ async fn handle_download_capabilities(
     // 3: browser downloads are verified by the engine and held until /add
     // answers; no receipts.
     Ok(Json(
-        serde_json::json!({"product":"rayburst","protocolVersion":3}),
+        serde_json::json!({"product":"faster","protocolVersion":3}),
     ))
 }
 
@@ -898,7 +898,7 @@ mod tests {
                 request = request.header("origin", origin);
             }
             if identity {
-                request = request.header("x-rayburst-client", "rayburst-connect");
+                request = request.header("x-faster-client", "faster-connector");
             }
             assert_eq!(
                 request

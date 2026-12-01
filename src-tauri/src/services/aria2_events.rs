@@ -204,6 +204,32 @@ async fn handle_native_event(
     if event.kind == NativeEventKind::DownloadPause && aria2.tasks.is_automatic(&event.gid).await {
         return Ok(());
     }
+    if matches!(
+        event.kind,
+        NativeEventKind::DownloadStart | NativeEventKind::DownloadPause
+    ) {
+        if let Ok(task) = aria2.tell_status(&event.gid).await {
+            if !monitor::is_metadata_task(&task) {
+                let state = if event.kind == NativeEventKind::DownloadStart {
+                    "active"
+                } else {
+                    "paused"
+                };
+                if let Err(error) = app
+                    .state::<crate::database::DatabaseState>()
+                    .0
+                    .observe_transfer(
+                        &event.gid,
+                        state,
+                        task.completed_length.parse().unwrap_or_default(),
+                    )
+                    .await
+                {
+                    log::warn!("transfer event persistence failed: {error}");
+                }
+            }
+        }
+    }
     if event.kind == NativeEventKind::DownloadStart {
         super::pump::wake(app);
         return Ok(());

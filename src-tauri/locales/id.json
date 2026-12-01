@@ -16,5 +16,11 @@
   "notification.selection-body": "%{task_name}",
   "notification.browser-kept-title": "Unduhan tetap di browser",
   "notification.browser-kept-body": "Rayburst tidak dapat menjangkau %{host}.",
-  "notification.browser-kept-proxy-body": "Rayburst tidak dapat menjangkau %{host}. Jika browser memakai proxy, aktifkan proxy di pengaturan jaringan Rayburst."
+  "notification.browser-kept-proxy-body": "Rayburst tidak dapat menjangkau %{host}. Jika browser memakai proxy, aktifkan proxy di pengaturan jaringan Rayburst.",
+  "tray.show": "Tampilkan Faster",
+  "tray.new-download": "Tugas baru",
+  "tray.settings": "Preferensi",
+  "tray.pause-all": "Jeda semua",
+  "tray.resume-all": "Lanjutkan semua",
+  "tray.quit": "Keluar dari Faster"
 }

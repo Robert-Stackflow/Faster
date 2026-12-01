@@ -76,6 +76,10 @@ function makeRecord(overrides: Partial<HistoryRecord> = {}): HistoryRecord {
 }
 
 describe('historyRecordToTask', () => {
+  it('restores recorded piece dimensions and progress', () => {
+    const record = makeRecord({ meta: JSON.stringify({ numPieces: '8', pieceLength: '1024', bitfield: 'f0' }) })
+    expect(historyRecordToTask(record)).toMatchObject({ numPieces: '8', pieceLength: '1024', bitfield: 'f0' })
+  })
   it('restores actual progress and errors without filling skipped files', () => {
     const task = historyRecordToTask(
       makeRecord({

@@ -70,3 +70,18 @@ END;
 -- Older history retains the completed payload size, but not lifetime upload traffic.
 INSERT OR IGNORE INTO transfer_counters(gid,downloaded,uploaded)
  SELECT gid,total_length,0 FROM download_history WHERE status='complete' AND total_length>0;
+
+-- Request and transfer observations are owned by the task's original GID.
+CREATE TABLE IF NOT EXISTS transfer_details (
+  gid TEXT PRIMARY KEY REFERENCES task_birth(gid) ON DELETE CASCADE,
+  request TEXT, started_ms INTEGER, finished_ms INTEGER, state TEXT,
+  resumed INTEGER NOT NULL DEFAULT 0, resume_offset INTEGER
+);
+CREATE TRIGGER IF NOT EXISTS drop_transfer_details AFTER DELETE ON download_history
+BEGIN DELETE FROM transfer_details WHERE gid=OLD.gid; END;
+
+CREATE TABLE IF NOT EXISTS transfer_events (
+  id INTEGER PRIMARY KEY, gid TEXT NOT NULL REFERENCES transfer_details(gid) ON DELETE CASCADE,
+  time_ms INTEGER NOT NULL, state TEXT NOT NULL, completed_bytes INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS transfer_events_gid ON transfer_events(gid,id);

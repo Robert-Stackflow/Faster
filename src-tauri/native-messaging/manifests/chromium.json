@@ -1,10 +1,9 @@
 {
-  "name": "dev.aninsomniacy.rayburst.browser",
-  "description": "Activate Rayburst",
-  "path": "..\\..\\rayburst-browser-launcher.exe",
+  "name": "com.cloudchewie.faster.browser",
+  "description": "Activate Faster",
+  "path": "..\\..\\faster-browser-launcher.exe",
   "type": "stdio",
   "allowed_origins": [
-    "chrome-extension://loojjolhejmakcdlbidigoniobfanjlb/",
-    "chrome-extension://ofeajdebdjajhkmcmamagokecnbephhl/"
+    "chrome-extension://fhpldppnlnidpbgeciaaemmaplkpajbb/"
   ]
 }

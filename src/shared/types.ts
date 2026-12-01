@@ -339,8 +339,6 @@ export interface SystemProxyInfo {
 
 export type UpdateChannel = 'stable' | 'beta'
 
-/** When the floating window shows: always, only while files download, or never. */
-export type FloatWindowMode = 'always' | 'downloading' | 'off'
 export type ResolvedUpdateChannel = UpdateChannel
 
 /** Clipboard auto-detection filter: controls which protocol families
@@ -521,10 +519,6 @@ export interface AppConfig {
   notifyOnStart: boolean
   /** OS notification when a download completes or BT enters seeding (gated by taskNotification). */
   notifyOnComplete: boolean
-  /** When the floating window with speed and progress stays on top (#669, #718, #726). */
-  floatWindow: FloatWindowMode
-  /** Lightweight mode keeps the floating window in the tray instead of releasing it too. */
-  floatWindowInLightweight: boolean
   showProgressBar: boolean
   showTrayIcon: boolean
   traySpeedometer: boolean
@@ -567,7 +561,7 @@ export interface AppConfig {
   notificationClickAction: 'reveal' | 'open'
   rpcListenPort: number
   /** Port for the embedded HTTP API that browser extensions use to submit
-   *  downloads. Defaults to 29110. */
+   *  downloads. Defaults to 29111. */
   extensionApiPort: number
   /** Shared secret for the extension HTTP API. The browser extension must
    *  send this as a `Bearer` token in the `Authorization` header.
@@ -643,7 +637,16 @@ export interface BrowserRequestHeader {
   value: string
 }
 
+export interface DownloadProbeRecord {
+  source: string
+  finalUrl: string
+  status: string
+  contentType: string
+  resumable: string
+}
+
 export interface ExternalDownloadContext {
+  observation?: DownloadProbeRecord
   requestId?: string
   filename?: string
   filenameSource?: 'browser' | 'suggested'
@@ -801,6 +804,9 @@ export interface HistoryMeta {
   media?: Aria2Media
   mediaOptions?: Record<string, string>
   completedLength?: string
+  numPieces?: string
+  pieceLength?: string
+  bitfield?: string
   errorCode?: string
   errorMessage?: string
   /** BT info hash — used for magnet link reconstruction on restart. */

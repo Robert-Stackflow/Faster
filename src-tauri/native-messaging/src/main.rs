@@ -3,7 +3,7 @@
 use std::io::{stdin, stdout};
 use std::process::ExitCode;
 
-use rayburst_browser_launcher::{run_session, write_error_response};
+use faster_browser_launcher::{run_session, write_error_response};
 
 fn activate() -> std::io::Result<()> {
     let launcher = std::env::current_exe()?;
@@ -15,7 +15,7 @@ fn activate() -> std::io::Result<()> {
     })?;
     #[cfg(windows)]
     {
-        activate_windows(&directory.join("rayburst.exe"))
+        activate_windows(&directory.join("faster.exe"))
     }
     #[cfg(target_os = "macos")]
     {
@@ -49,7 +49,7 @@ fn activate() -> std::io::Result<()> {
     {
         use std::os::unix::process::CommandExt;
         // AppImage registration places a persistent symlink beside the copied host.
-        let application = directory.join("rayburst").canonicalize()?;
+        let application = directory.join("faster").canonicalize()?;
         std::process::Command::new(application)
             .env_remove("EGL_PLATFORM")
             .stdin(std::process::Stdio::null())
@@ -72,11 +72,11 @@ fn activate_windows(application: &std::path::Path) -> std::io::Result<()> {
     if !application.is_file() {
         return Err(std::io::Error::new(
             std::io::ErrorKind::NotFound,
-            "The paired Rayburst executable is missing",
+            "The paired Faster executable is missing",
         ));
     }
     // Firefox terminates the native host's job after the one-shot response.
-    // Rayburst must outlive that job and must not inherit the messaging pipes.
+    // Faster must outlive that job and must not inherit the messaging pipes.
     let spawn = |flags| {
         Command::new(application)
             .creation_flags(flags)

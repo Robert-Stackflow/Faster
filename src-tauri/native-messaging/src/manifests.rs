@@ -1,4 +1,4 @@
-use rayburst_browser_launcher::{chromium_manifest_json, firefox_manifest_json};
+use faster_browser_launcher::{chromium_manifest_json, firefox_manifest_json};
 use std::path::Path;
 
 fn write_if_changed(path: &Path, contents: &[u8]) -> std::io::Result<()> {
@@ -17,7 +17,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("manifest output directory is required")?;
     let directory = Path::new(&directory);
     std::fs::create_dir_all(directory)?;
-    let launcher = Path::new(r"..\..\rayburst-browser-launcher.exe");
+    let launcher = Path::new(r"..\..\faster-browser-launcher.exe");
     write_if_changed(
         &directory.join("chromium.json"),
         &chromium_manifest_json(launcher)?,

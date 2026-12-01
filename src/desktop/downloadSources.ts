@@ -1,5 +1,5 @@
 import { normalizeUriLine } from '@shared/utils/batchHelpers'
-import type { AddSource } from './native'
+import { metadataSource, type AddSource } from './native'
 
 export function validSource(value: string) {
   if (/^magnet:/i.test(value)) {
@@ -28,9 +28,11 @@ export function validSource(value: string) {
 export function sourceId(item: AddSource) {
   return item.kind === 'uri'
     ? 'uri:' + (item.context?.requestId || item.uri)
-    : item.payload
-      ? 'torrent-data:' + item.payload
-      : 'torrent-path:' + item.path
+    : item.kind === 'metalink'
+      ? 'metalink-path:' + item.path
+      : item.payload
+        ? 'torrent-data:' + item.payload
+        : 'torrent-path:' + item.path
 }
 export function prepareSources(
   links: string,
@@ -65,6 +67,8 @@ export function prepareSources(
     if (!validSource(uri)) invalidLines.push(index + 1)
     else if (!captured.has(uri)) add({ kind: 'uri', uri })
   })
-  for (const path of picked) add({ kind: 'torrent', path })
-  return { pending, invalidLines, invalidInitial }
+  for (const path of picked) add(metadataSource(path))
+  // Keep a single-file preview. A typed batch already has an editable list.
+  const listed = [...pending].filter(([, item]) => pending.size === 1 || item.kind !== 'uri' || captured.has(item.uri))
+  return { pending, listed, invalidLines, invalidInitial }
 }

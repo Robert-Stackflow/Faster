@@ -1,6 +1,6 @@
 # Release configuration
 
-This checkout builds Rayburst locally. It does not create a store listing, publish a
+This checkout builds Faster locally. It does not create a store listing, publish a
 website, change Git remotes or submit a signing request during development.
 
 ## Desktop updates
@@ -12,19 +12,16 @@ updater artifacts for release builds. There is no second key or public-key varia
 
 Update manifests stay under the existing `updater` release tag:
 
-- Stable: `https://github.com/AnInsomniacy/rayburst/releases/download/updater/latest.json`
-- Prerelease: `https://github.com/AnInsomniacy/rayburst/releases/download/updater/beta.json`
+- Stable: `https://github.com/Robert-Stackflow/Faster/releases/download/updater/latest.json`
+- Prerelease: `https://github.com/Robert-Stackflow/Faster/releases/download/updater/beta.json`
 
-Previous releases reach these files through GitHub's repository redirect and verify
-updates with the same key. Keep the release tag; replace only the channel JSON after
-all referenced packages and signatures exist. Missing assets or signatures stop
-publication. The website continues to select the latest stable release only.
+Publish the channel JSON after all referenced packages and signatures exist.
+Provision the existing signing key in the Faster repository before the first release.
 
-The new application identifier uses separate settings, task state and history.
-There is no data import or installer migration layer. Native installation may
-replace the app in place or leave both products installed, depending on the package
-type. Existing filenames and shortcuts can retain the previous name. Recommend a
-fresh installation in the README and website migration notices.
+Faster uses `com.cloudchewie.faster` for its settings, engine state and history.
+For the first independent release, configure Faster afresh. Finish partial
+downloads in Rayburst and add remaining links or original manifests to Faster.
+Choose a separate destination for any file still owned by a Rayburst task.
 
 ## Bundled engine
 
@@ -37,8 +34,8 @@ engine during packaging.
 ## Browser identities
 
 `src-tauri/native-messaging/identity.json` owns the allowed Chromium IDs and Firefox
-ID. Native Messaging is activation-only. Chrome and Edge retain their published
-store identities; Firefox uses the new Rayburst Connect identity.
+ID. Native Messaging is activation-only. Unpacked Chromium builds use Faster Connector’s own pinned ID. Configure store IDs
+after the Faster listings exist. Firefox uses the Faster Connector identity.
 
 When an identity changes, update this allowlist and the extension configuration in
 the same delivery. Regenerate packaged manifests with `pnpm build:native-launcher`
@@ -50,11 +47,11 @@ The browser host activates its paired desktop installation, independently of URL
 protocol defaults: Windows uses ShellExecuteEx with the sibling executable, macOS
 opens the containing application bundle, and Linux starts the sibling executable.
 AppImage startup copies the host to persistent app data and atomically updates an
-adjacent `rayburst` symlink to the actual AppImage. Moving an AppImage requires one
+adjacent `faster` symlink to the actual AppImage. Moving an AppImage requires one
 manual launch to refresh that link. The host never launches a path supplied by an
 extension or searches for other installations.
 
-The desktop owns `.torrent`, `magnet`, `ed2k`, `thunder`, and `rayburst` association
+The desktop owns `.torrent`, `magnet`, `ed2k`, `thunder`, and `faster` association
 status. The Windows installer registers candidates; runtime queries effective
 associations without changing protected UserChoice values. If verification fails, the user can open Settings
 with an explicit button; macOS uses LaunchServices and Linux uses GIO. Registration alone is

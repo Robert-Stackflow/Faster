@@ -7,7 +7,7 @@ fn main() {
         if args.next().as_deref() == Some(std::ffi::OsStr::new("--prepare-install")) {
             let result = match (args.next(), args.next()) {
                 (Some(directory), None) => {
-                    rayburst_lib::prepare_install(std::path::Path::new(&directory))
+                    faster_lib::prepare_install(std::path::Path::new(&directory))
                 }
                 _ => Err("Expected one installation directory".into()),
             };
@@ -18,5 +18,5 @@ fn main() {
             return;
         }
     }
-    rayburst_lib::run()
+    faster_lib::run()
 }

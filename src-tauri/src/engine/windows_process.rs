@@ -1,4 +1,4 @@
-//! Stops Rayburst processes running from an installation directory before the
+//! Stops Faster processes running from an installation directory before the
 //! installer replaces its files.
 //!
 //! Processes are matched by their full image path through process handles; no
@@ -121,9 +121,9 @@ pub fn prepare_install(directory: &Path) -> Result<(), String> {
         return Err("Installation directory must be absolute".into());
     }
     for name in [
-        "rayburst.exe",
+        "faster.exe",
         "aria2-next.exe",
-        "rayburst-browser-launcher.exe",
+        "faster-browser-launcher.exe",
     ] {
         // SAFETY: Snapshot handles are owned and closed exactly once below.
         let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
@@ -161,8 +161,6 @@ pub fn prepare_install(directory: &Path) -> Result<(), String> {
             return Err(format!("Process enumeration failed: {error}"));
         }
     }
-    crate::association_cleanup::cleanup(directory)
-        .map_err(|error| format!("Association cleanup failed: {error}"))?;
     Ok(())
 }
 
@@ -172,9 +170,9 @@ mod tests {
 
     #[test]
     fn path_matching_is_case_insensitive_but_requires_the_full_path() {
-        let expected = Path::new(r"C:\Program Files\Rayburst\aria2-next.exe");
+        let expected = Path::new(r"C:\Program Files\Faster\aria2-next.exe");
         assert!(paths_match(
-            Path::new(r"c:\program files\rayburst\ARIA2-NEXT.EXE"),
+            Path::new(r"c:\program files\faster\ARIA2-NEXT.EXE"),
             expected
         ));
         assert!(!paths_match(

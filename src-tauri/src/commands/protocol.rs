@@ -161,7 +161,7 @@ pub async fn set_default_protocol_client(app: AppHandle, protocol: String) -> Re
     {
         // The installer owns public candidates. Runtime repair only owns the
         // private activation scheme; it must not duplicate installed capabilities.
-        if protocol == "rayburst" && !windows::is_default(&protocol).unwrap_or(false) {
+        if protocol == "faster" && !windows::is_default(&protocol).unwrap_or(false) {
             use tauri_plugin_deep_link::DeepLinkExt;
             app.deep_link()
                 .register(&protocol)
@@ -187,7 +187,7 @@ pub async fn set_default_protocol_client(app: AppHandle, protocol: String) -> Re
 fn validate_protocol(protocol: &str) -> Result<(), AppError> {
     if matches!(
         protocol,
-        ".torrent" | "rayburst" | "magnet" | "ed2k" | "thunder"
+        ".torrent" | "faster" | "magnet" | "ed2k" | "thunder"
     ) {
         Ok(())
     } else {
@@ -223,7 +223,7 @@ pub(crate) fn repair_activation_protocol(app: &AppHandle) {
                 {
                     log::warn!("protocol:tidy-failed error={error}");
                 }
-                match is_default_protocol_client(app.clone(), "rayburst".into()).await {
+                match is_default_protocol_client(app.clone(), "faster".into()).await {
                     Ok(true) => return Ok(()),
                     Ok(false) => {}
                     Err(error) => log::warn!("protocol:activation-query-failed error={error}"),
@@ -234,15 +234,15 @@ pub(crate) fn repair_activation_protocol(app: &AppHandle) {
                 {
                     use tauri_plugin_deep_link::DeepLinkExt;
                     app.deep_link()
-                        .register("rayburst")
+                        .register("faster")
                         .map_err(|error| AppError::Protocol(error.to_string()))?;
                     windows::notify_changed();
-                    if !windows::is_default("rayburst")? {
+                    if !windows::is_default("faster")? {
                         return Err(AppError::Protocol("manual_change_required".into()));
                     }
                 }
                 #[cfg(target_os = "linux")]
-                set_default_protocol_client(app.clone(), "rayburst".into()).await?;
+                set_default_protocol_client(app.clone(), "faster".into()).await?;
                 log::info!("protocol:activation-repaired");
                 Ok::<_, AppError>(())
             }
@@ -259,7 +259,7 @@ pub(crate) fn repair_activation_protocol(app: &AppHandle) {
 #[cfg(windows)]
 pub(crate) async fn protocol_diagnostics(_app: &AppHandle) -> serde_json::Value {
     let mut protocols = serde_json::Map::new();
-    for scheme in [".torrent", "rayburst", "magnet", "ed2k", "thunder"] {
+    for scheme in [".torrent", "faster", "magnet", "ed2k", "thunder"] {
         let snapshot = match windows::handler(scheme) {
             Ok(handler) => serde_json::json!({
                 "handler": handler.path,
@@ -276,7 +276,7 @@ pub(crate) async fn protocol_diagnostics(_app: &AppHandle) -> serde_json::Value 
 #[cfg(target_os = "macos")]
 pub(crate) async fn protocol_diagnostics(app: &AppHandle) -> serde_json::Value {
     let mut associations = serde_json::Map::new();
-    for scheme in [".torrent", "rayburst", "magnet", "ed2k", "thunder"] {
+    for scheme in [".torrent", "faster", "magnet", "ed2k", "thunder"] {
         let snapshot = match get_association_status(app.clone(), scheme.into()).await {
             Ok(status) => serde_json::json!(status),
             Err(error) => serde_json::json!({ "error": error.to_string() }),
@@ -310,7 +310,7 @@ mod tests {
 
     #[test]
     fn protocol_changes_require_a_production_build_and_supported_scheme() {
-        for scheme in [".torrent", "rayburst", "magnet", "ed2k", "thunder"] {
+        for scheme in [".torrent", "faster", "magnet", "ed2k", "thunder"] {
             let result = validate_protocol_change(scheme);
             if tauri::is_dev() {
                 assert!(result.unwrap_err().to_string().contains("development mode"));

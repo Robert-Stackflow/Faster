@@ -16,5 +16,11 @@
   "notification.selection-body": "%{task_name}",
   "notification.browser-kept-title": "La descarga sigue en el navegador",
   "notification.browser-kept-body": "Rayburst no pudo conectar con %{host}.",
-  "notification.browser-kept-proxy-body": "Rayburst no pudo conectar con %{host}. Si el navegador usa un proxy, actívalo en los ajustes de red de Rayburst."
+  "notification.browser-kept-proxy-body": "Rayburst no pudo conectar con %{host}. Si el navegador usa un proxy, actívalo en los ajustes de red de Rayburst.",
+  "tray.show": "Mostrar Faster",
+  "tray.new-download": "Nueva tarea",
+  "tray.settings": "Preferencias",
+  "tray.pause-all": "Pausar todo",
+  "tray.resume-all": "Reanudar todo",
+  "tray.quit": "Salir de Faster"
 }

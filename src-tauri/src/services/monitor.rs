@@ -78,6 +78,12 @@ pub struct TaskEvent {
     pub dir: String,
     pub total_length: String,
     pub completed_length: String,
+    #[serde(skip_serializing)]
+    pub num_pieces: Option<String>,
+    #[serde(skip_serializing)]
+    pub piece_length: Option<String>,
+    #[serde(skip_serializing)]
+    pub bitfield: Option<String>,
     pub info_hash: Option<String>,
     pub magnet_link: Option<String>,
     pub sharing_time: Option<String>,
@@ -159,6 +165,13 @@ impl TaskEvent {
             dir: task.dir.clone(),
             total_length: task.total_length.clone(),
             completed_length: task.completed_length.clone(),
+            num_pieces: task.num_pieces.clone(),
+            piece_length: task.piece_length.clone(),
+            bitfield: task
+                .bitfield
+                .as_ref()
+                .filter(|field| field.len() <= 64 * 1024)
+                .cloned(),
             info_hash,
             magnet_link,
             sharing_time,
@@ -297,6 +310,15 @@ fn build_history_meta_json(event: &TaskEvent) -> String {
         "completedLength".into(),
         event.completed_length.clone().into(),
     );
+    for (key, value) in [
+        ("numPieces", &event.num_pieces),
+        ("pieceLength", &event.piece_length),
+        ("bitfield", &event.bitfield),
+    ] {
+        if let Some(value) = value {
+            meta.insert(key.into(), value.clone().into());
+        }
+    }
     if let Some(value) = &event.error_code {
         meta.insert("errorCode".into(), value.clone().into());
     }
@@ -487,6 +509,27 @@ pub async fn process_lifecycle_task(
         }
     }
     let payload = TaskEvent::from_aria2(task);
+    if matches!(
+        event_name,
+        events::TASK_COMPLETE | events::P2P_DOWNLOAD_COMPLETE | events::TASK_ERROR
+    ) {
+        let state = if event_name == events::TASK_ERROR {
+            "error"
+        } else {
+            "complete"
+        };
+        if let Err(error) = app
+            .state::<DatabaseState>()
+            .0
+            .observe_transfer(&task.gid, state, task.completed_length.parse().unwrap_or(0))
+            .await
+        {
+            log::warn!(
+                "terminal transfer observation failed gid={} error={error}",
+                task.gid
+            );
+        }
+    }
     if matches!(
         event_name,
         events::TASK_COMPLETE | events::P2P_DOWNLOAD_COMPLETE | events::TASK_ERROR
@@ -718,6 +761,7 @@ pub struct Monitor {
     /// Queued tasks of the previous snapshot; a gid outside it is a new task,
     /// whoever added it (the desktop, a browser extension or an RPC client).
     queued: std::collections::HashSet<String>,
+    observed_states: std::collections::HashMap<String, String>,
 }
 
 impl Monitor {
@@ -738,6 +782,7 @@ impl Monitor {
             shutdown_triggered: false,
             file_states: std::collections::HashMap::new(),
             files_checked_at: None,
+            observed_states: Default::default(),
             queued: initial.iter().map(|task| task.gid.clone()).collect(),
         }
     }
@@ -749,7 +794,39 @@ impl Monitor {
         aria2: &crate::services::tasks::TaskService,
         tasks: &[Aria2Task],
     ) {
+        let db = &app.state::<DatabaseState>().0;
+        self.observed_states
+            .retain(|gid, _| self.queued.contains(gid));
         for task in tasks {
+            let status = if task.status == "active"
+                && protocol_sharing_kind(task).is_some()
+                && task.total_length != "0"
+                && task.completed_length == task.total_length
+            {
+                "complete"
+            } else {
+                &task.status
+            };
+            if !is_metadata_task(task)
+                && self.observed_states.get(&task.gid).map(String::as_str) != Some(status)
+            {
+                match db
+                    .observe_transfer(
+                        &task.gid,
+                        status,
+                        task.completed_length.parse().unwrap_or(0),
+                    )
+                    .await
+                {
+                    Ok(()) => {
+                        self.observed_states
+                            .insert(task.gid.clone(), status.to_owned());
+                    }
+                    Err(error) => {
+                        log::warn!("transfer observation failed gid={} error={error}", task.gid)
+                    }
+                }
+            }
             if !self.queued.contains(&task.gid) {
                 aria2.tasks.expect_start(&task.gid).await;
             }
@@ -1083,6 +1160,20 @@ mod tests {
     // This function enables Rust-side DB persistence so that history
     // records are written even when the WebView is destroyed in
     // lightweight mode (issue #194 follow-up).
+
+    #[test]
+    fn build_history_record_preserves_piece_snapshot() {
+        let mut task = make_task("piece-task", "error");
+        task.num_pieces = Some("8".into());
+        task.piece_length = Some("1024".into());
+        task.bitfield = Some("f0".into());
+        let event = TaskEvent::from_aria2(&task);
+        let meta: serde_json::Value =
+            serde_json::from_str(&build_history_meta_json(&event)).unwrap();
+        assert_eq!(meta["numPieces"], "8");
+        assert_eq!(meta["pieceLength"], "1024");
+        assert_eq!(meta["bitfield"], "f0");
+    }
 
     #[test]
     fn build_history_record_sets_complete_status_for_task_complete() {

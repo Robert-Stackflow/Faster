@@ -514,10 +514,7 @@ mod tests {
     #[test]
     fn tray_tooltip_shows_speeds_only_while_active() {
         assert_eq!(tray_tooltip(0, 0, 0), "Faster");
-        assert_eq!(
-            tray_tooltip(2, 1_572_864, 1024),
-            "Faster\n↓ 1.5M/s  ↑ 1K/s"
-        );
+        assert_eq!(tray_tooltip(2, 1_572_864, 1024), "Faster\n↓ 1.5M/s  ↑ 1K/s");
     }
 
     // ── compact_size ────────────────────────────────────────────────

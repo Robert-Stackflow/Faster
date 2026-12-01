@@ -1,0 +1,70 @@
+:host {
+  all: initial;
+  position: fixed;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  z-index: 2147483647;
+}
+
+.capture-status {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: calc(100vw - 24px);
+  padding: 5px;
+  padding-inline-start: 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+  font:
+    12px/1.4 system-ui,
+    sans-serif;
+}
+
+.capture-dot {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.capture-status:is([data-state='recording'], [data-state='error']) .capture-dot {
+  background: var(--danger);
+}
+
+.capture-label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+
+button {
+  min-block-size: 28px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--soft);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--hover);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

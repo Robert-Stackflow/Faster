@@ -4,6 +4,7 @@ mod history;
 mod rename;
 mod selection;
 pub(crate) mod traffic;
+pub(crate) mod transfer_details;
 use crate::error::AppError;
 pub use credentials::HttpAuthCredential;
 pub use history::{HistoryPage, HistoryPageInput, HistoryRecord};

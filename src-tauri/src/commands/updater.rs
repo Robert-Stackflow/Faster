@@ -16,7 +16,8 @@ const METADATA_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20)
 const METADATA_MAX_SIZE: u64 = 1024 * 1024;
 /// Largest accepted update package.
 const PACKAGE_MAX_SIZE: u64 = 1024 * 1024 * 1024;
-const UPDATER_BASE_URL: &str = "https://github.com/AnInsomniacy/rayburst/releases/download/updater";
+const UPDATER_BASE_URL: &str =
+    "https://github.com/Robert-Stackflow/Faster/releases/download/updater";
 
 /// Serializable update metadata returned to the frontend.
 #[derive(Debug, Clone, Serialize)]

@@ -445,6 +445,19 @@ impl TaskService {
         .await
     }
 
+    pub async fn add_metalink(
+        &self,
+        manifest: &str,
+        mut options: serde_json::Value,
+    ) -> Result<Vec<String>, AppError> {
+        let map = options
+            .as_object_mut()
+            .ok_or_else(|| AppError::InvalidInput("Download options must be an object".into()))?;
+        crate::proxy_bypass::normalize_options(map)?;
+        self.call("addMetalink", vec![manifest.into(), options])
+            .await
+    }
+
     /// Inspects torrent metainfo without creating a download task.
     pub async fn inspect_torrent(&self, base64: &str) -> Result<Aria2TorrentInspection, AppError> {
         self.call("inspectTorrent", vec![base64.into()]).await
@@ -458,8 +471,13 @@ impl TaskService {
     /// Where the task's source leads after redirects, from aria2's
     /// `currentUri` (#730); `None` while unknown or without a redirect.
     pub async fn redirect_target(&self, gid: &str) -> Result<Option<String>, AppError> {
-        let files: serde_json::Value = self.call("getServers", vec![gid.into()]).await?;
+        let files: serde_json::Value = self.download_servers(gid).await?;
         Ok(redirect_target(&files))
+    }
+
+    /// Connections currently serving this download, as reported by aria2.
+    pub async fn download_servers(&self, gid: &str) -> Result<serde_json::Value, AppError> {
+        self.call("getServers", vec![gid.into()]).await
     }
 
     /// Returns per-task options.

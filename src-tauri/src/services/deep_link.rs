@@ -47,6 +47,12 @@ impl PendingDeepLinkState {
     }
 }
 
+// The private Faster scheme activates the application.
+fn is_activation(url: &str) -> bool {
+    url.split_once(':')
+        .is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("faster"))
+}
+
 /// Return only argv entries that represent external download inputs.
 ///
 /// Used by the desktop single-instance callback. CLI flags are ignored; URL
@@ -58,10 +64,12 @@ pub fn filter_external_input_args(args: &[String]) -> Vec<String> {
                 return false;
             }
             let lower = arg.to_lowercase();
-            lower.contains("://")
+            is_activation(&lower)
+                || lower.contains("://")
                 || lower.starts_with("magnet:")
                 || lower.starts_with("ed2k://")
                 || lower.ends_with(".torrent")
+                || lower.ends_with(".meta4")
         })
         .cloned()
         .collect()
@@ -110,14 +118,13 @@ pub fn mark_frontend_unready(app: &AppHandle) {
     }
 }
 
-/// Routes downloads to the add window and app activations (`rayburst:`) to
+/// Routes downloads to the add window and app activations (`faster:`) to
 /// the main window, which they bring into view.
 pub fn route_external_inputs(app: &AppHandle, urls: Vec<String>, source: &'static str) {
-    let (activations, urls): (Vec<String>, Vec<String>) = urls
-        .into_iter()
-        .partition(|url| url.to_ascii_lowercase().starts_with("rayburst:"));
+    let (activations, urls): (Vec<String>, Vec<String>) =
+        urls.into_iter().partition(|url| is_activation(url));
     if !activations.is_empty() {
-        route_to_main_window(app, activations, source, false);
+        crate::tray::request_main_window(app, source, true);
     }
     if urls.is_empty() {
         log::debug!("deep_link:route source={source} count=0 skipped=true");
@@ -360,5 +367,25 @@ mod tests {
         );
         assert!(payload.silent);
         assert!(!take_pending_deep_links(&state).silent);
+    }
+}
+
+#[cfg(test)]
+mod activation_tests {
+    use super::*;
+    #[test]
+    fn activation_is_separate_from_downloads() {
+        for uri in ["faster://", "FASTER:"] {
+            assert!(is_activation(uri));
+            assert_eq!(filter_external_input_args(&[uri.to_owned()]), [uri]);
+        }
+        for uri in [
+            "https://faster.test/file",
+            "magnet:?xt=urn:btih:file",
+            "--faster:",
+            "rayburst://",
+        ] {
+            assert!(!is_activation(uri));
+        }
     }
 }

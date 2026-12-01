@@ -10,14 +10,144 @@
 
 use std::sync::Mutex;
 use std::time::Duration;
+use std::{
+    collections::HashMap,
+    sync::atomic::{AtomicU64, Ordering},
+};
 
 use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
 };
+use tauri_plugin_store::StoreExt;
 
 use super::external_input::ExternalDownloadInput;
 use crate::error::AppError;
+
+pub const PROGRESS_PREFIX: &str = "download-progress-";
+const SIZES: &str = "download-window-sizes.json";
+const PROGRESS_SIZE: &str = "progress";
+
+fn restore_size(app: &AppHandle, key: &str, config: &mut tauri::utils::config::WindowConfig) {
+    if let Some([width, height]) = app
+        .store(SIZES)
+        .ok()
+        .and_then(|store| store.get(key))
+        .and_then(|value| serde_json::from_value::<[f64; 2]>(value).ok())
+    {
+        config.width = width.max(config.min_width.unwrap_or(1.0));
+        config.height = height.max(config.min_height.unwrap_or(1.0));
+    }
+}
+
+pub fn remember_progress_size(window: &tauri::Window) {
+    if !window.is_minimized().unwrap_or(true) {
+        remember_size(
+            window.app_handle(),
+            PROGRESS_SIZE,
+            window.inner_size(),
+            window.scale_factor(),
+        );
+    }
+}
+
+fn remember_size(
+    app: &AppHandle,
+    key: &str,
+    size: tauri::Result<PhysicalSize<u32>>,
+    scale: tauri::Result<f64>,
+) {
+    let (Ok(size), Ok(scale)) = (size, scale) else {
+        return;
+    };
+    if size.width == 0 || size.height == 0 || scale <= 0.0 {
+        return;
+    }
+    let size = size.to_logical::<f64>(scale);
+    if let Ok(store) = app.store(SIZES) {
+        store.set(key, serde_json::json!([size.width, size.height]));
+        if let Err(error) = store.save() {
+            log::warn!("download-window: save size failed key={key} error={error}");
+        }
+    }
+}
+
+#[derive(Clone, serde::Deserialize, serde::Serialize)]
+pub struct ProgressTask {
+    gid: String,
+    name: String,
+}
+
+#[derive(Default)]
+pub struct ProgressWindows {
+    next: AtomicU64,
+    tasks: Mutex<HashMap<String, Vec<ProgressTask>>>,
+}
+
+impl ProgressWindows {
+    pub fn remove(&self, label: &str) {
+        self.tasks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(label);
+    }
+}
+
+#[tauri::command]
+pub async fn progress_window_open(
+    app: AppHandle,
+    tasks: Vec<ProgressTask>,
+) -> Result<(), AppError> {
+    if tasks.is_empty() {
+        return Ok(());
+    }
+    let state = app.state::<ProgressWindows>();
+    let label = format!(
+        "{PROGRESS_PREFIX}{}",
+        state.next.fetch_add(1, Ordering::Relaxed)
+    );
+    let mut config = secondary_window_config(&app, &label)
+        .map_err(|error| AppError::Io(format!("progress window: {error}")))?;
+    config.title = "Faster".into();
+    config.width = 568.0;
+    config.height = 344.0;
+    config.min_width = Some(340.0);
+    config.min_height = Some(188.0);
+    config.decorations = false;
+    config.center = true;
+    config.resizable = true;
+    config.skip_taskbar = false;
+    config.shadow = true;
+    restore_size(&app, PROGRESS_SIZE, &mut config);
+    if let Some(add) = app.get_webview_window(LABEL) {
+        add.hide()
+            .map_err(|error| AppError::Io(format!("progress window: {error}")))?;
+    }
+    state
+        .tasks
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(label.clone(), tasks);
+    let result =
+        WebviewWindowBuilder::from_config(&app, &config).and_then(WebviewWindowBuilder::build);
+    if let Err(error) = result {
+        state.remove(&label);
+        return Err(AppError::Io(format!("progress window: {error}")));
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn progress_window_tasks(window: WebviewWindow) -> Result<Vec<ProgressTask>, AppError> {
+    window
+        .state::<ProgressWindows>()
+        .tasks
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get(window.label())
+        .cloned()
+        .ok_or_else(|| AppError::NotFound("progress window".into()))
+}
 
 #[cfg(target_os = "macos")]
 mod motion;
@@ -26,11 +156,6 @@ pub const LABEL: &str = "add";
 const INPUT_EVENT: &str = "add-window:inputs";
 /// How long a new window may take to load before it is given up.
 const READY_TIMEOUT: Duration = Duration::from_secs(10);
-/// Transparent margin around the panel the window draws, which holds the
-/// panel's shadow. Matches `PANEL_INSET` in `AddWindow.vue`. macOS frames the
-/// window itself, around its traffic lights, so there is none there.
-const PANEL_INSET: f64 = if cfg!(target_os = "macos") { 0.0 } else { 16.0 };
-
 /// Inputs for the add window: structured browser handoffs, plain links and
 /// torrent paths, batch items prepared by the main window, and a request for
 /// an empty dialog.
@@ -145,7 +270,17 @@ pub fn present(app: &AppHandle, animate: bool) -> Result<(), AppError> {
     let failed = |error: tauri::Error| AppError::Io(format!("add window: {error}"));
     window.show().map_err(failed)?;
     let _ = window.unminimize();
-    window.set_focus().map_err(failed)?;
+    // Browser handoffs can arrive while another process owns the foreground.
+    // Raise the frame for this presentation only; the user can then switch away.
+    #[cfg(target_os = "windows")]
+    let raised =
+        matches!(window.is_always_on_top(), Ok(false)) && window.set_always_on_top(true).is_ok();
+    let focused = window.set_focus();
+    #[cfg(target_os = "windows")]
+    if raised {
+        window.set_always_on_top(false).map_err(failed)?;
+    }
+    focused.map_err(failed)?;
     #[cfg(target_os = "macos")]
     if let Some(entrance) = entrance {
         entrance.run();
@@ -182,9 +317,26 @@ pub fn fit(app: &AppHandle, width: f64, height: f64) -> Result<(), AppError> {
     #[cfg(target_os = "macos")]
     motion::fit(&window, width, height);
     #[cfg(not(target_os = "macos"))]
-    window
-        .set_size(tauri::LogicalSize::new(width, height))
-        .map_err(|error| AppError::Io(format!("add window: {error}")))?;
+    {
+        window
+            .set_size(tauri::LogicalSize::new(width, height))
+            .map_err(|error| AppError::Io(format!("add window: {error}")))?;
+        if window.is_visible().unwrap_or(false) {
+            if let (Ok(position), Ok(size), Ok(Some(monitor))) = (
+                window.outer_position(),
+                window.outer_size(),
+                window.current_monitor(),
+            ) {
+                let area = monitor.work_area();
+                let target = clamped(position, size, area.position, area.size);
+                if target != position {
+                    window
+                        .set_position(target)
+                        .map_err(|error| AppError::Io(format!("add window: {error}")))?;
+                }
+            }
+        }
+    }
     Ok(())
 }
 
@@ -232,11 +384,7 @@ pub fn route(app: &AppHandle, batch: AddWindowInputs, source: &'static str) {
     );
     if inner.ready {
         match app.emit_to(LABEL, INPUT_EVENT, &batch) {
-            Ok(()) => {
-                drop(inner);
-                raise(app);
-                return;
-            }
+            Ok(()) => return, // The receiving form presents the window.
             Err(error) => {
                 log::warn!("add_window:emit-failed source={source} error={error}");
                 inner.ready = false;
@@ -250,20 +398,6 @@ pub fn route(app: &AppHandle, batch: AddWindowInputs, source: &'static str) {
         inner.resident = app.get_webview_window("main").is_none();
         drop(inner);
         open(app, source);
-    }
-}
-
-/// Brings an open add window in front of the browser that sent more inputs.
-fn raise(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(LABEL) else {
-        return;
-    };
-    if !window.is_visible().unwrap_or(false) {
-        return;
-    }
-    let _ = window.unminimize();
-    if let Err(error) = window.set_focus() {
-        log::warn!("add_window:focus-failed error={error}");
     }
 }
 
@@ -295,6 +429,9 @@ pub fn park(app: &AppHandle) -> AddWindowInputs {
     ) else {
         return AddWindowInputs::default();
     };
+    if !window.is_minimized().unwrap_or(true) {
+        remember_size(app, LABEL, window.inner_size(), window.scale_factor());
+    }
     if app.get_webview_window("main").is_some() {
         match window.hide() {
             Ok(()) => {
@@ -389,8 +526,7 @@ fn open(app: &AppHandle, source: &'static str) {
             .and_then(|config| WebviewWindowBuilder::from_config(&app, &config))
             .and_then(WebviewWindowBuilder::build);
         match built {
-            Ok(window) => {
-                without_system_transitions(&window);
+            Ok(_) => {
                 log::info!("add_window:opened source={source}");
                 tauri::async_runtime::spawn(expect_ready(app, generation, source));
             }
@@ -406,28 +542,22 @@ fn open(app: &AppHandle, source: &'static str) {
     });
 }
 
-/// The window is transparent and its page draws the panel, with rounded
-/// corners and a shadow, so the panel can animate in and out and grow and
-/// shrink smoothly inside a window that is resized only once per change. The
-/// native shadow would outline the whole transparent window instead.
-///
-/// macOS draws its traffic lights in the window, not in the page's panel, and
-/// they would not follow the panel's margin, motion or interface size. There
-/// the window is framed like the main window: the content fills it, the
-/// system rounds and shadows it, and the window itself moves in and out
-/// (`motion.rs`). Its traffic lights keep the system position, which AppKit
-/// restores whenever it lays out the title bar; a custom one is lost on each
-/// showing (tauri#13044) and redrawn only on resize.
+/// The webview fills the window. Its title bar follows the main window preference.
 fn window_config(app: &AppHandle) -> tauri::Result<tauri::utils::config::WindowConfig> {
     let mut config = secondary_window_config(app, LABEL)?;
-    config.width = 600.0 + 2.0 * PANEL_INSET;
-    config.height = 560.0;
+    config.width = 640.0;
+    config.height = 460.0;
+    config.min_width = Some(340.0);
+    config.min_height = Some(188.0);
     config.center = true;
-    config.transparent = true;
-    config.shadow = cfg!(target_os = "macos");
-    // GTK ignores programmatic resizes of a window the user cannot resize
-    // (tao#545, tauri#6125), and this window follows its content (#731).
-    config.resizable = cfg!(target_os = "linux");
+    config.decorations = false;
+    config.transparent = false;
+    config.shadow = true;
+    config.resizable = true;
+    config.title_bar_style = tauri::TitleBarStyle::Visible;
+    config.hidden_title = false;
+    config.traffic_light_position = None;
+    restore_size(app, LABEL, &mut config);
     Ok(config)
 }
 

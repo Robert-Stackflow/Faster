@@ -1,0 +1,655 @@
+@import '@robert-stackflow/oneui/styles/minimal.css';
+@import '@robert-stackflow/oneui/styles/base.css';
+:root {
+  --color-primary: var(--accent);
+  --color-on-primary: var(--on-accent);
+  --color-primary-container: var(--selected);
+  --color-on-primary-container: var(--fg);
+  --color-brand: var(--accent);
+  --color-surface: var(--canvas);
+  --color-surface-dim: var(--soft);
+  --color-surface-container-lowest: var(--surface);
+  --color-surface-container-low: var(--soft);
+  --color-surface-container: var(--surface);
+  --color-surface-container-high: var(--hover);
+  --color-surface-container-highest: var(--selected);
+  --color-surface-well: var(--soft);
+  --color-on-surface: var(--fg);
+  --color-on-surface-variant: var(--muted);
+  --color-outline: var(--muted);
+  --color-outline-variant: var(--line);
+  --color-error: var(--danger);
+  --color-on-error: var(--on-accent);
+  --color-error-container: var(--soft);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-on-success: var(--surface);
+  --color-inverse-surface: var(--fg);
+  --color-on-inverse-surface: var(--surface);
+  /* ── Typography ────────────────────────────────────────────────── */
+  /* System faces only: a font the extension does not ship is whatever copy
+     the computer has, and a broken one garbles the text (#113). */
+  --font-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+
+  /* ── Border Radius ─────────────────────────────────────────────── */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-full: 9999px;
+
+  /* ── Shadows ───────────────────────────────────────────────────── */
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+  --shadow-elevated: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.06);
+}
+
+/* Shared motion curves. */
+:root {
+  --m3-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --m3-ease-emphasized-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --m3-ease-emphasized-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+
+/* ── Global Reset ────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-on-surface);
+  background: var(--color-surface);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Card Component ──────────────────────────────────────────────── */
+.card {
+  background: var(--color-surface-container);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-xl);
+  padding: 1.25rem;
+  box-shadow: none;
+}
+
+/* ── Section Header ──────────────────────────────────────────────── */
+.section-title {
+  font-size: 1.4rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: var(--color-on-surface-variant);
+  margin-bottom: 0.75rem;
+}
+
+/* ── Settings Groups ─────────────────────────────────────────────── */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-group + .settings-group {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-outline-variant);
+}
+
+.settings-group-title {
+  margin: 0 0 16px;
+  color: var(--color-on-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.settings-row.n-form-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.settings-row .n-form-item-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-row .n-form-item-blank {
+  justify-content: flex-end;
+}
+
+.settings-section > .settings-row + .settings-row,
+.settings-group > .settings-row + .settings-row {
+  margin-top: 12px;
+}
+
+.settings-subpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0 0 18px;
+}
+
+.settings-row--nested.n-form-item {
+  margin-bottom: 0;
+}
+
+/* A short explanation under the setting it belongs to. */
+.settings-hint {
+  margin: -4px 0 0;
+  color: var(--color-on-surface-variant);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+/* Shared Vue transitions. */
+
+.media-forward-enter-active,
+.media-forward-leave-active,
+.media-back-enter-active,
+.media-back-leave-active {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 200ms ease;
+}
+.media-forward-leave-active,
+.media-back-leave-active {
+  position: absolute;
+  inset: 0;
+}
+.media-forward-enter-from,
+.media-back-leave-to {
+  transform: translateX(32px);
+  opacity: 0;
+}
+.media-forward-leave-to,
+.media-back-enter-from {
+  transform: translateX(-32px);
+  opacity: 0;
+}
+
+/* ── fade: shared-axis scale transition ──────────────────────────── */
+.fade-enter-active {
+  transition:
+    opacity 0.2s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.fade-leave-active {
+  transition:
+    opacity 0.15s cubic-bezier(0.3, 0, 0.8, 0.15),
+    transform 0.15s cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: scale(0.98);
+}
+
+/* ── text-swap: vertical roll for in-button text changes ─────────── */
+/* Old text rolls up + fades out, new text enters from below + fades in.
+ * No scale — avoids parent (button) size jitter.
+ * Fast durations (120ms/150ms) for snappy button feel.
+ *
+ * text-swap-reverse: opposite direction for bidirectional state toggles.
+ * Use `:name="forward ? 'text-swap' : 'text-swap-reverse'"` in Vue. */
+.text-swap-enter-active,
+.text-swap-reverse-enter-active {
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.text-swap-leave-active,
+.text-swap-reverse-leave-active {
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+
+/* Forward: leave ↑, enter from ↓ */
+.text-swap-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.text-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* Reverse: leave ↓, enter from ↑ */
+.text-swap-reverse-enter-from {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.text-swap-reverse-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* ── pop: a control appearing or leaving where it is needed ─────── */
+.pop-enter-active,
+.pop-leave-active,
+.pop-move {
+  transition:
+    opacity 0.18s var(--m3-ease-emphasized),
+    transform 0.18s var(--m3-ease-emphasized);
+}
+
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  transform: scale(0.7);
+}
+
+/* ── Popovers: menus, selects and tooltips grow out of their anchor ─
+   Naive scales from the anchor-side origin it sets; this gives that
+   motion a decelerating entrance, a short drop and a quicker exit. */
+body .n-popover-shared.popover-transition-enter-active {
+  transition:
+    opacity 0.16s var(--m3-ease-emphasized-decel),
+    transform 0.26s var(--m3-ease-emphasized-decel);
+}
+
+body .n-popover-shared.popover-transition-leave-active {
+  transition:
+    opacity 0.12s var(--m3-ease-emphasized-accel),
+    transform 0.12s var(--m3-ease-emphasized-accel);
+}
+
+body .n-popover-shared.popover-transition-enter-from,
+body .n-popover-shared.popover-transition-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .n-popover-shared.popover-transition-enter-active,
+  body .n-popover-shared.popover-transition-leave-active {
+    transition: opacity 0.12s linear;
+  }
+
+  body .n-popover-shared.popover-transition-enter-from,
+  body .n-popover-shared.popover-transition-leave-to {
+    transform: none;
+  }
+}
+
+/* ── icon-swap: a control's icon crossfading in place ──────────── */
+/* Both icons share the spot: the old one leaves the flow and fades out
+   while the new one fades in, so there is no gap and nothing travels. */
+.n-icon:has(> .icon-swap-leave-active) {
+  position: relative;
+}
+
+.icon-swap-enter-active,
+.icon-swap-leave-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s var(--m3-ease-emphasized-decel);
+}
+
+.icon-swap-leave-active {
+  position: absolute;
+  inset: 0;
+}
+
+.icon-swap-enter-from,
+.icon-swap-leave-to {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-swap-enter-active,
+  .icon-swap-leave-active {
+    transition: opacity 0.12s linear;
+  }
+
+  .icon-swap-enter-from,
+  .icon-swap-leave-to {
+    transform: none;
+  }
+}
+
+/* ── phase-switch: vertical content swap for state transitions ───── */
+.phase-switch-enter-active {
+  transition:
+    opacity 0.25s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.phase-switch-leave-active {
+  transition:
+    opacity 0.15s cubic-bezier(0.3, 0, 0.8, 0.15),
+    transform 0.15s cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+
+.phase-switch-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.phase-switch-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+/* Site-rule list transitions. Leaving rows exit normal layout. */
+
+.list-item-enter-active {
+  transition: all 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.list-item-leave-active {
+  transition: all 0.2s cubic-bezier(0.3, 0, 0.8, 0.15);
+  position: absolute;
+  width: 100%;
+}
+
+.list-item-enter-from {
+  opacity: 0;
+  transform: translateY(24px) scale(0.97);
+}
+
+.list-item-leave-to {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.97);
+}
+
+.list-item-move {
+  transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ── Scrollbar (M3-aware, desktop-aligned) ───────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--color-on-surface) 25%, transparent);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--color-on-surface) 40%, transparent);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ── Reduced Motion ──────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* One reading column across connection, downloads, filtering and diagnostics. */
+.options-content {
+  --row-height: 46px;
+  --setting-row-padding-block: 10px;
+  --field-label-size: 13px;
+}
+.preference-groups,
+.options-content .settings-section {
+  display: grid;
+  gap: 20px;
+}
+.preference-groups h3,
+.options-content .settings-group-title {
+  margin: 0 0 7px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--fg);
+}
+.preference-group,
+.options-content .settings-group,
+.options-content .media-settings {
+  padding: 2px 16px;
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.options-content .settings-group + .settings-group {
+  padding: 2px 16px;
+  margin: 0;
+  border: 1px solid var(--line);
+}
+.options-content .settings-group > h3 {
+  padding-top: 12px;
+}
+.options-content .media-settings {
+  padding: 12px 16px;
+}
+.preference-row + .preference-row,
+.protocol-list,
+.rule-block + .rule-block {
+  border-top: 1px solid var(--line);
+}
+.preference-control {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.options-content .settings-subpanel {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.options-content .settings-hint {
+  margin: 2px 0 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+.options-content .rule-block {
+  margin: 0;
+  padding: 0;
+}
+.options-content .settings-group .rule-block + .rule-block {
+  padding-top: 0;
+}
+@media (max-width: 550px) {
+  .preference-group,
+  .options-content .settings-group {
+    padding-inline: 12px;
+  }
+  .preference-row {
+    --row-height: 40px;
+  }
+}
+
+.media-preferences {
+  display: grid;
+  gap: 16px;
+}
+.media-rule-panel {
+  min-width: 0;
+}
+.media-tab-switch {
+  display: flex;
+  margin: 0 0 12px;
+}
+.rules-workbench {
+  min-width: 0;
+  padding: 0 14px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.rules-tools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+}
+.rules-tools > :first-child {
+  flex: 1;
+  max-width: 300px;
+  min-width: 0;
+}
+.rules-tools > button {
+  flex: none;
+}
+.rules-table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.rules-table th,
+.rules-table td {
+  padding: 5px 8px;
+  text-align: start;
+  border-bottom: 1px solid var(--line);
+  height: 36px;
+}
+.rules-table th {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+  background: var(--soft);
+}
+.rules-table .kind-col {
+  width: 20%;
+}
+.rules-table .condition-col {
+  width: 23%;
+}
+.rules-table .control-col {
+  width: 58px;
+  text-align: center;
+}
+.rules-table .remove-col {
+  width: 35px;
+  text-align: end;
+  padding-inline: 2px;
+}
+.rule-name {
+  display: block;
+  max-width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  font: 500 12px var(--font-mono);
+  color: var(--fg);
+  text-align: start;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rule-name:hover,
+.rule-name:focus-visible {
+  text-decoration: underline;
+}
+.mobile-rule-meta {
+  display: none;
+}
+.rule-table-footer {
+  margin-top: 12px;
+}
+.connector-actions,
+.maintenance-backup,
+.diagnostic-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.maintenance .maintenance-backup {
+  justify-content: space-between;
+  padding-block: 12px;
+}
+.diagnostic-tools {
+  border-top: 1px solid var(--line);
+  padding-block: 12px;
+}
+.diagnostic-tools > :nth-child(2) {
+  max-width: 220px;
+}
+.log-actions {
+  margin-inline-start: auto;
+}
+.diagnostic-table {
+  width: 100%;
+  table-layout: fixed;
+}
+.diagnostic-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.diagnostic-table td:last-child {
+  overflow: visible;
+  text-align: end;
+}
+.diagnostic-table th:first-child {
+  width: 16%;
+}
+.diagnostic-table th:nth-child(2) {
+  width: 15%;
+}
+.diagnostic-table th:last-child {
+  width: 44px;
+}
+.diagnostic-details {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.diagnostic-details p {
+  margin: 0;
+}
+@media (max-width: 580px) {
+  .diagnostic-table :is(th, td):nth-child(4) {
+    display: none;
+  }
+  .diagnostic-table th:first-child {
+    width: 26%;
+  }
+  .diagnostic-table th:nth-child(2) {
+    width: 20%;
+  }
+}
+@media (max-width: 630px) {
+  .rules-table .kind-col,
+  .rules-table .condition-col {
+    display: none;
+  }
+  .mobile-rule-meta {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .rules-workbench {
+    padding-inline: 9px;
+  }
+}

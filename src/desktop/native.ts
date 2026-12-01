@@ -20,6 +20,11 @@ export type AddInputs = {
 export type AddSource =
   | { kind: 'uri'; uri: string; context?: ExternalDownloadInput }
   | { kind: 'torrent'; path: string; payload?: string }
+  | { kind: 'metalink'; path: string }
+
+export function metadataSource(path: string): Extract<AddSource, { path: string }> {
+  return { kind: /\.meta4$/i.test(path) ? 'metalink' : 'torrent', path }
+}
 
 export const commands = {
   refresh: () => invoke<TaskSnapshot>('tasks_refresh'),
@@ -71,8 +76,11 @@ export function progress(task: Aria2Task) {
   return total > 0 ? Math.max(0, Math.min(100, (Number(task.completedLength) / total) * 100)) : 0
 }
 
-export function retryDownload(task: Aria2Task, mode: TaskResubmissionMode) {
-  if (task.media && mode === 'retry') return invoke('aria2_retry_media', { gid: task.gid, options: {} })
+export async function retryDownload(task: Aria2Task, mode: TaskResubmissionMode): Promise<string[]> {
+  if (task.media && mode === 'retry') {
+    await invoke('aria2_retry_media', { gid: task.gid, options: {} })
+    return [task.gid]
+  }
   return resubmitTask(
     task,
     mode,
@@ -171,7 +179,9 @@ export function fromInputs(batch: AddInputs): AddSource[] {
     ),
     ...(batch.links ?? []).map(
       (value): AddSource =>
-        /^(?!https?:).+\.torrent$/i.test(value) ? { kind: 'torrent', path: value } : { kind: 'uri', uri: value },
+        !/^[a-z][a-z0-9+.-]*:\/\//i.test(value) && /\.(?:torrent|meta4)$/i.test(value)
+          ? metadataSource(value)
+          : { kind: 'uri', uri: value },
     ),
     ...(batch.items ?? []).map(
       (item): AddSource =>

@@ -63,3 +63,6 @@ src-tauri/gen/
 *.seed
 *.pid.lock
 .omx/
+
+# Unused private-key fixture from the vendored OpenSSL command-line examples.
+/aria2/third_party/openssl/apps/rsa8192.pem

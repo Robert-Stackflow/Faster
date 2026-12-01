@@ -16,5 +16,11 @@
   "notification.selection-body": "%{task_name}",
   "notification.browser-kept-title": "Изтеглянето остана в браузъра",
   "notification.browser-kept-body": "Rayburst не успя да се свърже с %{host}.",
-  "notification.browser-kept-proxy-body": "Rayburst не успя да се свърже с %{host}. Ако браузърът използва прокси, включете проксито в мрежовите настройки на Rayburst."
+  "notification.browser-kept-proxy-body": "Rayburst не успя да се свърже с %{host}. Ако браузърът използва прокси, включете проксито в мрежовите настройки на Rayburst.",
+  "tray.show": "Покажи Faster",
+  "tray.new-download": "Нова задача",
+  "tray.settings": "Настройки",
+  "tray.pause-all": "Спиране на всички",
+  "tray.resume-all": "Подновяване на всички",
+  "tray.quit": "Затвори Faster"
 }

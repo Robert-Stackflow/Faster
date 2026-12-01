@@ -1,0 +1,1269 @@
+{
+  "options_website": {
+    "message": "Website"
+  },
+  "ext_name": {
+    "message": "Faster Connector",
+    "description": "Extension display name"
+  },
+  "ext_description": {
+    "message": "Send downloads and discovered media to Faster, with page sniffing, previews and capture tools.",
+    "description": "Extension description shown in browser and web store"
+  },
+  "popup_status_connected": {
+    "message": "Connected",
+    "description": "Connection status badge when API is reachable"
+  },
+  "popup_status_disconnected": {
+    "message": "Disconnected",
+    "description": "Connection status badge when API is unreachable"
+  },
+  "popup_action_pause_all": {
+    "message": "Pause All",
+    "description": "Button to pause all active downloads"
+  },
+  "popup_action_resume_all": {
+    "message": "Resume All",
+    "description": "Button to resume all paused downloads"
+  },
+  "popup_action_settings": {
+    "message": "Settings",
+    "description": "Button to open the options page"
+  },
+  "popup_action_launch": {
+    "message": "Launch Faster",
+    "description": "Button to launch the desktop app when disconnected"
+  },
+  "popup_action_open": {
+    "message": "Open Faster",
+    "description": "Button to focus the desktop app when already connected"
+  },
+  "popup_error_unreachable": {
+    "message": "Cannot connect to Faster",
+    "description": "Error message when API is unreachable"
+  },
+  "options_section_connection": {
+    "message": "Connection",
+    "description": "Settings section for API connection"
+  },
+  "options_test_connection": {
+    "message": "Test Connection",
+    "description": "Button to test the API connection"
+  },
+  "options_section_behavior": {
+    "message": "Download",
+    "description": "Settings section for download interception behavior"
+  },
+  "options_enabled_label": {
+    "message": "Enable Download Interception",
+    "description": "Toggle label for enabling/disabling download interception"
+  },
+  "options_section_rules": {
+    "message": "Rules",
+    "description": "Settings section for download routing rules"
+  },
+  "options_add_rule": {
+    "message": "Add Rule",
+    "description": "Button to add a new site rule"
+  },
+  "options_section_appearance": {
+    "message": "Appearance",
+    "description": "Settings section for theme"
+  },
+  "options_theme_system": {
+    "message": "System",
+    "description": "Theme option: follow system preference"
+  },
+  "options_theme_light": {
+    "message": "Light",
+    "description": "Theme option: light mode"
+  },
+  "options_theme_dark": {
+    "message": "Dark",
+    "description": "Theme option: dark mode"
+  },
+  "options_section_diagnostics": {
+    "message": "Diagnostics",
+    "description": "Settings section for diagnostic event log"
+  },
+  "context_menu_download": {
+    "message": "Download with Faster",
+    "description": "Context menu item for downloading a link with Faster"
+  },
+  "options_header_title": {
+    "message": "Faster Connector",
+    "description": "Options page header title"
+  },
+  "options_header_subtitle": {
+    "message": "Extension Settings",
+    "description": "Options page header subtitle"
+  },
+  "options_testing_connection": {
+    "message": "Testing...",
+    "description": "Button text while testing connection"
+  },
+  "options_connection_success_prefix": {
+    "message": "Connected · Faster",
+    "description": "Prefix for successful connection status"
+  },
+  "options_connection_success_motrix": {
+    "message": "Connected · Motrix Next",
+    "description": "Connection status when Motrix Next answered"
+  },
+  "options_rules_empty": {
+    "message": "No rules configured.",
+    "description": "Placeholder when no site rules exist"
+  },
+  "options_diagnostics_export": {
+    "message": "Export Diagnostic Report",
+    "description": "Button to export full diagnostic report as JSON file"
+  },
+  "options_diagnostics_clear": {
+    "message": "Clear Log",
+    "description": "Button to clear diagnostic log"
+  },
+  "options_diagnostics_empty": {
+    "message": "No diagnostic events.",
+    "description": "Placeholder when diagnostic log is empty"
+  },
+  "options_footer": {
+    "message": "Faster Connector v$version$",
+    "description": "Footer text with version number",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_save": {
+    "message": "Save",
+    "description": "Save button in action bar"
+  },
+  "options_discard": {
+    "message": "Discard",
+    "description": "Discard button in action bar"
+  },
+  "options_discard_success": {
+    "message": "Changes restored",
+    "description": "Toast after discarding unsaved settings changes"
+  },
+  "options_save_success": {
+    "message": "Settings saved",
+    "description": "Toast after saving settings successfully"
+  },
+  "options_save_error": {
+    "message": "Failed to save settings",
+    "description": "Toast when saving settings fails"
+  },
+  "options_changes_indicator": {
+    "message": "Unsaved changes",
+    "description": "Indicator text showing there are unsaved modifications"
+  },
+  "options_color_scheme": {
+    "message": "Color Scheme",
+    "description": "Label for the color scheme picker"
+  },
+  "options_color_scheme_amber": {
+    "message": "Amber Gold",
+    "description": "Amber Gold color scheme"
+  },
+  "options_color_scheme_space": {
+    "message": "Space Blue",
+    "description": "Space Blue color scheme"
+  },
+  "options_color_scheme_mint": {
+    "message": "Mint Green",
+    "description": "Mint Green color scheme"
+  },
+  "options_color_scheme_rose": {
+    "message": "Rose Red",
+    "description": "Rose Red color scheme"
+  },
+  "options_color_scheme_coral": {
+    "message": "Coral Orange",
+    "description": "Coral Orange color scheme"
+  },
+  "options_color_scheme_glacier": {
+    "message": "Glacier Cyan",
+    "description": "Glacier Cyan color scheme"
+  },
+  "options_color_scheme_evergreen": {
+    "message": "Evergreen",
+    "description": "Evergreen color scheme"
+  },
+  "options_color_scheme_graphite": {
+    "message": "Graphite Grey",
+    "description": "Graphite Grey color scheme"
+  },
+  "options_color_scheme_sakura": {
+    "message": "Sakura Pink",
+    "description": "Sakura Pink color scheme"
+  },
+  "error_unknown": {
+    "message": "An unknown error occurred",
+    "description": "Fallback error message"
+  },
+  "options_rule_always_intercept": {
+    "message": "Always Intercept",
+    "description": "Site rule action: always intercept downloads"
+  },
+  "options_rule_always_skip": {
+    "message": "Always Skip",
+    "description": "Site rule action: never intercept downloads"
+  },
+  "options_rule_use_global": {
+    "message": "Use Global",
+    "description": "Site rule action: follow the global setting"
+  },
+  "popup_error_auth": {
+    "message": "API secret mismatch",
+    "description": "Popup banner title when API secret is incorrect"
+  },
+  "popup_error_auth_hint": {
+    "message": "Check that the API secret in Settings matches your Faster configuration.",
+    "description": "Popup banner hint for API auth error"
+  },
+  "popup_error_timeout": {
+    "message": "Connection timed out",
+    "description": "Popup banner title when API connection times out"
+  },
+  "popup_error_timeout_hint": {
+    "message": "Check your network or firewall settings. API port: $1",
+    "description": "Popup banner hint for timeout error, $1 = port number",
+    "placeholders": {
+      "1": {
+        "content": "$1",
+        "example": "29110"
+      }
+    }
+  },
+  "popup_error_unreachable_hint": {
+    "message": "Make sure Faster is running. API port: $1",
+    "description": "Popup banner hint for unreachable error, $1 = port number",
+    "placeholders": {
+      "1": {
+        "content": "$1",
+        "example": "29110"
+      }
+    }
+  },
+  "options_section_language": {
+    "message": "Language",
+    "description": "Settings section for interface language"
+  },
+  "options_locale_auto": {
+    "message": "Auto",
+    "description": "Language option: follow browser language"
+  },
+  "options_locale_auto_desc": {
+    "message": "Follow browser language",
+    "description": "Description for auto language option"
+  },
+  "options_desktop_unavailable_label": {
+    "message": "When Faster Is Unavailable",
+    "description": "Unavailable desktop behavior label"
+  },
+  "options_desktop_unavailable_launch": {
+    "message": "Launch Faster",
+    "description": "Launch desktop option"
+  },
+  "options_desktop_unavailable_browser": {
+    "message": "Use Browser",
+    "description": "Browser fallback option"
+  },
+  "options_desktop_startup_timeout_label": {
+    "message": "Startup Timeout",
+    "description": "Desktop startup timeout label"
+  },
+  "options_desktop_open_link_label": {
+    "message": "Start Faster Through a Browser Link (Legacy)",
+    "description": "Setting: start the desktop by opening its link in a tab instead of Native Messaging"
+  },
+  "options_seconds_suffix": {
+    "message": "s",
+    "description": "Seconds unit suffix"
+  },
+  "popup_stat_active": {
+    "message": "Active",
+    "description": "Task count label: currently downloading"
+  },
+  "popup_stat_waiting": {
+    "message": "Waiting",
+    "description": "Task count label: queued for download"
+  },
+  "popup_stat_stopped": {
+    "message": "Done",
+    "description": "Task count label: completed or stopped"
+  },
+  "popup_toggle_enabled": {
+    "message": "Intercepting",
+    "description": "Label next to the interception toggle when active"
+  },
+  "popup_toggle_disabled": {
+    "message": "Paused",
+    "description": "Label next to the interception toggle when inactive"
+  },
+  "options_api_host_label": {
+    "message": "Host",
+    "description": "Label for the desktop API host input."
+  },
+  "options_api_host_invalid": {
+    "message": "Enter a host name or IP address, without http:// or a port.",
+    "description": "Error when the API host is not a host name or IP address."
+  },
+  "options_api_host_remote_hint": {
+    "message": "Downloads go to Faster on the computer at this address, with their cookies and sign-in headers. Use it only on a network you trust. On that computer, allow remote access in Faster and set an API secret.",
+    "description": "Warning shown when the API host is another machine."
+  },
+  "options_api_port_label": {
+    "message": "API Port",
+    "description": "Label for the API port input"
+  },
+  "options_api_secret_label": {
+    "message": "API Secret",
+    "description": "Label for the API secret input"
+  },
+  "options_api_secret_placeholder": {
+    "message": "Paste from desktop app",
+    "description": "Placeholder text for API secret input"
+  },
+  "error_api_unreachable": {
+    "message": "Cannot connect to Faster",
+    "description": "Error when the API endpoint is unreachable"
+  },
+  "error_api_auth": {
+    "message": "API secret is incorrect",
+    "description": "Error when the API secret does not match"
+  },
+  "error_api_timeout": {
+    "message": "Connection timed out",
+    "description": "Error when the API connection times out"
+  },
+  "options_hide_download_bar_label": {
+    "message": "Hide Browser Download Bar",
+    "description": "Label for the optional browser download bar hiding setting."
+  },
+  "options_show_popup_after_handoff_label": {
+    "message": "Show Popup After Sending to Faster",
+    "description": "Label for the Chromium setting that opens the popup after Faster adds an intercepted download."
+  },
+  "options_forward_request_headers_label": {
+    "message": "Forward Request Headers",
+    "description": "Label for the request header forwarding setting."
+  },
+  "options_forward_cookies_label": {
+    "message": "Forward Cookies",
+    "description": "Label for the cookie forwarding setting."
+  },
+  "options_permission_download_ui_denied": {
+    "message": "Grant download UI permission to hide the browser download bar.",
+    "description": "Toast shown when the optional downloads.ui permission is denied."
+  },
+  "options_permission_cookies_denied": {
+    "message": "Grant cookie and site permissions to forward cookies to Faster.",
+    "description": "Toast shown when cookie forwarding permissions are unavailable."
+  },
+  "options_scope_browser_downloads_label": {
+    "message": "Regular Downloads (HTTP / HTTPS / FTP / Torrent)",
+    "description": "Label for the browser download interception scope toggle."
+  },
+  "options_scope_magnet_label": {
+    "message": "Magnet Links (magnet:)",
+    "description": "Label for the magnet link interception scope toggle."
+  },
+  "options_scope_ed2k_label": {
+    "message": "ED2K Links (ed2k:)",
+    "description": "Label for the ED2K link interception scope toggle."
+  },
+  "options_scope_thunder_label": {
+    "message": "Thunder Links (thunder:)",
+    "description": "Label for the Thunder link interception scope toggle."
+  },
+  "options_scope_incognito_label": {
+    "message": "Private Window Downloads",
+    "description": "Label for the private-window download interception toggle."
+  },
+  "options_scope_incognito_hint": {
+    "message": "Downloads from private windows go to Faster and appear in its task list and history. The browser must also allow this extension in private windows.",
+    "description": "Hint under the private-window download interception toggle."
+  },
+  "options_scope_other_extensions_label": {
+    "message": "Downloads From Other Extensions",
+    "description": "Label for the toggle that takes over downloads other extensions start."
+  },
+  "options_scope_other_extensions_hint": {
+    "message": "For example, links resolved by a link-unlocking extension. Faster takes over only after checking that it receives the same file.",
+    "description": "Hint under the other-extension download interception toggle."
+  },
+  "options_min_size_label": {
+    "message": "Small File Filter",
+    "description": "Label for the minimum file size setting."
+  },
+  "options_min_size_value_label": {
+    "message": "File smaller than",
+    "description": "Label for the minimum file size numeric input."
+  },
+  "options_min_size_unknown_label": {
+    "message": "When size is unknown",
+    "description": "Label for the unknown file size behavior selector."
+  },
+  "options_min_size_unknown_intercept": {
+    "message": "Transfer to Faster",
+    "description": "Option label for routing unknown-size downloads to Faster."
+  },
+  "options_min_size_unknown_skip": {
+    "message": "Transfer to browser",
+    "description": "Option label for leaving unknown-size downloads in the browser."
+  },
+  "options_duplicate_guard_label": {
+    "message": "Duplicate Download Guard",
+    "description": "Label for the duplicate download guard setting."
+  },
+  "options_duplicate_guard_window_label": {
+    "message": "Guard Window",
+    "description": "Label for the duplicate download guard time window input."
+  },
+  "notification_desktop_unreachable_title": {
+    "message": "Downloading in the browser",
+    "description": "Notification title when Faster did not answer and the browser kept a download."
+  },
+  "notification_desktop_unreachable_body": {
+    "message": "Faster did not respond in time, so the browser kept this download.",
+    "description": "Notification body when Faster did not answer and the browser kept a download."
+  },
+  "notification_duplicate_guard_title": {
+    "message": "Task submitted",
+    "description": "Notification title shown when a duplicate download is blocked."
+  },
+  "notification_duplicate_guard_body": {
+    "message": "Duplicate request skipped",
+    "description": "Notification body shown when a duplicate download is blocked."
+  },
+  "notification_desktop_link_body": {
+    "message": "Click to turn on starting Faster through a browser link.",
+    "description": "Notification body after an unattended start failed; clicking opens the settings"
+  },
+  "options_privacy_section_label": {
+    "message": "Privacy",
+    "description": "Subsection label for privacy-related download forwarding settings."
+  },
+  "options_download_handling_section_label": {
+    "message": "Download Handling",
+    "description": "Subsection label for browser and desktop download handling settings."
+  },
+  "options_site_rules_label": {
+    "message": "Site Rules",
+    "description": "Subsection label for per-site download rules."
+  },
+  "options_file_extension_rule_label": {
+    "message": "File Extension Rule",
+    "description": "Label for the file extension rule toggle."
+  },
+  "options_file_extension_list_label": {
+    "message": "Extensions",
+    "description": "Label for the file extension list input."
+  },
+  "options_file_extension_list_placeholder": {
+    "message": "Add extension",
+    "description": "Placeholder for the file extension list input."
+  },
+  "options_file_extension_listed_action_label": {
+    "message": "Listed extensions",
+    "description": "Label for the action selector applied to listed file extensions."
+  },
+  "options_file_extension_unknown_action_label": {
+    "message": "Unknown extension",
+    "description": "Label for the action selector applied when no file extension is detected."
+  },
+  "options_file_extension_action_intercept": {
+    "message": "Send to Faster",
+    "description": "Option label for routing a matched extension to Faster."
+  },
+  "options_file_extension_action_skip": {
+    "message": "Use browser",
+    "description": "Option label for leaving a matched extension in the browser."
+  },
+  "options_factory_reset_button": {
+    "message": "Reset Settings",
+    "description": "Button to stage a full settings reset."
+  },
+  "options_factory_reset_confirm": {
+    "message": "Click Again to Reset",
+    "description": "Second-click confirmation label for the reset button."
+  },
+  "options_factory_reset_ready": {
+    "message": "Defaults ready to save",
+    "description": "Toast shown after default settings are staged for saving."
+  },
+  "options_section_maintenance": {
+    "message": "Maintenance",
+    "description": "Settings section for maintenance actions."
+  },
+  "options_settings_backup_title": {
+    "message": "Settings Backup",
+    "description": "Maintenance section title for settings backup."
+  },
+  "options_settings_backup_export": {
+    "message": "Export Settings",
+    "description": "Button to export settings backup."
+  },
+  "options_settings_backup_import": {
+    "message": "Import Settings",
+    "description": "Button to import settings backup."
+  },
+  "options_settings_backup_exported": {
+    "message": "Backup exported",
+    "description": "Toast shown after settings backup export starts."
+  },
+  "options_settings_backup_export_error": {
+    "message": "Failed to export backup",
+    "description": "Toast shown when settings backup export fails."
+  },
+  "options_settings_backup_imported": {
+    "message": "Settings imported. Review and save.",
+    "description": "Toast shown after settings backup is staged for saving."
+  },
+  "options_settings_backup_invalid": {
+    "message": "Invalid backup file",
+    "description": "Toast shown when selected settings backup is invalid."
+  },
+  "options_diagnostics_filter_all": {
+    "message": "All",
+    "description": "Filter label for all diagnostic levels"
+  },
+  "options_diagnostics_filter_error": {
+    "message": "Error",
+    "description": "Filter label for error diagnostic events"
+  },
+  "options_diagnostics_filter_warning": {
+    "message": "Warning",
+    "description": "Filter label for warning diagnostic events"
+  },
+  "options_diagnostics_filter_info": {
+    "message": "Info",
+    "description": "Filter label for informational diagnostic events"
+  },
+  "options_diagnostics_filter_code": {
+    "message": "Event type",
+    "description": "Placeholder for the diagnostic event type filter"
+  },
+  "options_diagnostics_clear_error": {
+    "message": "Failed to clear diagnostic events",
+    "description": "Error shown when diagnostic events cannot be cleared"
+  },
+  "options_diagnostics_export_error": {
+    "message": "Failed to export diagnostic report",
+    "description": "Error shown when the diagnostic report cannot be exported"
+  },
+  "popup_status_launching": {
+    "message": "Starting",
+    "description": "Popup status while the desktop app is starting"
+  },
+  "popup_launching_title": {
+    "message": "Starting Faster",
+    "description": "Popup launch progress title"
+  },
+  "popup_launching_hint": {
+    "message": "Waiting for the desktop app to become ready…",
+    "description": "Popup launch progress description"
+  },
+  "popup_launch_failed_title": {
+    "message": "Could not start Faster",
+    "description": "Popup launch failure title"
+  },
+  "popup_launch_failed_hint": {
+    "message": "Check that Faster is installed and its API settings are correct.",
+    "description": "Popup launch failure guidance"
+  },
+  "popup_launch_link_hint": {
+    "message": "The browser can start Faster through a link instead.",
+    "description": "Popup launch failure guidance when the desktop could not be started at all"
+  },
+  "popup_action_retry": {
+    "message": "Try Again",
+    "description": "Popup action to retry desktop launch"
+  },
+  "popup_action_launch_link": {
+    "message": "Start Through a Link",
+    "description": "Popup button: allow starting the desktop through its link and retry"
+  },
+  "options_diagnostics_column_time": {
+    "message": "Time",
+    "description": "Diagnostic table column heading for event time"
+  },
+  "options_diagnostics_column_level": {
+    "message": "Level",
+    "description": "Diagnostic table column heading for severity level"
+  },
+  "options_diagnostics_column_event": {
+    "message": "Event",
+    "description": "Diagnostic table column heading for event code"
+  },
+  "options_diagnostics_column_message": {
+    "message": "Message",
+    "description": "Diagnostic table column heading for event message"
+  },
+  "options_diagnostics_pagination": {
+    "message": "$RANGE$ of $TOTAL$ · max $MAX$",
+    "description": "Diagnostic table pagination summary with visible range, filtered total, and retention limit",
+    "placeholders": {
+      "RANGE": {
+        "content": "$1",
+        "example": "1–10"
+      },
+      "TOTAL": {
+        "content": "$2",
+        "example": "37"
+      },
+      "MAX": {
+        "content": "$3",
+        "example": "100"
+      }
+    }
+  },
+  "options_diagnostics_log_entry_limit": {
+    "message": "Log entry limit",
+    "description": "Label for the maximum number of diagnostic log entries retained locally"
+  },
+  "options_diagnostics_entries_suffix": {
+    "message": "entries",
+    "description": "Unit suffix for the diagnostic log entry limit input"
+  },
+  "options_diagnostics_view_details": {
+    "message": "View event details",
+    "description": "Accessible label for opening diagnostic event details"
+  },
+  "options_diagnostics_details_title": {
+    "message": "Event details",
+    "description": "Title of the diagnostic event details drawer"
+  },
+  "options_diagnostics_details_message": {
+    "message": "Message",
+    "description": "Heading for the diagnostic event message"
+  },
+  "options_diagnostics_details_context": {
+    "message": "Context",
+    "description": "Heading for diagnostic event context fields"
+  },
+  "options_diagnostics_clear_confirm": {
+    "message": "Confirm Clear",
+    "description": "Second-click confirmation label for clearing diagnostic logs"
+  },
+  "sniffer_tab": {
+    "message": "Sniffer",
+    "description": "Navigation label for discovering page resources"
+  },
+  "media_downloads": {
+    "message": "Downloads",
+    "description": "Media discovery: downloads"
+  },
+  "media_discover": {
+    "message": "Discover page media",
+    "description": "Media discovery: discover"
+  },
+  "media_scan": {
+    "message": "Scan page",
+    "description": "Media discovery: scan"
+  },
+  "media_clear": {
+    "message": "Clear sources",
+    "description": "Media discovery: clear"
+  },
+  "media_filter": {
+    "message": "Filter sources",
+    "description": "Media discovery: filter"
+  },
+  "media_sources": {
+    "message": "Media sources",
+    "description": "Media discovery: sources"
+  },
+  "media_source": {
+    "message": "Source",
+    "description": "Media discovery: source"
+  },
+  "media_enable_site": {
+    "message": "Enable on this site",
+    "description": "Media discovery: enable site"
+  },
+  "media_disable_site": {
+    "message": "Disable on this site",
+    "description": "Media discovery: disable site"
+  },
+  "media_inspect": {
+    "message": "Inspect formats",
+    "description": "Media discovery: inspect"
+  },
+  "media_options": {
+    "message": "Media options",
+    "description": "Media discovery: options"
+  },
+  "media_back": {
+    "message": "Back to sources",
+    "description": "Media discovery: back"
+  },
+  "media_video": {
+    "message": "Video quality",
+    "description": "Media discovery: video"
+  },
+  "media_audio": {
+    "message": "Audio",
+    "description": "Media discovery: audio"
+  },
+  "media_subtitles": {
+    "message": "Subtitles",
+    "description": "Media discovery: subtitles"
+  },
+  "media_format": {
+    "message": "Output format",
+    "description": "Media discovery: format"
+  },
+  "media_original": {
+    "message": "Original file",
+    "description": "Media discovery: original"
+  },
+  "media_record_limit": {
+    "message": "Recording limit (seconds)",
+    "description": "Media discovery: record limit"
+  },
+  "media_live": {
+    "message": "Live recording",
+    "description": "Media discovery: live"
+  },
+  "media_download": {
+    "message": "Download",
+    "description": "Media discovery: download"
+  },
+  "media_record": {
+    "message": "Start recording",
+    "description": "Media discovery: record"
+  },
+  "media_cancel": {
+    "message": "Cancel",
+    "description": "Media discovery: cancel"
+  },
+  "media_retry": {
+    "message": "Retry",
+    "description": "Media discovery: retry"
+  },
+  "media_no_video": {
+    "message": "No video",
+    "description": "Media discovery: no video"
+  },
+  "media_no_audio": {
+    "message": "No audio",
+    "description": "Media discovery: no audio"
+  },
+  "media_no_subtitles": {
+    "message": "No subtitles",
+    "description": "Media discovery: no subtitles"
+  },
+  "media_excluded_sites": {
+    "message": "Excluded media sites",
+    "description": "Media discovery: excluded sites"
+  },
+  "media_waiting": {
+    "message": "Player found; waiting for a media source.",
+    "description": "Media discovery: waiting"
+  },
+  "media_none": {
+    "message": "No media sources found.",
+    "description": "Media discovery: none"
+  },
+  "media_paused": {
+    "message": "Media discovery is paused.",
+    "description": "Media discovery: paused"
+  },
+  "media_excluded": {
+    "message": "Media discovery is disabled on this site.",
+    "description": "Media discovery: excluded"
+  },
+  "media_ambiguous": {
+    "message": "These sources cannot be matched to one player. Check the source before downloading.",
+    "description": "Media discovery: ambiguous"
+  },
+  "media_loading": {
+    "message": "Inspecting media…",
+    "description": "Media discovery: loading"
+  },
+  "media_submitted": {
+    "message": "Download created in Faster.",
+    "description": "Media discovery: submitted"
+  },
+  "media_cancelled": {
+    "message": "Inspection cancelled.",
+    "description": "Media discovery: cancelled"
+  },
+  "media_failed": {
+    "message": "Operation failed. Retry to check its status.",
+    "description": "Media discovery: failed"
+  },
+  "media_unsupported": {
+    "message": "This media or request method is not supported.",
+    "description": "Media discovery: unsupported"
+  },
+  "media_invalid": {
+    "message": "Choose a supported combination of tracks, format and duration.",
+    "description": "Media discovery: invalid"
+  },
+  "media_unavailable": {
+    "message": "This desktop version cannot download streams. Install the latest Faster.",
+    "description": "Media discovery: unavailable"
+  },
+  "media_expired": {
+    "message": "The source or inspection expired. Play the media and inspect again.",
+    "description": "Media discovery: expired"
+  },
+  "media_auth": {
+    "message": "Check source login and request forwarding, or the desktop API secret.",
+    "description": "Media discovery: auth"
+  },
+  "media_connection": {
+    "message": "Start Faster and check connection settings.",
+    "description": "Media discovery: connection"
+  },
+  "media_size_unknown": {
+    "message": "Size unknown",
+    "description": "Media discovery: size unknown"
+  },
+  "media_duration_unknown": {
+    "message": "Duration unknown",
+    "description": "Media discovery: duration unknown"
+  },
+  "media_includes_audio": {
+    "message": "Includes audio",
+    "description": "Media discovery: includes audio"
+  },
+  "media_record_hint": {
+    "message": "Zero records until you stop recording in Faster.",
+    "description": "Media discovery: record hint"
+  },
+  "media_inspect_hint": {
+    "message": "Inspect first, then confirm the download.",
+    "description": "Media discovery: inspect hint"
+  },
+  "media_open_page": {
+    "message": "Open a web page to discover media.",
+    "description": "Media discovery: open page"
+  },
+  "media_hint": {
+    "message": "Play a video or audio to discover its sources automatically.",
+    "description": "Media discovery: hint"
+  },
+  "media_ready": {
+    "message": "Formats ready",
+    "description": "Media discovery: ready"
+  },
+  "media_confirming": {
+    "message": "Confirming download…",
+    "description": "Media discovery: confirming"
+  },
+  "media_cancelling": {
+    "message": "Cancelling inspection…",
+    "description": "Media discovery: cancelling"
+  },
+  "options_color_scheme_rayburst": {
+    "message": "Faster"
+  },
+  "brand_tagline": {
+    "message": "Redefining the companion browser extension",
+    "description": "Localized Faster Connector brand slogan"
+  },
+  "resources_current": {
+    "message": "Current page"
+  },
+  "resources_other": {
+    "message": "All pages"
+  },
+  "resources_capture": {
+    "message": "Capture"
+  },
+  "resources_controls": {
+    "message": "Player controls"
+  },
+  "resources_expand": {
+    "message": "Open workspace"
+  },
+  "resources_fullscreen": {
+    "message": "Fullscreen"
+  },
+  "resources_import": {
+    "message": "Add a source"
+  },
+  "resources_invert": {
+    "message": "Invert selection"
+  },
+  "resources_key": {
+    "message": "AES-128 key"
+  },
+  "resources_kind_collection": {
+    "message": "Combined media"
+  },
+  "resources_kind_fragment": {
+    "message": "Segment"
+  },
+  "resources_loop": {
+    "message": "Loop"
+  },
+  "resources_manifest": {
+    "message": "Manifest or segment URLs"
+  },
+  "resources_merge": {
+    "message": "Merge audio and video"
+  },
+  "resources_mute": {
+    "message": "Mute"
+  },
+  "resources_preview": {
+    "message": "Preview"
+  },
+  "resources_preview_unavailable": {
+    "message": "Preview unavailable. The source may still download."
+  },
+  "resources_reload": {
+    "message": "Reload to capture from the beginning"
+  },
+  "resources_screenshot": {
+    "message": "Save screenshot"
+  },
+  "resources_sequence": {
+    "message": "Join segments"
+  },
+  "resources_sidebar": {
+    "message": "Open sidebar"
+  },
+  "resources_start": {
+    "message": "Start"
+  },
+  "resources_start_time": {
+    "message": "Start (seconds)"
+  },
+  "resources_end_time": {
+    "message": "End (0: source end)"
+  },
+  "resources_stop": {
+    "message": "Stop"
+  },
+  "resources_test_keys": {
+    "message": "Test discovered keys"
+  },
+  "resources_tools": {
+    "message": "Media tools"
+  },
+  "resources_volume": {
+    "message": "Volume"
+  },
+  "resources_preserve": {
+    "message": "Keep sources after navigation"
+  },
+  "resources_deep_hint": {
+    "message": "Find streams the page hides",
+    "description": "Hint under the Deep search capture mode."
+  },
+  "resources_cache_hint": {
+    "message": "Save media as the page buffers it",
+    "description": "Hint under the Capture media buffers mode."
+  },
+  "resources_video_hint": {
+    "message": "Record the video as it plays",
+    "description": "Hint under the Start recording capture mode."
+  },
+  "resources_open_file": {
+    "message": "Open file",
+    "description": "Button that loads a manifest or key from a local file."
+  },
+  "resources_no_player": {
+    "message": "No player on this page yet.",
+    "description": "Shown in Player controls when the page has no audio or video element."
+  },
+  "resources_deep": {
+    "message": "Deep search"
+  },
+  "resources_cache": {
+    "message": "Capture media buffers"
+  },
+  "resources_copy": {
+    "message": "Copy"
+  },
+  "popup_select_resources": {
+    "message": "Select resources",
+    "description": "Toggle selection of media resources in the toolbar popup"
+  },
+  "resources_select_all": {
+    "message": "Select All"
+  },
+  "resources_name": {
+    "message": "Name"
+  },
+  "resources_size": {
+    "message": "Size"
+  },
+  "resources_type": {
+    "message": "Type"
+  },
+  "resources_speed": {
+    "message": "Speed"
+  },
+  "resources_kind_image": {
+    "message": "Images"
+  },
+  "resources_all": {
+    "message": "All"
+  },
+  "resources_time": {
+    "message": "Time"
+  },
+  "resources_video": {
+    "message": "Start recording"
+  },
+  "resources_kind_embedded": {
+    "message": "Source"
+  },
+  "resources_kind_file": {
+    "message": "Original file"
+  },
+  "resources_kind_subtitle": {
+    "message": "Subtitles"
+  },
+  "resources_pause": {
+    "message": "Pause"
+  },
+  "resources_play": {
+    "message": "Play"
+  },
+  "resources_kind_json": {
+    "message": "JSON"
+  },
+  "resources_url": {
+    "message": "URL"
+  },
+  "resources_pip": {
+    "message": "PiP"
+  },
+  "resources_sort": {
+    "message": "Sort"
+  },
+  "resources_auto": {
+    "message": "Download new resources automatically"
+  },
+  "resources_mobile": {
+    "message": "Use a mobile User-Agent"
+  },
+  "media_settings_title": {
+    "message": "Sniffer settings"
+  },
+  "media_settings_any_size": {
+    "message": "Any size"
+  },
+  "media_settings_capture": {
+    "message": "Capture"
+  },
+  "media_settings_edit": {
+    "message": "Edit"
+  },
+  "media_settings_remove": {
+    "message": "Remove"
+  },
+  "media_settings_invalid_rule": {
+    "message": "Check syntax, values and duplicate types."
+  },
+  "media_settings_between": {
+    "message": "Between"
+  },
+  "media_settings_upper": {
+    "message": "Upper limit"
+  },
+  "media_settings_pattern": {
+    "message": "Pattern"
+  },
+  "media_settings_action": {
+    "message": "Action"
+  },
+  "media_settings_enabled": {
+    "message": "Enabled"
+  },
+  "media_settings_ignore": {
+    "message": "Ignore"
+  },
+  "media_settings_regex": {
+    "message": "Regular expressions"
+  },
+  "media_settings_regex_hint": {
+    "message": "First match wins and overrides type rules."
+  },
+  "media_settings_flags": {
+    "message": "Regex flags"
+  },
+  "media_settings_group": {
+    "message": "URL capture group (0: original URL)"
+  },
+  "media_settings_test_url": {
+    "message": "Test URL"
+  },
+  "media_settings_no_match": {
+    "message": "No match"
+  },
+  "media_settings_behavior": {
+    "message": "Behavior"
+  },
+  "media_settings_capture_hint": {
+    "message": "Capture filters do not limit playlist downloads."
+  },
+  "media_settings_newest": {
+    "message": "Newest first"
+  },
+  "media_settings_quick": {
+    "message": "Quick download"
+  },
+  "media_settings_quick_hint": {
+    "message": "Ask for tracks when choices are available."
+  },
+  "media_settings_deep": {
+    "message": "Always enable deep search"
+  },
+  "media_settings_deep_hint": {
+    "message": "Reload pages to apply. May affect playback."
+  },
+  "media_settings_name_from": {
+    "message": "Name sniffed files after"
+  },
+  "media_settings_name_from_file": {
+    "message": "File name"
+  },
+  "media_settings_name_from_title": {
+    "message": "Page title"
+  },
+  "media_settings_include": {
+    "message": "Only listed sites"
+  },
+  "media_settings_exclude": {
+    "message": "Exclude listed sites"
+  },
+  "media_settings_autosave": {
+    "message": "Changes save automatically."
+  },
+  "media_settings_restore": {
+    "message": "Restore media defaults"
+  },
+  "media_settings_restore_hint": {
+    "message": "Reset media settings only? Connection settings stay unchanged."
+  },
+  "media_settings_close_preview": {
+    "message": "Close preview"
+  },
+  "sniffer_page_count": {
+    "message": "Resources on this page: $1",
+    "description": "Resource count for the current browser tab; $1 is the full count"
+  },
+  "sniffer_results": {
+    "message": "Showing $1 of $2 resources",
+    "description": "Filtered resources in the selected scope; $1 is visible, $2 is total"
+  },
+  "popup_status_checking": {
+    "message": "Checking",
+    "description": "Connection status while the desktop check is pending"
+  },
+  "connection_unsupported_title": {
+    "message": "Desktop version not supported"
+  },
+  "connection_upgrade_hint": {
+    "message": "Install the latest Faster, then reconnect."
+  },
+  "connection_legacy_title": {
+    "message": "Update to the latest Faster",
+    "description": "Title of the update notice shown while connected to an older desktop"
+  },
+  "connection_legacy_hint": {
+    "message": "$1 is an older version, so some features are unavailable.",
+    "description": "Shown while connected to an older desktop, $1 = its name and version",
+    "placeholders": {
+      "1": {
+        "content": "$1",
+        "example": "Motrix Next 3.9.9"
+      }
+    }
+  },
+  "connection_legacy_dismiss": {
+    "message": "Dismiss",
+    "description": "Accessible label of the button that closes the popup update notice"
+  },
+  "connection_get_rayburst": {
+    "message": "Get Faster"
+  },
+  "connection_check_again": {
+    "message": "Check again"
+  },
+  "error_engine_starting": {
+    "message": "Faster engine is starting"
+  },
+  "error_engine_unavailable": {
+    "message": "Faster engine is unavailable"
+  },
+  "error_engine_hint": {
+    "message": "Open Faster to check the engine, then reconnect."
+  },
+  "popup_site_rules": {
+    "message": "Current site"
+  },
+  "popup_site_allow": {
+    "message": "Enable on this site"
+  },
+  "popup_site_exclude": {
+    "message": "Exclude this site"
+  },
+  "popup_task_waiting": {
+    "message": "Waiting",
+    "description": "Popup task list: queued task"
+  },
+  "popup_task_paused": {
+    "message": "Paused",
+    "description": "Popup task list: paused task"
+  },
+  "popup_task_failed": {
+    "message": "Failed",
+    "description": "Popup task list: failed task without a message"
+  },
+  "popup_task_pause": {
+    "message": "Pause",
+    "description": "Popup task list: pause button"
+  },
+  "popup_task_resume": {
+    "message": "Resume",
+    "description": "Popup task list: resume button"
+  },
+  "popup_task_reveal": {
+    "message": "Show in folder",
+    "description": "Popup task list: show the finished file in its folder"
+  },
+  "popup_tasks_empty": {
+    "message": "No downloads yet",
+    "description": "Popup task list: nothing to show"
+  },
+  "options_alt_click_bypass_label": {
+    "message": "Alt-Click Downloads With the Browser",
+    "description": "Setting: holding Alt while clicking a link lets the browser download it"
+  },
+  "media_complete_video": {
+    "message": "Complete video",
+    "description": "Media discovery: separate video and audio track files listed as one video"
+  },
+  "media_tracks": {
+    "message": "$1 tracks",
+    "description": "Media discovery: number of track files in a complete video; $1 is the count"
+  },
+  "media_track_files": {
+    "message": "Track files",
+    "description": "Media discovery: shows or hides the track files of a complete video"
+  },
+  "options_general": {
+    "message": "General"
+  },
+  "rules_search": {
+    "message": "Search rules"
+  },
+  "rules_previous": {
+    "message": "Previous page"
+  },
+  "rules_next": {
+    "message": "Next page"
+  }
+}

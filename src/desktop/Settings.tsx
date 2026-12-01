@@ -1,3 +1,4 @@
+import { platform } from '@tauri-apps/plugin-os'
 import { isEqual } from 'lodash-es'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -117,7 +118,6 @@ const choices: Record<string, string[]> = {
   taskCardMode: ['full', 'compact'],
   closeBehavior: ['ask', 'tray', 'quit'],
   notificationClickAction: ['reveal', 'open'],
-  floatWindow: ['off', 'downloading', 'always'],
   sharingMode: ['limits', 'always'],
   mediaDefaultFormat: ['mp4', 'mkv'],
   fileAllocation: ['none', 'trunc', 'prealloc', 'falloc'],
@@ -398,6 +398,88 @@ function CollectionEditor({
         </Dialog>
       )}
     </>
+  )
+}
+
+type NotificationAccess =
+  | 'allowed'
+  | 'blocked-for-app'
+  | 'blocked-for-user'
+  | 'blocked-by-policy'
+  | 'unavailable'
+  | 'unknown'
+
+function NotificationSettings({
+  messages,
+  enabled,
+  run,
+  busy,
+}: {
+  messages: unknown
+  enabled: boolean
+  run: (label: string, action: () => Promise<unknown>) => Promise<void>
+  busy: boolean
+}) {
+  const [access, setAccess] = useState<NotificationAccess>('unknown')
+  useEffect(() => {
+    let revision = 0
+    function refresh() {
+      const current = ++revision
+      void invoke<NotificationAccess>('notification_access_state')
+        .catch((): NotificationAccess => 'unknown')
+        .then((result) => {
+          if (current === revision) setAccess(result)
+        })
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      revision++
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
+  const blocked = access.startsWith('blocked-')
+  function message(key: string) {
+    return lookup(messages, key) || lookup(englishMessages, key) || ''
+  }
+  const status =
+    access === 'unavailable'
+      ? 'preferences.notification-unavailable'
+      : blocked
+        ? 'preferences.notification-blocked'
+        : access === 'allowed'
+          ? 'preferences.site-rule-enabled'
+          : 'task.task-bt-metadata-unknown'
+  const test = message('preferences.notification-test')
+  const settings = message('preferences.notification-open-settings')
+  return (
+    <SettingRow title={message('preferences.system-notifications')} description={message(status)}>
+      <div className="button-row">
+        {(blocked || (access === 'unknown' && platform() === 'macos')) && (
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void run(settings, () => invoke('open_notification_settings'))}
+          >
+            {settings}
+          </Button>
+        )}
+        <Button
+          variant="secondary"
+          disabled={busy || !enabled || blocked || access === 'unavailable'}
+          onClick={() =>
+            void run(test, () =>
+              invoke('send_app_system_notification', {
+                title: 'Faster',
+                body: message('preferences.notification-test-body'),
+              }),
+            )
+          }
+        >
+          {test}
+        </Button>
+      </div>
+    </SettingRow>
   )
 }
 
@@ -917,6 +999,14 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
                           <SettingRow title={name} description={invalidKey === key ? error : undefined}>
                             {fieldControl(key, name)}
                           </SettingRow>
+                          {key === 'taskNotification' && visible && (
+                            <NotificationSettings
+                              messages={messages}
+                              enabled={draft.taskNotification}
+                              run={run}
+                              busy={Boolean(activity)}
+                            />
+                          )}
                         </div>
                       )
                     })}

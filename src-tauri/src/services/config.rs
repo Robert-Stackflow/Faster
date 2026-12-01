@@ -11,7 +11,7 @@ use serde::Deserialize;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
-pub const DEFAULT_EXTENSION_API_PORT: u16 = 29110;
+pub const DEFAULT_EXTENSION_API_PORT: u16 = 29111;
 
 /// Subset of `AppConfig` fields consumed by Rust runtime services.
 ///
@@ -61,9 +61,6 @@ pub struct RuntimeConfig {
     pub notification_click_action: String,
     /// Finished downloads leave the list once announced; files stay (#722).
     pub remove_completed_records: bool,
-    /// When the floating window with speed and progress stays on top
-    /// (#669, #718, #726).
-    pub float_window: super::float_window::Mode,
     /// Which copied links open the add window.
     pub clipboard: ClipboardConfig,
 }
@@ -130,7 +127,6 @@ impl Default for RuntimeConfig {
             post_download_arguments: String::new(),
             notification_click_action: "reveal".into(),
             remove_completed_records: false,
-            float_window: super::float_window::Mode::Off,
             clipboard: ClipboardConfig::default(),
         }
     }

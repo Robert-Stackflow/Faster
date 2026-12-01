@@ -1505,6 +1505,94 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
 
 [[package]]
+name = "faster"
+version = "4.1.3"
+dependencies = [
+ "anstream",
+ "anstyle",
+ "ashpd",
+ "axum",
+ "block2",
+ "chrono",
+ "core-foundation 0.10.1",
+ "dirs 6.0.0",
+ "drag",
+ "dunce",
+ "faster-browser-launcher",
+ "fluent-langneg",
+ "futures-util",
+ "gio",
+ "gtk",
+ "ipnet",
+ "keepawake",
+ "ksni",
+ "libc",
+ "log",
+ "maxminddb",
+ "notify",
+ "notify-rust",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "objc2-quartz-core",
+ "os_info",
+ "regex",
+ "reqwest 0.12.28",
+ "rusqlite",
+ "rust-i18n",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2",
+ "strip-ansi-escapes",
+ "sys-locale",
+ "system-configuration",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-deep-link",
+ "tauri-plugin-dialog",
+ "tauri-plugin-fs",
+ "tauri-plugin-locale",
+ "tauri-plugin-log",
+ "tauri-plugin-notification",
+ "tauri-plugin-opener",
+ "tauri-plugin-os",
+ "tauri-plugin-process",
+ "tauri-plugin-shell",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-store",
+ "tauri-plugin-updater",
+ "tauri-plugin-window-state",
+ "tauri-winrt-notification",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-tungstenite",
+ "tower-http",
+ "trash",
+ "url",
+ "urlencoding",
+ "uuid",
+ "webkit2gtk",
+ "windows 0.61.3",
+ "windows-sys 0.59.0",
+ "winreg 0.56.0",
+ "zbus",
+ "zip 2.4.2",
+]
+
+[[package]]
+name = "faster-browser-launcher"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4151,94 +4239,6 @@ name = "raw-window-handle"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
-
-[[package]]
-name = "rayburst"
-version = "4.1.3"
-dependencies = [
- "anstream",
- "anstyle",
- "ashpd",
- "axum",
- "block2",
- "chrono",
- "core-foundation 0.10.1",
- "dirs 6.0.0",
- "drag",
- "dunce",
- "fluent-langneg",
- "futures-util",
- "gio",
- "gtk",
- "ipnet",
- "keepawake",
- "ksni",
- "libc",
- "log",
- "maxminddb",
- "notify",
- "notify-rust",
- "objc2",
- "objc2-app-kit",
- "objc2-foundation",
- "objc2-quartz-core",
- "os_info",
- "rayburst-browser-launcher",
- "regex",
- "reqwest 0.12.28",
- "rusqlite",
- "rust-i18n",
- "semver",
- "serde",
- "serde_json",
- "sha2",
- "strip-ansi-escapes",
- "sys-locale",
- "system-configuration",
- "tauri",
- "tauri-build",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-deep-link",
- "tauri-plugin-dialog",
- "tauri-plugin-fs",
- "tauri-plugin-locale",
- "tauri-plugin-log",
- "tauri-plugin-notification",
- "tauri-plugin-opener",
- "tauri-plugin-os",
- "tauri-plugin-process",
- "tauri-plugin-shell",
- "tauri-plugin-single-instance",
- "tauri-plugin-store",
- "tauri-plugin-updater",
- "tauri-plugin-window-state",
- "tauri-winrt-notification",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tokio-tungstenite",
- "tower-http",
- "trash",
- "url",
- "urlencoding",
- "uuid",
- "webkit2gtk",
- "windows 0.61.3",
- "windows-sys 0.59.0",
- "winreg 0.56.0",
- "zbus",
- "zip 2.4.2",
-]
-
-[[package]]
-name = "rayburst-browser-launcher"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.18",
- "windows-sys 0.59.0",
-]
 
 [[package]]
 name = "redox_syscall"

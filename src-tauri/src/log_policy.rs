@@ -160,10 +160,10 @@ fn level_style(level: &str) -> anstyle::Style {
 
 #[cfg(debug_assertions)]
 fn compact_target(target: &str) -> &str {
-    if target == "rayburst_lib" {
+    if target == "faster_lib" {
         "app"
     } else {
-        target.strip_prefix("rayburst_lib::").unwrap_or(target)
+        target.strip_prefix("faster_lib::").unwrap_or(target)
     }
 }
 

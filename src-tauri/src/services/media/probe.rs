@@ -52,7 +52,7 @@ impl MediaService {
             return Err(Error::IntegrationUnavailable);
         }
         Ok(
-            json!({"product":"rayburst","protocolVersion":2,"sourceKinds":["hls","dash","collection"],"requestContexts":true}),
+            json!({"product":"faster","protocolVersion":2,"sourceKinds":["hls","dash","collection"],"requestContexts":true}),
         )
     }
 

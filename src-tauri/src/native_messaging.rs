@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use rayburst_browser_launcher::{
+use faster_browser_launcher::{
     chromium_manifest_json, firefox_manifest_json, HOST_NAME, LAUNCHER_FILE_STEM,
 };
 use serde::Serialize;
@@ -32,7 +32,7 @@ impl ManifestDestination {
         #[cfg(windows)]
         let launcher = {
             let _ = launcher;
-            Path::new(r"..\..\rayburst-browser-launcher.exe")
+            Path::new(r"..\..\faster-browser-launcher.exe")
         };
         let content = match self.kind {
             ManifestKind::Chromium => chromium_manifest_json(launcher),
@@ -318,7 +318,7 @@ pub fn schedule_repair(app: &AppHandle) {
 
 #[cfg(target_os = "linux")]
 fn register_appimage_target(launcher: &Path, application: &Path) -> Result<(), RegistrationError> {
-    let target = launcher.with_file_name("rayburst");
+    let target = launcher.with_file_name("faster");
     let application = operation("resolve_appimage", application, application.canonicalize())?;
     if fs::read_link(&target).ok().as_ref() == Some(&application) {
         return Ok(());
@@ -328,7 +328,7 @@ fn register_appimage_target(launcher: &Path, application: &Path) -> Result<(), R
         &target,
         tempfile::tempdir_in(target.parent().expect("launcher directory")),
     )?;
-    let link = directory.path().join("rayburst");
+    let link = directory.path().join("faster");
     operation(
         "link_appimage",
         &link,
@@ -697,11 +697,11 @@ mod tests {
     fn appimage_target_tracks_relocation_without_using_a_mount_path() {
         let root = tempfile::tempdir().expect("isolated registration");
         let launcher = root.path().join(LAUNCHER_FILE_STEM);
-        let original = root.path().join("Rayburst original.AppImage");
-        let moved = root.path().join("Rayburst moved.AppImage");
+        let original = root.path().join("Faster original.AppImage");
+        let moved = root.path().join("Faster moved.AppImage");
         fs::write(&original, b"fixture").expect("original image");
         register_appimage_target(&launcher, &original).expect("register target");
-        let target = root.path().join("rayburst");
+        let target = root.path().join("faster");
         assert_eq!(fs::read_link(&target).expect("symlink"), original);
         fs::rename(&original, &moved).expect("move image");
         register_appimage_target(&launcher, &moved).expect("refresh target");
@@ -749,7 +749,7 @@ mod tests {
     fn manifest_repair_is_idempotent() {
         let directory = tempfile::tempdir().expect("temporary directory");
         let manifest = directory.path().join("nested").join("manifest.json");
-        let content = br#"{"name":"dev.aninsomniacy.rayburst.browser"}"#;
+        let content = br#"{"name":"com.cloudchewie.faster.browser"}"#;
 
         assert!(write_if_changed(&manifest, content).expect("initial manifest write"));
         assert!(!write_if_changed(&manifest, content).expect("idempotent manifest check"));
@@ -785,7 +785,7 @@ mod tests {
 
     #[test]
     fn windows_resource_manifests_match_the_shared_contract() {
-        let relative_launcher = Path::new(r"..\..\rayburst-browser-launcher.exe");
+        let relative_launcher = Path::new(r"..\..\faster-browser-launcher.exe");
         let expected_chromium: serde_json::Value = serde_json::from_slice(
             &chromium_manifest_json(relative_launcher).expect("Chromium contract"),
         )
@@ -826,9 +826,9 @@ mod tests {
         let failure = report.targets[0].error.as_ref().expect("contextual error");
         assert_eq!(failure.stage, "read_file");
         assert!(failure.os_code.is_some());
-        assert!(failure.path.ends_with(
-            "Google/Chrome/NativeMessagingHosts/dev.aninsomniacy.rayburst.browser.json"
-        ));
+        assert!(failure
+            .path
+            .ends_with("Google/Chrome/NativeMessagingHosts/com.cloudchewie.faster.browser.json"));
         for target in &report.targets[1..] {
             assert!(matches!(target.status, RegistrationStatus::Repaired));
         }

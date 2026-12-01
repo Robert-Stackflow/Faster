@@ -1,26 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Button, IconButton, Placeholder, ThemeProvider, UIProvider } from '@robert-stackflow/oneui'
-import { ArrowDownToLine, ArrowUpRight, Pause, Play, X } from 'lucide-react'
+import { IconButton, ShellHeader, ThemeProvider, UIProvider } from '@robert-stackflow/oneui'
+import { X } from 'lucide-react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { emit } from '@tauri-apps/api/event'
-import type { AppConfig, TaskSnapshot } from '@shared/types'
-import {
-  bytes,
-  commands,
-  errorText,
-  fromInputs,
-  invoke,
-  observe,
-  progress,
-  taskName,
-  readConfig,
-  type AddInputs,
-  type AddSource,
-} from './native'
+import type { AppConfig } from '@shared/types'
+import { errorText, fromInputs, invoke, observe, readConfig, type AddInputs, type AddSource } from './native'
 import { Desktop } from './Desktop'
-import { DownloadForm } from './DownloadForm'
+import { DownloadForm, type CreatedDownload } from './DownloadForm'
+import { DownloadProgress } from './DownloadProgress'
 import '@robert-stackflow/oneui/styles/themes.css'
 import '@robert-stackflow/oneui/styles/base.css'
 import './desktop.css'
@@ -33,10 +22,104 @@ function useText(config: AppConfig) {
   }
 }
 
+function DownloadTitleBar({
+  title,
+  closeLabel,
+  onError,
+}: {
+  title: string
+  closeLabel: string
+  onError: (message: string) => void
+}) {
+  return (
+    <div
+      className="workspace-titlebar download-titlebar"
+      onMouseDown={(event) => {
+        if (event.button === 0 && event.target instanceof Element && !event.target.closest('button')) {
+          void getCurrentWindow()
+            .startDragging()
+            .catch((e) => onError(errorText(e)))
+        }
+      }}
+    >
+      <ShellHeader
+        title={title}
+        windowControls={
+          <IconButton
+            size="small"
+            label={closeLabel}
+            onClick={() =>
+              void getCurrentWindow()
+                .close()
+                .catch((e) => onError(errorText(e)))
+            }
+          >
+            <X size={16} />
+          </IconButton>
+        }
+      />
+    </div>
+  )
+}
+
+function ProgressWindow({ config }: { config: AppConfig }) {
+  const { chinese, text } = useText(config)
+  const [tasks, setTasks] = useState<CreatedDownload[]>([])
+  const [error, setError] = useState('')
+  const title = text('Download progress', '下载进度')
+  useEffect(() => {
+    const window = getCurrentWindow()
+    async function open() {
+      try {
+        await window.setDecorations(config.systemTitleBar)
+        await window.setTitle(title + ' · Faster')
+        setTasks(await invoke<CreatedDownload[]>('progress_window_tasks'))
+      } catch (failure) {
+        setError(errorText(failure))
+      }
+      await window.show()
+      await window.setFocus()
+    }
+    void open().catch((failure) => setError(errorText(failure)))
+  }, [config.systemTitleBar, title])
+  return (
+    <ThemeProvider theme="minimal" mode={config.theme === 'auto' ? 'system' : config.theme}>
+      <UIProvider locale={chinese ? 'zh-CN' : 'en-US'}>
+        <section className="standalone-download">
+          {!config.systemTitleBar && (
+            <DownloadTitleBar title={title} closeLabel={text('Close', '关闭')} onError={setError} />
+          )}
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+          {!!tasks.length && (
+            <DownloadProgress
+              tasks={tasks}
+              iec={config.iecSizeUnits}
+              taskbarProgress={config.showProgressBar}
+              text={text}
+            />
+          )}
+        </section>
+      </UIProvider>
+    </ThemeProvider>
+  )
+}
+
 function AddWindow({ config }: { config: AppConfig }) {
   const { chinese, text } = useText(config)
   const [sources, setSources] = useState<AddSource[]>([])
   const [error, setError] = useState('')
+  const needsFocus = useRef(true)
+  const title = text('New download', '新建下载')
+  function focusForm() {
+    requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLElement>('#download-links, .download-source-name')
+      target?.focus({ preventScroll: true })
+    })
+  }
   const [formId, setFormId] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
@@ -48,29 +131,66 @@ function AddWindow({ config }: { config: AppConfig }) {
       const incoming = fromInputs(batch)
       if (!incoming.length && !batch.manual) return
       setSources((previous) => [...previous, ...incoming])
-      void invoke('add_window_present', { animate: false }).catch(report)
+      const focus = needsFocus.current
+      needsFocus.current = false
+      void invoke('add_window_present', { animate: false })
+        .then(() => {
+          if (focus && !controller.signal.aborted) focusForm()
+        })
+        .catch(report)
     }
     async function start() {
+      await getCurrentWindow().setDecorations(config.systemTitleBar)
       await observe<AddInputs>('add-window:inputs', receive, controller.signal)
       receive(await invoke<AddInputs>('add_window_attach'))
     }
     void start().catch(report)
     return () => controller.abort()
-  }, [])
+  }, [config.systemTitleBar])
 
-  async function dismiss(submitted: boolean) {
+  useEffect(() => {
+    void getCurrentWindow()
+      .setTitle(title + ' · Faster')
+      .catch((e: unknown) => setError(errorText(e)))
+  }, [title])
+
+  const closing = useRef(false)
+  async function dismiss(submitted: boolean, progressTasks: CreatedDownload[] = []) {
+    if (closing.current) return
+    closing.current = true
     try {
-      const queued = await invoke<AddInputs>('add_window_detach')
-      setSources(fromInputs(queued))
+      let queued = await invoke<AddInputs>('add_window_detach')
+      needsFocus.current = true
+      setSources([])
+      setError('')
       setFormId((value) => value + 1)
-      if (submitted) await emit('add-window:submitted')
-      if (queued.manual || fromInputs(queued).length) {
-        await invoke('add_window_present', { animate: false })
-      } else {
+      if (submitted) void emit('add-window:submitted').catch(() => undefined)
+      if (progressTasks.length) {
         await invoke('add_window_leave')
+        try {
+          await invoke('progress_window_open', { tasks: progressTasks })
+        } catch (failure) {
+          setError(errorText(failure))
+          setSources(fromInputs(queued))
+          await invoke('add_window_present', { animate: false })
+          return
+        }
+      }
+      if (!queued.manual && !fromInputs(queued).length) {
+        if (!progressTasks.length) await invoke('add_window_leave')
+        queued = await invoke<AddInputs>('add_window_park')
+      }
+      const incoming = fromInputs(queued)
+      if (queued.manual || incoming.length) {
+        setSources((previous) => [...previous, ...incoming])
+        await invoke('add_window_present', { animate: false })
+        needsFocus.current = false
+        focusForm()
       }
     } catch (failure) {
       setError(errorText(failure))
+    } finally {
+      closing.current = false
     }
   }
 
@@ -78,12 +198,9 @@ function AddWindow({ config }: { config: AppConfig }) {
     <ThemeProvider theme="minimal" mode={config.theme === 'auto' ? 'system' : config.theme}>
       <UIProvider locale={chinese ? 'zh-CN' : 'en-US'}>
         <section className="standalone-download">
-          <header data-tauri-drag-region>
-            <h1>{text('New download', '新建下载')}</h1>
-            <Button variant="ghost" aria-label={text('Close', '关闭')} onClick={() => void dismiss(false)}>
-              <X size={18} />
-            </Button>
-          </header>
+          {!config.systemTitleBar && (
+            <DownloadTitleBar title={title} closeLabel={text('Close', '关闭')} onError={setError} />
+          )}
           {error && (
             <p className="form-error" role="alert">
               {error}
@@ -94,153 +211,10 @@ function AddWindow({ config }: { config: AppConfig }) {
             config={config}
             text={text}
             initial={sources}
-            standalone
             onClose={() => void dismiss(false)}
-            onSubmitted={() => void dismiss(true)}
+            onSubmitted={(tasks, show) => void dismiss(true, show ? tasks : [])}
           />
         </section>
-      </UIProvider>
-    </ThemeProvider>
-  )
-}
-
-function FloatingWindow({ config }: { config: AppConfig }) {
-  const isPanel = getCurrentWebviewWindow().label === 'float-panel'
-  const [data, setData] = useState<TaskSnapshot | null>(null),
-    [error, setError] = useState('')
-  const start = useRef<{ x: number; y: number } | null>(null),
-    dragged = useRef(false)
-  const { text: t, chinese } = useText(config)
-  const report = (err: unknown) => setError(errorText(err))
-  useEffect(() => {
-    const ctl = new AbortController()
-    const subscribe = async () => {
-      await Promise.all([
-        observe<TaskSnapshot>('float:update', setData, ctl.signal),
-        ...(isPanel
-          ? [
-              observe(
-                'float-panel:open',
-                () => {
-                  setError('')
-                  void invoke('float_panel_present', { width: 344, height: 332 }).catch(report)
-                },
-                ctl.signal,
-              ),
-              observe(
-                'float-panel:close',
-                () => {
-                  void getCurrentWindow().hide().catch(report)
-                },
-                ctl.signal,
-              ),
-            ]
-          : []),
-      ])
-      if (ctl.signal.aborted) return
-      const drop = await getCurrentWebviewWindow().onDragDropEvent(({ payload }) => {
-        if (payload.type !== 'drop') return
-        const links = payload.paths.filter((path) => /\.torrent$/i.test(path))
-        if (links.length) void invoke('add_window_open', { batch: { links } }).catch(report)
-      })
-      if (ctl.signal.aborted) {
-        drop()
-        return
-      }
-      ctl.signal.addEventListener('abort', drop, { once: true })
-      await invoke('float_window_ready')
-    }
-    void subscribe().catch(report)
-    return () => ctl.abort()
-  }, [isPanel])
-  const rate = bytes(data?.stat.downloadSpeed || 0, config.iecSizeUnits)
-  return (
-    <ThemeProvider theme="minimal" mode={config.theme === 'auto' ? 'system' : config.theme}>
-      <UIProvider locale={chinese ? 'zh-CN' : 'en-US'}>
-        {isPanel ? (
-          <main className="transfer-panel">
-            <header>
-              <strong
-                data-tauri-drag-region
-                onMouseDown={(e) => {
-                  if (e.button === 0) void invoke('float_panel_start_drag').catch(report)
-                }}
-              >
-                {t('Transfers', '当前传输')}
-              </strong>
-              <IconButton
-                label={t('Open download queue', '打开任务队列')}
-                onClick={() => void invoke('float_window_open_main').catch(report)}
-              >
-                <ArrowUpRight size={16} />
-              </IconButton>
-              <IconButton label={t('Close', '关闭')} onClick={() => void invoke('float_panel_dismiss').catch(report)}>
-                <X size={15} />
-              </IconButton>
-            </header>
-            <small>
-              ↓ {rate}/s　↑ {bytes(data?.stat.uploadSpeed || 0, config.iecSizeUnits)}/s
-            </small>
-            <ul>
-              {data?.tasks.map((task) => (
-                <li key={task.gid}>
-                  <span title={taskName(task)}>
-                    {taskName(task)}
-                    <small>{Math.round(progress(task))}%</small>
-                  </span>
-                  <IconButton
-                    size="small"
-                    label={task.status === 'paused' ? t('Resume', '继续') : t('Pause', '暂停')}
-                    onClick={() =>
-                      void (task.status === 'paused' ? commands.resume(task.gid) : commands.pause(task.gid)).catch(
-                        report,
-                      )
-                    }
-                  >
-                    {task.status === 'paused' ? <Play size={15} /> : <Pause size={15} />}
-                  </IconButton>
-                </li>
-              ))}
-            </ul>
-            {data && !data.tasks.length && (
-              <Placeholder variant="empty" title={t('No active transfers', '暂无进行中的传输')} />
-            )}
-            {error && <p role="alert">{error}</p>}
-          </main>
-        ) : (
-          <button
-            className="transfer-orb"
-            type="button"
-            aria-label={t('Open transfers', '打开传输面板')}
-            title={error || rate + '/s'}
-            onPointerDown={(e) => {
-              start.current = { x: e.screenX, y: e.screenY }
-              dragged.current = false
-              e.currentTarget.setPointerCapture(e.pointerId)
-            }}
-            onPointerMove={(e) => {
-              if (
-                start.current &&
-                e.buttons === 1 &&
-                Math.hypot(e.screenX - start.current.x, e.screenY - start.current.y) > 4
-              ) {
-                start.current = null
-                dragged.current = true
-                void getCurrentWindow().startDragging().catch(report)
-              }
-            }}
-            onPointerUp={() => {
-              start.current = null
-            }}
-            onClick={() => {
-              if (!dragged.current) void invoke('float_panel_toggle').catch(report)
-              dragged.current = false
-            }}
-          >
-            <ArrowDownToLine size={15} />
-            <span>{rate}</span>
-          </button>
-        )}
       </UIProvider>
     </ThemeProvider>
   )
@@ -256,7 +230,7 @@ void readConfig()
     else document.documentElement.lang = navigator.language
     if (windowLabel === 'main') root.render(<Desktop config={config} />)
     else if (windowLabel === 'add') root.render(<AddWindow config={config} />)
-    else root.render(<FloatingWindow config={config} />)
+    else if (windowLabel.startsWith('download-progress-')) root.render(<ProgressWindow config={config} />)
   })
   .catch((failure) => {
     root.render(
@@ -264,7 +238,7 @@ void readConfig()
         {errorText(failure)}
       </main>,
     )
-    if (windowLabel === 'main')
+    if (windowLabel === 'main' || windowLabel.startsWith('download-progress-'))
       void getCurrentWindow()
         .show()
         .catch(() => undefined)

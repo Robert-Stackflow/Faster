@@ -16,5 +16,11 @@
   "notification.selection-body": "%{task_name}",
   "notification.browser-kept-title": "A letöltés a böngészőben maradt",
   "notification.browser-kept-body": "A Rayburst nem érte el ezt: %{host}.",
-  "notification.browser-kept-proxy-body": "A Rayburst nem érte el ezt: %{host}. Ha a böngésző proxyt használ, kapcsolja be a proxyt a Rayburst hálózati beállításaiban."
+  "notification.browser-kept-proxy-body": "A Rayburst nem érte el ezt: %{host}. Ha a böngésző proxyt használ, kapcsolja be a proxyt a Rayburst hálózati beállításaiban.",
+  "tray.show": "Faster megjelenítése",
+  "tray.new-download": "Új feladat",
+  "tray.settings": "Beállítások",
+  "tray.pause-all": "Összes szüneteltetése",
+  "tray.resume-all": "Összes folytatása",
+  "tray.quit": "Kilépés a Faster-ből"
 }

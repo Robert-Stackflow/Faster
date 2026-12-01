@@ -1,0 +1,274 @@
+import { getDownloadPieces, type DownloadPieces } from './downloadPieces'
+import { DownloadProgressBar, formatPieceSize } from './DownloadProgressBar'
+import { useEffect, useRef, useState } from 'react'
+import { Banner, Button, Select } from '@robert-stackflow/oneui'
+import { ArrowDown, ExternalLink, FolderOpen, Pause, Play, RotateCcw } from 'lucide-react'
+import { FileMark } from './TransferStrip'
+import { getCurrentWindow, ProgressBarStatus } from '@tauri-apps/api/window'
+import { historyRecordToTask } from '@/composables/useTaskLifecycle'
+import { resolveTaskFilePath } from '@/composables/useTaskPaths'
+import { canRestart, getTaskSharingPhase, resolveOpenTarget } from '@shared/utils/task'
+import type { Aria2Task, HistoryRecord } from '@shared/types'
+import type { CreatedDownload } from './DownloadForm'
+import { bytes, commands, errorText, invoke, progress, remaining, retryDownload } from './native'
+import { downloadFailureMessage } from './downloadFailure'
+
+type Props = {
+  tasks: CreatedDownload[]
+  iec: boolean
+  text: (english: string, chinese: string) => string
+  taskbarProgress: boolean
+}
+const terminal = (status: string) => ['complete', 'error', 'removed'].includes(status)
+
+export function DownloadProgress({ tasks, iec, text: t, taskbarProgress }: Props) {
+  const [gid, select] = useState(tasks[0].gid)
+  const [entries, setEntries] = useState(tasks)
+  const [pollRevision, setPollRevision] = useState(0)
+  const [task, setTask] = useState<Aria2Task>()
+  const [error, setError] = useState('')
+  const [actionError, setActionError] = useState<{ gid: string; text: string }>()
+  const [busy, setBusy] = useState(false)
+  const body = useRef<HTMLElement>(null)
+  const pieceHistory = useRef(new Map<string, DownloadPieces>())
+  useEffect(() => body.current?.focus(), [])
+
+  useEffect(() => {
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout>
+    let current = gid
+    setTask(undefined)
+    setError('')
+    async function poll() {
+      try {
+        const task = await commands.details(current).catch(async (failure) => {
+          const record = await invoke<HistoryRecord | null>('history_get_record', { gid: current })
+          if (!record) throw failure
+          return historyRecordToTask(record)
+        })
+        if (cancelled) return
+        if (task.followedBy?.[0] && task.followedBy[0] !== current) {
+          current = task.followedBy[0]
+        } else {
+          const pieces = getDownloadPieces(task, pieceHistory.current.get(task.gid))
+          if (pieces) pieceHistory.current.set(task.gid, pieces)
+          setTask(task)
+          setError('')
+          if (terminal(task.status)) return
+        }
+      } catch (failure) {
+        if (!cancelled) setError(errorText(failure))
+      }
+      if (!cancelled) timer = setTimeout(() => void poll(), 750)
+    }
+    void poll()
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [gid, pollRevision])
+
+  const pct = task?.status === 'complete' ? 100 : task ? progress(task) : 0
+  const taskStatus = task?.status
+  const measurable = Number(task?.totalLength) > 0 || pct > 0
+  useEffect(() => {
+    if (!taskbarProgress || !navigator.userAgent.includes('Windows')) return
+    const status =
+      taskStatus === 'active'
+        ? measurable
+          ? ProgressBarStatus.Normal
+          : ProgressBarStatus.Indeterminate
+        : taskStatus === 'paused' && measurable
+          ? ProgressBarStatus.Paused
+          : ProgressBarStatus.None
+    void getCurrentWindow()
+      .setProgressBar({ status, progress: Math.round(pct) })
+      .catch(() => {})
+  }, [taskbarProgress, taskStatus, measurable, pct])
+  const active = task?.status === 'active'
+  const failed = task?.status === 'error'
+  const finished = task && (task.status === 'complete' || getTaskSharingPhase(task) !== null)
+  const canOpen =
+    finished && Boolean(resolveTaskFilePath(task) || (task.files.length > 1 && task.bittorrent?.info?.name))
+  const selectedEntry = entries.find((item) => item.gid === gid) ?? entries[0]
+  const pieces = task && pieceHistory.current.get(task.gid)
+  const eta = active ? remaining(task) : '—'
+  const barLabel = t('Download progress', '下载进度')
+  const piecesLabel = t('File pieces', '文件分片')
+  const statusLabel =
+    taskStatus === 'complete' ? t('Completed', '已完成') : taskStatus === 'removed' ? t('Removed', '已移除') : ''
+
+  async function runAction(action: () => Promise<unknown>) {
+    setBusy(true)
+    setActionError(undefined)
+    try {
+      await action()
+    } catch (failure) {
+      setActionError({ gid, text: errorText(failure) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function showInFolder(task: Aria2Task) {
+    if (canOpen) {
+      const target = await resolveOpenTarget(task)
+      if (target && target !== task.dir) {
+        try {
+          await commands.showInFolder(target)
+          return
+        } catch (failure) {
+          if (!task.dir) throw failure
+        }
+      }
+    }
+    if (task.dir) await commands.openPath(task.dir)
+  }
+
+  async function retryFailed(task: Aria2Task) {
+    const [first, ...others] = await retryDownload(task, 'retry')
+    if (!first) throw new Error(t('The download could not be queued.', '下载未能加入队列。'))
+    const replacements = [first, ...others].map((nextGid, index) => ({
+      gid: nextGid,
+      name: others.length ? selectedEntry.name + ' (' + (index + 1) + ')' : selectedEntry.name,
+    }))
+    setEntries((items) => items.flatMap((item) => (item.gid === gid ? replacements : [item])))
+    pieceHistory.current.delete(task.gid)
+    setTask(undefined)
+    select(first)
+    setPollRevision((revision) => revision + 1)
+  }
+
+  return (
+    <main ref={body} className="download-progress" tabIndex={-1}>
+      <div>
+        <div className="progress-identity">
+          <FileMark name={selectedEntry.name} />
+          <div>
+            {entries.length > 1 ? (
+              <Select
+                label={t('Download', '下载任务')}
+                value={gid}
+                onChange={select}
+                disabled={busy}
+                options={entries.map(({ gid: value, name: label }) => ({ value, label }))}
+              />
+            ) : (
+              <h2>{selectedEntry.name}</h2>
+            )}
+            {statusLabel && <small>{statusLabel}</small>}
+          </div>
+          {task && !failed && task.status !== 'removed' && (Number(task.totalLength) > 0 || pct > 0) && (
+            <strong className="progress-percent">
+              {Math.floor(pct)}
+              <small>%</small>
+            </strong>
+          )}
+        </div>
+        {task && failed && (
+          <div className="progress-failure">
+            <Banner tone="danger" variant="soft" title={t('Download failed', '下载失败')} role="alert">
+              {downloadFailureMessage(task.errorMessage, t)}
+            </Banner>
+            {(task.media || canRestart(task)) && (
+              <div className="progress-actions">
+                <Button size="small" disabled={busy} onClick={() => void runAction(() => retryFailed(task))}>
+                  <RotateCcw size={14} />
+                  {busy ? t('Retrying…', '正在重试…') : t('Retry', '重试')}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+        {task && !failed && task.status !== 'removed' && (
+          <>
+            <div className="progress-measure">
+              <DownloadProgressBar
+                task={task}
+                pieces={pieces}
+                value={pct}
+                label={pieces ? barLabel + ' · ' + piecesLabel : barLabel}
+              />
+              <div className="progress-caption">
+                <span className="progress-size">
+                  {bytes(task.completedLength, iec)}
+                  {!terminal(task.status) && Number(task.totalLength) > 0 && ' / ' + bytes(task.totalLength, iec)}
+                </span>
+                {pieces && (
+                  <span className="progress-pieces">
+                    {piecesLabel} · {formatPieceSize(pieces, iec)}
+                  </span>
+                )}
+                <span className="progress-rate" aria-hidden={!active}>
+                  <ArrowDown size={13} />
+                  {active && bytes(task.downloadSpeed, iec) + '/s'}
+                </span>
+              </div>
+            </div>
+            <div className="progress-controls">
+              <div className="progress-metadata">
+                {task.status === 'waiting' && <span>{t('Queued', '排队中')}</span>}
+                {active && Number(task.connections) > 0 && (
+                  <span>
+                    {task.connections} {t('connections', '个连接')}
+                  </span>
+                )}
+                {eta !== '—' && (
+                  <span>
+                    {t('Remaining', '剩余')} {eta}
+                  </span>
+                )}
+              </div>
+              <div className="progress-actions">
+                {finished && (task.dir || canOpen) && (
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => void runAction(() => showInFolder(task))}
+                  >
+                    <FolderOpen size={14} />
+                    {t('Show in Folder', '在文件夹中显示')}
+                  </Button>
+                )}
+                {canOpen && (
+                  <Button
+                    size="small"
+                    disabled={busy}
+                    onClick={() => void runAction(async () => commands.openPath(await resolveOpenTarget(task)))}
+                  >
+                    <ExternalLink size={14} />
+                    {t('Open File', '打开文件')}
+                  </Button>
+                )}
+                {!terminal(task.status) && (
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    className="progress-toggle"
+                    disabled={busy}
+                    onClick={() =>
+                      void runAction(() =>
+                        task.status === 'paused' ? commands.resume(task.gid) : commands.pause(task.gid),
+                      )
+                    }
+                  >
+                    {task.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}
+                    {task.status === 'paused' ? t('Resume', '继续下载') : t('Pause', '暂停下载')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+        {!task && !error && <span role="status">{t('Reading progress…', '正在读取进度…')}</span>}
+        {error && <p role="alert">{error}</p>}
+        {actionError?.gid === gid && (
+          <p className="form-error" role="alert">
+            {downloadFailureMessage(actionError.text, t)}
+          </p>
+        )}
+      </div>
+    </main>
+  )
+}

@@ -71,6 +71,7 @@ pub async fn dispatch(app: &AppHandle, mut request: AddRequest) -> Result<AddRes
     let mut options = preferences::options(&prefs, &request)?;
     preferences::apply_system_proxy(&prefs, std::slice::from_ref(&request.url), &mut options);
     // Shown in the add dialog next to the free space of the chosen folder.
+    let mut observation = None;
     let mut size = request
         .size
         .and_then(|size| u64::try_from(size).ok())
@@ -107,6 +108,7 @@ pub async fn dispatch(app: &AppHandle, mut request: AddRequest) -> Result<AddRes
                 return Ok(AddResponse::fallback(reason));
             }
         };
+        observation = Some(ProbeRecord::new(&request.url, &probe));
         size = probe
             .total_length
             .as_deref()
@@ -127,13 +129,14 @@ pub async fn dispatch(app: &AppHandle, mut request: AddRequest) -> Result<AddRes
             .as_ref()
             .is_some_and(|url| url.path().to_ascii_lowercase().ends_with(".torrent"))
     {
-        return confirm(app, &request, size).await;
+        return confirm(app, &request, size, observation).await;
     }
     let gid = submit(
         app,
         TaskInput::Uris(vec![request.url.clone()]),
         options,
         None,
+        observation,
     )
     .await?;
     if prefs.extension_download_behavior == preferences::ExtensionDownloadBehavior::Show {
@@ -153,10 +156,32 @@ fn page(mime: &str) -> bool {
         || essence.eq_ignore_ascii_case("application/xhtml+xml")
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProbeRecord {
+    pub source: String,
+    pub final_url: String,
+    pub status: String,
+    pub content_type: String,
+    pub resumable: String,
+}
+impl ProbeRecord {
+    fn new(source: &str, probe: &Aria2Probe) -> Self {
+        Self {
+            source: source.to_owned(),
+            final_url: probe.final_url.clone(),
+            status: probe.status.clone(),
+            content_type: probe.content_type.clone(),
+            resumable: probe.resumable.clone(),
+        }
+    }
+}
+
 /// What a download from a URL would receive, as the add dialog shows it.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Preview {
+    pub observation: ProbeRecord,
     /// Bytes the download would write; unknown for pages and stream playlists,
     /// which the engine does not save as they come.
     pub size: Option<u64>,
@@ -214,6 +239,7 @@ pub async fn preview(
         .resolve_filename(&probe.final_url, disposition.into_bytes())
         .await?;
     Ok(Preview {
+        observation: ProbeRecord::new(url, &probe),
         size: previewed_size(&probe),
         filename,
     })
@@ -300,9 +326,10 @@ async fn confirm(
     app: &AppHandle,
     request: &AddRequest,
     size: Option<u64>,
+    observation: Option<ProbeRecord>,
 ) -> Result<AddResponse, AppError> {
     if request.ack == Ack::Early {
-        show_confirmation(app, request, None, size);
+        show_confirmation(app, request, None, size, observation);
         return Ok(AddResponse::accepted());
     }
     let handoffs = app.state::<Handoffs>();
@@ -310,7 +337,7 @@ async fn confirm(
     let pending = handoffs.open(Box::new(move |id| {
         let _ = emitter.emit(handoff::EXPIRED_EVENT, serde_json::json!({ "id": id }));
     }));
-    show_confirmation(app, request, Some(pending.id()), size);
+    show_confirmation(app, request, Some(pending.id()), size, observation);
     Ok(match pending.wait(CONFIRMATION_TIMEOUT).await {
         Some(handoff::Outcome::Added(gid)) => AddResponse::added(gid),
         Some(handoff::Outcome::Cancelled) => AddResponse::cancelled(),
@@ -366,6 +393,18 @@ impl TaskInput {
     }
 }
 
+pub async fn submit_metalink(
+    app: &AppHandle,
+    manifest: &str,
+    options: serde_json::Value,
+) -> Result<Vec<String>, AppError> {
+    preferences::validate_save_location(app, &options)?;
+    let engine = &app.state::<TaskServiceState>().0;
+    let gids = engine.add_metalink(manifest, options).await?;
+    super::pump::wake(app);
+    Ok(gids)
+}
+
 /// Creates a task. `request_id` names the browser download the add dialog
 /// confirms; it answers that download once the task exists.
 pub async fn submit(
@@ -373,6 +412,7 @@ pub async fn submit(
     input: TaskInput,
     mut options: serde_json::Value,
     request_id: Option<&str>,
+    observation: Option<ProbeRecord>,
 ) -> Result<String, AppError> {
     let engine = app.state::<TaskServiceState>().0.clone();
     let handoffs = app.state::<Handoffs>();
@@ -399,11 +439,48 @@ pub async fn submit(
         .and_then(serde_json::Value::as_str)
         .map(str::to_owned);
     let _mutation = engine.mutation.lock().await;
+    let sources: &[String] = match &input {
+        TaskInput::Uris(uris) => uris,
+        TaskInput::Torrent(_) => &[],
+    };
+    let defaults =
+        crate::commands::config::read_engine_config_snapshot(app.clone()).unwrap_or_default();
+    let mut request =
+        crate::database::transfer_details::request_snapshot(sources, &defaults, &options);
+    if let Some(probe) =
+        observation.filter(|p| sources.contains(&p.source) || sources.contains(&p.final_url))
+    {
+        request["probe"] = serde_json::json!(probe);
+    }
+    let explicit = crate::database::transfer_details::request_snapshot(
+        &[],
+        &serde_json::Value::Null,
+        &options,
+    );
     let result = input.create(&engine, options).await;
     match &result {
         Ok(gid) => {
             if let Some(claim) = claim {
                 claim.finish(gid.clone());
+            }
+            if let Ok(effective) = engine.get_option(gid).await {
+                let inherited =
+                    crate::database::transfer_details::request_snapshot(&[], &defaults, &effective);
+                // Explicit submitted headers retain their original array representation.
+                let merged = crate::database::transfer_details::request_snapshot(
+                    &[],
+                    &inherited["options"],
+                    &explicit["options"],
+                );
+                request["options"] = merged["options"].clone();
+            }
+            if let Err(error) = app
+                .state::<crate::database::DatabaseState>()
+                .0
+                .capture_request(gid, &request)
+                .await
+            {
+                log::warn!("download: could not persist transfer settings gid={gid} error={error}");
             }
             super::pump::wake(app);
         }
@@ -424,8 +501,15 @@ pub async fn submit(
 
 /// Shows the download in the add dialog; `id` holds it for the browser
 /// until the dialog decides.
-fn show_confirmation(app: &AppHandle, request: &AddRequest, id: Option<&str>, size: Option<u64>) {
+fn show_confirmation(
+    app: &AppHandle,
+    request: &AddRequest,
+    id: Option<&str>,
+    size: Option<u64>,
+    observation: Option<ProbeRecord>,
+) {
     let input = crate::services::external_input::ExternalDownloadInput {
+        observation,
         request_id: id.map(str::to_owned),
         filename_source: Some(request.filename_source),
         url: request.url.clone(),

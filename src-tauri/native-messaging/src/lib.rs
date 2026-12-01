@@ -3,8 +3,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-pub const HOST_NAME: &str = "dev.aninsomniacy.rayburst.browser";
-pub const LAUNCHER_FILE_STEM: &str = "rayburst-browser-launcher";
+pub const HOST_NAME: &str = "com.cloudchewie.faster.browser";
+pub const LAUNCHER_FILE_STEM: &str = "faster-browser-launcher";
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BrowserIdentity {
@@ -41,7 +41,7 @@ pub enum HostError {
     InvalidSize,
     #[error("request is invalid")]
     InvalidRequest,
-    #[error("failed to activate Rayburst")]
+    #[error("failed to activate Faster")]
     ActivationFailed,
     #[error("failed to write response")]
     ResponseFailed,
@@ -104,7 +104,7 @@ struct FirefoxManifest<'a> {
 pub fn chromium_manifest_json(path: &Path) -> Result<Vec<u8>, serde_json::Error> {
     serde_json::to_vec_pretty(&ChromiumManifest {
         name: HOST_NAME,
-        description: "Activate Rayburst",
+        description: "Activate Faster",
         path: &path.to_string_lossy(),
         r#type: "stdio",
         allowed_origins: chromium_origins(),
@@ -114,7 +114,7 @@ pub fn chromium_manifest_json(path: &Path) -> Result<Vec<u8>, serde_json::Error>
 pub fn firefox_manifest_json(path: &Path) -> Result<Vec<u8>, serde_json::Error> {
     serde_json::to_vec_pretty(&FirefoxManifest {
         name: HOST_NAME,
-        description: "Activate Rayburst",
+        description: "Activate Faster",
         path: &path.to_string_lossy(),
         r#type: "stdio",
         allowed_extensions: [browser_identity().firefox_id.as_str()],

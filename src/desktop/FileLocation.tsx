@@ -3,6 +3,7 @@ import { Button, Dialog, IconButton, MenuItem, Placeholder } from '@robert-stack
 import { Check, Copy, FolderInput, FolderOpen, ExternalLink, Pencil, RotateCcw } from 'lucide-react'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import type { Aria2Task } from '@shared/types'
+import { canRestart } from '@shared/utils/task'
 import { bytes, commands, errorText } from './native'
 import { QueueMenu, type QueueAction } from './QueueMenu'
 import { fileTypeLabel, FileMark } from './TransferStrip'
@@ -43,6 +44,8 @@ export function FileLocation({ task, state, engineOwned, iec, text: t, onClose, 
   }
   const single = task.files.length === 1
   const canOpen = task.status === 'complete' && selected && (!unavailable || !single)
+  const canDownloadAgain =
+    state === 'missing' && (task.status === 'complete' || task.status === 'removed') && canRestart(task)
   const name = selected?.path.split(/[\\\\/]/).pop() || ''
   const actions: QueueAction[] = []
   if (canOpen)
@@ -81,7 +84,7 @@ export function FileLocation({ task, state, engineOwned, iec, text: t, onClose, 
       footer={
         <div className="location-footer">
           {actions.length > 0 && <QueueMenu label={t('File actions', '文件操作')} disabled={busy} items={actions} />}
-          {state === 'missing' ? (
+          {canDownloadAgain ? (
             <Button disabled={busy} onClick={() => void run(() => onRetry(task))}>
               <RotateCcw size={15} />
               {t('Download again', '重新下载')}
@@ -89,8 +92,12 @@ export function FileLocation({ task, state, engineOwned, iec, text: t, onClose, 
           ) : (
             <Button
               variant="primary"
-              disabled={busy || (!dir && !selected)}
-              onClick={() => void run(() => (selected ? commands.showInFolder(selected.path) : commands.openPath(dir)))}
+              disabled={busy || (!dir && (unavailable || !selected))}
+              onClick={() =>
+                void run(() =>
+                  selected && !unavailable ? commands.showInFolder(selected.path) : commands.openPath(dir),
+                )
+              }
             >
               <FolderOpen size={15} />
               {t('Show in folder', '在文件夹中显示')}

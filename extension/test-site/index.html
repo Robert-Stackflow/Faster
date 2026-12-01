@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rayburst — Download Test Suite</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ── M3 Dark Tokens (Rayburst) ───────────────────────── */
+      :root {
+        --surface: #141210;
+        --surface-container: #201e1b;
+        --surface-container-high: #2b2926;
+        --on-surface: #e8e2d9;
+        --on-surface-variant: #d0c8b9;
+        --outline: #998f80;
+        --outline-variant: #4d4639;
+        --primary: #d6baff;
+        --on-primary: #412d00;
+        --success: #8edb6a;
+        --warning: #d6baff;
+        --error: #ffb4ab;
+        --info: #7dcfff;
+        --font-sans:
+          'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC',
+          'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+        --radius: 12px;
+        --radius-sm: 8px;
+        --ease: cubic-bezier(0.2, 0, 0, 1);
+      }
+
+      /* ── Reset ──────────────────────────────────────────────── */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: var(--font-sans);
+        background: var(--surface);
+        color: var(--on-surface);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+      }
+
+      /* ── Layout ─────────────────────────────────────────────── */
+      .container {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 40px 24px 60px;
+      }
+
+      /* ── Header ─────────────────────────────────────────────── */
+      .header {
+        text-align: center;
+        margin-bottom: 48px;
+      }
+
+      .header__logo {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+
+      .header__badge {
+        display: inline-block;
+        text-align: center;
+        border: 1.5px solid var(--primary);
+        border-radius: 5px;
+        padding: 2px 8px 2px 9.5px;
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 1.5px;
+        color: var(--primary);
+      }
+
+      .header__title {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .header__subtitle {
+        font-size: 13px;
+        color: var(--on-surface-variant);
+        margin-top: 4px;
+      }
+
+      /* ── Section ────────────────────────────────────────────── */
+      .section {
+        margin-bottom: 36px;
+      }
+
+      .section__header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--outline-variant);
+      }
+
+      .section__icon {
+        font-size: 18px;
+        flex-shrink: 0;
+      }
+
+      .section__title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--on-surface);
+      }
+
+      .section__count {
+        font-size: 11px;
+        color: var(--on-surface-variant);
+        background: var(--surface-container-high);
+        padding: 1px 8px;
+        border-radius: 99px;
+        font-weight: 500;
+      }
+
+      /* ── Card ───────────────────────────────────────────────── */
+      .card-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .card {
+        display: flex;
+        align-items: flex-start;
+        background: var(--surface-container);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+        transition:
+          background 0.2s var(--ease),
+          transform 0.2s var(--ease);
+      }
+
+      .card:hover {
+        background: var(--surface-container-high);
+        transform: translateY(-1px);
+      }
+
+      .card__bar {
+        width: 4px;
+        align-self: stretch;
+        flex-shrink: 0;
+        border-radius: 2px 0 0 2px;
+      }
+
+      .card__bar--primary {
+        background: var(--primary);
+      }
+      .card__bar--success {
+        background: var(--success);
+      }
+      .card__bar--info {
+        background: var(--info);
+      }
+      .card__bar--warning {
+        background: var(--warning);
+      }
+      .card__bar--error {
+        background: var(--error);
+      }
+
+      .card__body {
+        flex: 1;
+        min-width: 0;
+        padding: 11px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .card__row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .card__name {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--on-surface);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.3;
+      }
+
+      .card__meta {
+        font-size: 11px;
+        color: var(--on-surface-variant);
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.3;
+      }
+
+      .card__desc {
+        font-size: 11px;
+        color: var(--on-surface-variant);
+        margin-top: 2px;
+        opacity: 0.8;
+        line-height: 1.3;
+      }
+
+      .card__actions {
+        padding: 11px 14px 11px 0;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+      }
+
+      /* ── Button ─────────────────────────────────────────────── */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 14px;
+        border: none;
+        border-radius: 99px;
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition:
+          background 0.15s var(--ease),
+          transform 0.15s var(--ease),
+          box-shadow 0.15s var(--ease);
+        white-space: nowrap;
+      }
+
+      .btn:active {
+        transform: scale(0.96);
+      }
+
+      .btn--primary {
+        background: var(--primary);
+        color: var(--on-primary);
+      }
+
+      .btn--primary:hover {
+        box-shadow: 0 2px 8px rgba(240, 191, 72, 0.3);
+      }
+
+      .btn--outline {
+        background: transparent;
+        color: var(--primary);
+        border: 1px solid var(--outline-variant);
+      }
+
+      .btn--outline:hover {
+        background: rgba(240, 191, 72, 0.08);
+      }
+
+      .btn--ghost {
+        background: transparent;
+        color: var(--on-surface-variant);
+      }
+
+      .btn--ghost:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      /* ── Skip badge ─────────────────────────────────────────── */
+      .badge-skip {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 99px;
+        background: rgba(255, 180, 171, 0.12);
+        color: var(--error);
+        letter-spacing: 0.03em;
+        display: inline-flex;
+        align-items: center;
+        line-height: 1;
+      }
+
+      /* ── Footer ─────────────────────────────────────────────── */
+      .footer {
+        text-align: center;
+        font-size: 11px;
+        color: var(--on-surface-variant);
+        opacity: 0.5;
+        margin-top: 48px;
+        padding-top: 16px;
+        border-top: 1px solid var(--outline-variant);
+      }
+
+      /* ── Responsive ─────────────────────────────────────────── */
+      @media (max-width: 600px) {
+        .container {
+          padding: 24px 16px 40px;
+        }
+        .card__row {
+          flex-direction: column;
+          gap: 2px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- ── Header ───────────────────────────────────────────── -->
+      <header class="header">
+        <div class="header__logo">
+          <span class="header__badge">Connect</span>
+          <span class="header__title">Download Test Suite</span>
+        </div>
+        <p class="header__subtitle">
+          Manual verification page for Rayburst extension download interception
+        </p>
+      </header>
+
+      <!-- ── 1. Apple Firmware (IPSW) ─────────────────────────── -->
+      <section class="section">
+        <div class="section__header">
+          <span class="section__icon">🍎</span>
+          <h2 class="section__title">Apple Firmware (IPSW)</h2>
+          <span class="section__count">2 files</span>
+        </div>
+        <div class="card-list">
+          <div class="card">
+            <div class="card__bar card__bar--primary"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">iPhone18,1_26.4_23E246_Restore.ipsw</span>
+                <span class="card__meta">~6.5 GB</span>
+              </div>
+              <div class="card__desc">iPhone 16 · iOS 26.4 · Apple CDN (updates.cdn-apple.com)</div>
+            </div>
+            <div class="card__actions">
+              <a
+                class="btn btn--primary"
+                href="https://updates.cdn-apple.com/2026SpringFCS/fullrestores/122-01483/985F1DAD-1F04-4D76-8D79-393E165867DD/iPhone18,1_26.4_23E246_Restore.ipsw"
+                >↓ Download</a
+              >
+            </div>
+          </div>
+          <div class="card">
+            <div class="card__bar card__bar--primary"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">iPhone1,1_3.1.3_7E18_Restore.ipsw</span>
+                <span class="card__meta">~243 MB</span>
+              </div>
+              <div class="card__desc">
+                iPhone 2G · iPhone OS 3.1.3 · Apple CDN (secure-appldnld.apple.com)
+              </div>
+            </div>
+            <div class="card__actions">
+              <a
+                class="btn btn--primary"
+                href="https://secure-appldnld.apple.com/iPhone/061-7481.20100202.4orot/iPhone1,1_3.1.3_7E18_Restore.ipsw"
+                >↓ Download</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 2. Torrent Files ─────────────────────────────────── -->
+      <section class="section">
+        <div class="section__header">
+          <span class="section__icon">📦</span>
+          <h2 class="section__title">Torrent Files</h2>
+          <span class="section__count">2 files</span>
+        </div>
+        <div class="card-list">
+          <div class="card">
+            <div class="card__bar card__bar--success"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">Sintel</span>
+                <span class="card__meta">.torrent · 20 KB</span>
+              </div>
+              <div class="card__desc">
+                Blender open movie · 11 files, 123 MB · web seed webtorrent.io
+              </div>
+            </div>
+            <div class="card__actions">
+              <a class="btn btn--primary" href="torrents/sintel.torrent">↓ Torrent</a>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card__bar card__bar--success"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">Debian 13.7.0 amd64 netinst</span>
+                <span class="card__meta">.torrent · 60 KB</span>
+              </div>
+              <div class="card__desc">
+                debian-13.7.0-amd64-netinst.iso · 756 MB ISO · tracker + cdimage.debian.org web seed
+              </div>
+            </div>
+            <div class="card__actions">
+              <a class="btn btn--primary" href="torrents/debian-13.7.0-amd64-netinst.iso.torrent"
+                >↓ Torrent</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 3. Magnet Links ──────────────────────────────────── -->
+      <section class="section">
+        <div class="section__header">
+          <span class="section__icon">🧲</span>
+          <h2 class="section__title">Magnet Links</h2>
+          <span class="section__count">2 links</span>
+        </div>
+        <div class="card-list">
+          <div class="card">
+            <div class="card__bar card__bar--info"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">Big Buck Bunny</span>
+                <span class="card__meta">magnet · 264 MB</span>
+              </div>
+              <div class="card__desc">
+                Blender open movie · info hash: dd8255ec…db1f6d1c · metadata from xs, data from web
+                seed
+              </div>
+            </div>
+            <div class="card__actions">
+              <a
+                class="btn btn--outline"
+                href="magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=Big+Buck+Bunny&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=wss%3A%2F%2Ftracker.openwebtorrent.com&ws=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2F&xs=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2Fbig-buck-bunny.torrent"
+                >🧲 Magnet</a
+              >
+            </div>
+          </div>
+          <div class="card">
+            <div class="card__bar card__bar--info"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">Debian 13.7.0 amd64 netinst</span>
+                <span class="card__meta">magnet · 756 MB</span>
+              </div>
+              <div class="card__desc">
+                debian-13.7.0-amd64-netinst.iso · info hash: 7acf8fb5…593433b0 · needs DHT or the
+                Debian tracker
+              </div>
+            </div>
+            <div class="card__actions">
+              <a
+                class="btn btn--outline"
+                href="magnet:?xt=urn:btih:7acf8fb590b2060dd9c3146ef770169d593433b0&dn=debian-13.7.0-amd64-netinst.iso&tr=http%3A%2F%2Fbttracker.debian.org%3A6969%2Fannounce&ws=https%3A%2F%2Fcdimage.debian.org%2Fcdimage%2Frelease%2F13.7.0%2Famd64%2Fiso-cd%2Fdebian-13.7.0-amd64-netinst.iso"
+                >🧲 Magnet</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 4. External Protocol Links ─────────────────────────── -->
+      <section class="section">
+        <div class="section__header">
+          <span class="section__icon">🔗</span>
+          <h2 class="section__title">External Protocol Links</h2>
+          <span class="section__count">3 links</span>
+        </div>
+        <div class="card-list">
+          <div class="card">
+            <div class="card__bar card__bar--info"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">eMule0.50a-Installer.exe</span>
+                <span class="card__meta">ed2k · 3.2 MB</span>
+              </div>
+              <div class="card__desc">eMule installer · ED2K file link with AICH hash</div>
+            </div>
+            <div class="card__actions">
+              <a
+                class="btn btn--outline"
+                href="ed2k://|file|eMule0.50a-Installer.exe|3389035|3D366ED505B977FC61C9A6EE01E96329|h=EKE4PSKRQ65MWEPFTRDSAHW5VMDIMFAJ|/"
+                >🔗 ED2K</a
+              >
+            </div>
+          </div>
+          <div class="card">
+            <div class="card__bar card__bar--info"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name"
+                  >zh-hans_windows_xp_service_pack_3_x86_cd_x14-60563.iso</span
+                >
+                <span class="card__meta">ed2k · 398 MB</span>
+              </div>
+              <div class="card__desc">Windows XP SP3 Simplified Chinese ISO · ED2K file link</div>
+            </div>
+            <div class="card__actions">
+              <a
+                class="btn btn--outline"
+                href="ed2k://|file|zh-hans_windows_xp_service_pack_3_x86_cd_x14-60563.iso|417675264|2AAB7F0CD4BE378D9113557B1D24D8D0|/"
+                >🔗 ED2K</a
+              >
+            </div>
+          </div>
+          <div class="card">
+            <div class="card__bar card__bar--info"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">iPhone1,1_3.1.3_7E18_Restore.ipsw</span>
+                <span class="card__meta">thunder · 231 MB</span>
+              </div>
+              <div class="card__desc">Apple iPhone restore image · raw Thunder protocol link</div>
+            </div>
+            <div class="card__actions">
+              <a
+                class="btn btn--outline"
+                href="thunder://QUFodHRwczovL3NlY3VyZS1hcHBsZG5sZC5hcHBsZS5jb20vaVBob25lLzA2MS03NDgxLjIwMTAwMjAyLjRvcm90L2lQaG9uZTEsMV8zLjEuM183RTE4X1Jlc3RvcmUuaXBzd1pa"
+                >🔗 Thunder</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 5. Edge Cases (Should Be Skipped) ────────────────── -->
+      <section class="section">
+        <div class="section__header">
+          <span class="section__icon">🧪</span>
+          <h2 class="section__title">Edge Cases</h2>
+          <span class="section__count">expect: skipped</span>
+        </div>
+        <div class="card-list">
+          <div class="card">
+            <div class="card__bar card__bar--error"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">Blob URL</span>
+                <span class="badge-skip">SHOULD SKIP</span>
+              </div>
+              <div class="card__desc">blob: scheme — cannot be intercepted by extension</div>
+            </div>
+            <div class="card__actions">
+              <button class="btn btn--ghost" id="btn-blob">↓ Download</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card__bar card__bar--error"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">Data URL</span>
+                <span class="badge-skip">SHOULD SKIP</span>
+              </div>
+              <div class="card__desc">data: scheme — inline content, extension should ignore</div>
+            </div>
+            <div class="card__actions">
+              <a
+                class="btn btn--ghost"
+                href="data:application/octet-stream;base64,SGVsbG8gUmF5YnVyc3QgQ29ubmVjdCE="
+                download="data-test.txt"
+                >↓ Download</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 6. Small File Filter ──────────────────────────────── -->
+      <section class="section">
+        <div class="section__header">
+          <span class="section__icon">🪶</span>
+          <h2 class="section__title">Small File Filter</h2>
+          <span class="section__count">threshold: 5 MB</span>
+        </div>
+        <div class="card-list">
+          <div class="card">
+            <div class="card__bar card__bar--warning"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">Small HTTP archive</span>
+                <span class="card__meta">.zip · 220 B</span>
+              </div>
+              <div class="card__desc">
+                With Small File Filter set to 5 MB, this should stay in the browser.
+              </div>
+            </div>
+            <div class="card__actions">
+              <a class="btn btn--primary" href="files/small-5mb-filter.zip">↓ Download</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 7. Cloud Drive Simulation (#23) ───────────────────── -->
+      <section class="section">
+        <div class="section__header">
+          <span class="section__icon">☁️</span>
+          <h2 class="section__title">Cloud Drive Simulation (#23)</h2>
+          <span class="section__count">expect: correct filename</span>
+        </div>
+        <div class="card-list">
+          <div class="card">
+            <div class="card__bar card__bar--info"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">OSS presigned URL — Torrent file</span>
+                <span class="card__meta">.torrent · 20 KB</span>
+              </div>
+              <div class="card__desc">
+                Hash path + response-content-disposition with <code>filename</code>. Expected
+                display name: <strong>cloud-test-Sintel.torrent</strong>
+              </div>
+            </div>
+            <div class="card__actions">
+              <a class="btn btn--primary" id="btn-oss-torrent">↓ Download</a>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card__bar card__bar--error"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">⚠ OSS hash path — Extensionless URI (Bug #23)</span>
+                <span class="card__meta">.ipsw · ~243 MB</span>
+              </div>
+              <div class="card__desc">
+                Path has <strong>no file extension</strong> (like real Quark CDN). Desktop triggers
+                <code>resolve_filename</code> HEAD → wrong <code>.xml</code>. Expected filename:
+                <strong>cloud-speed-test.ipsw</strong>
+              </div>
+            </div>
+            <div class="card__actions">
+              <a class="btn btn--primary" id="btn-oss-hashpath">↓ Download</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 8. target="_blank" + Non-ASCII (#21) ──────────────── -->
+      <section class="section">
+        <div class="section__header">
+          <span class="section__icon">🔗</span>
+          <h2 class="section__title">target="_blank" + Non-ASCII (#21)</h2>
+          <span class="section__count">expect: intercepted</span>
+        </div>
+        <div class="card-list">
+          <div class="card">
+            <div class="card__bar card__bar--error"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">Bug #21 — target="_blank" with non-ASCII href</span>
+                <span class="card__meta">.ipsw · ~243 MB</span>
+              </div>
+              <div class="card__desc">
+                <code>&lt;a target="_blank"&gt;</code> with raw non-ASCII in <code>href</code>. Must
+                be intercepted via <code>onCreated</code>.
+              </div>
+            </div>
+            <div class="card__actions">
+              <a
+                class="btn btn--primary"
+                target="_blank"
+                href="https://secure-appldnld.apple.com/iPhone/061-7481.20100202.4orot/iPhone1,1_3.1.3_7E18_Restore.ipsw?display=测试"
+                >↓ Download</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── 9. Referrer Race Reproduction (#42) ───────────────── -->
+      <section class="section">
+        <div class="section__header">
+          <span class="section__icon">⏱</span>
+          <h2 class="section__title">Referrer Race Reproduction (#42)</h2>
+          <span class="section__count">expect: compare dialogs</span>
+        </div>
+        <div class="card-list">
+          <div class="card">
+            <div class="card__bar card__bar--info"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">Microsoft Edge Enterprise MSI — with referrer</span>
+                <span class="card__meta">.msi · ~193 MB</span>
+              </div>
+              <div class="card__desc">
+                Normal page click. Expected to carry a referrer and be cancelled quickly.
+              </div>
+            </div>
+            <div class="card__actions">
+              <a class="btn btn--primary" href="https://go.microsoft.com/fwlink/?LinkID=2093437"
+                >↓ Download</a
+              >
+            </div>
+          </div>
+          <div class="card">
+            <div class="card__bar card__bar--error"></div>
+            <div class="card__body">
+              <div class="card__row">
+                <span class="card__name">Microsoft Edge Enterprise MSI — no referrer</span>
+                <span class="card__meta">.msi · ~193 MB</span>
+              </div>
+              <div class="card__desc">
+                Same URL with <code>rel="noreferrer"</code>. Expected to reproduce the native save
+                dialog if cancellation is delayed by missing referrer fallback.
+              </div>
+            </div>
+            <div class="card__actions">
+              <a
+                class="btn btn--primary"
+                rel="noreferrer"
+                href="https://go.microsoft.com/fwlink/?LinkID=2093437"
+                >↓ Download</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Footer ───────────────────────────────────────────── -->
+      <footer class="footer">
+        Rayburst Connect · Download Test Suite · For development use only
+      </footer>
+    </div>
+
+    <!-- ── Edge Case Scripts ───────────────────────────────────── -->
+    <script>
+      // Blob URL: create blob and open it
+      document.getElementById('btn-blob').addEventListener('click', () => {
+        const blob = new Blob([new Uint8Array(1024).fill(0x42)], {
+          type: 'application/octet-stream',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'blob-test.bin';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // ── Cloud Drive Simulation (#23) ──
+      // OSS presigned URL with response-content-disposition
+
+      // Test 1: Torrent file with filename param (basic Content-Disposition)
+      document.getElementById('btn-oss-torrent').addEventListener('click', () => {
+        const baseUrl = location.origin + '/torrents/sintel.torrent';
+        const cdValue = 'attachment; filename="cloud-test-Sintel.torrent"';
+        const ossUrl = baseUrl + '?response-content-disposition=' + encodeURIComponent(cdValue);
+        const a = document.createElement('a');
+        a.href = ossUrl;
+        a.click();
+      });
+
+      // Test 2: Extensionless hash path (Bug #23 scenario)
+      // Cloud drive CDNs serve files from hash paths with no extension.
+      // The extension extracts the correct filename from the CD query param.
+      document.getElementById('btn-oss-hashpath').addEventListener('click', () => {
+        const baseUrl =
+          'https://secure-appldnld.apple.com/iPhone/061-7481.20100202.4orot/iPhone1,1_3.1.3_7E18_Restore.ipsw';
+        const cdValue = "attachment; filename*=UTF-8''cloud-speed-test.ipsw";
+        const ossUrl = baseUrl + '?response-content-disposition=' + encodeURIComponent(cdValue);
+        const a = document.createElement('a');
+        a.href = ossUrl;
+        a.click();
+      });
+    </script>
+  </body>
+</html>

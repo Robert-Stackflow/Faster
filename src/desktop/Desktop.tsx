@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   TableMarkup,
   Segmented,
@@ -13,20 +13,28 @@ import {
   IconButton,
   Input,
   Pagination,
-  Progress,
   SearchField,
   UIProvider,
   ToastProvider,
   createToaster,
   ThemeProvider,
+  Tooltip,
   appearanceDefaults,
 } from '@robert-stackflow/oneui'
 import {
   ArrowDown,
   ListChecks,
-  SlidersHorizontal,
+  CalendarClock,
+  CircleCheck,
+  CircleX,
+  ArrowDownAZ,
+  ArrowDownWideNarrow,
+  ChartPie,
+  History,
+  ListEnd,
   FolderOpen,
   FileText,
+  FileX,
   Trash2,
   FolderInput,
   Pencil,
@@ -45,7 +53,7 @@ import {
   Plus,
   Puzzle,
   RefreshCw,
-  Settings2,
+  Settings as SettingsIcon,
   Square,
   X,
 } from 'lucide-react'
@@ -60,10 +68,12 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { FileLocation, canMoveDownload } from './FileLocation'
 import { ProductDialog } from './ProductDialog'
 import { QueueMenu } from './QueueMenu'
-import { FileMark, fileTypeLabel, TransferStrip } from './TransferStrip'
+import { FileMark, fileTypeLabel, TransferStatusBar } from './TransferStrip'
+import { getDownloadPieces } from './downloadPieces'
+import { DownloadProgressBar, formatPieceSize } from './DownloadProgressBar'
 import { getVersion } from '@tauri-apps/api/app'
-import { checkTaskIsSharing, getTaskSharingKind, resolveOpenTarget } from '@shared/utils/task'
-import { applyManualOrder, stepManualOrder } from '@/composables/useTaskSort'
+import { canRestart, checkTaskIsSharing, getTaskSharingKind, resolveOpenTarget } from '@shared/utils/task'
+import { applyManualOrder, sortTasks, stepManualOrder, type SortDirection } from '@/composables/useTaskSort'
 import { mergeHistoryIntoTasks } from '@/composables/useTaskLifecycle'
 import type { AppConfig, Aria2Task, HistoryRecord, TaskSnapshot } from '@shared/types'
 import {
@@ -75,22 +85,28 @@ import {
   observe,
   progress,
   persistPreferencePatch,
-  saveConfig,
   remaining,
   retryDownload,
   taskName,
   type EngineState,
   type AddInputs,
 } from './native'
-import { DownloadForm } from './DownloadForm'
 import { TaskDetails } from './TaskDetails'
+import { Settings } from './Settings'
 import { canOpenTaskContent, dragTaskContent } from './taskContent'
-
-const Settings = lazy(() => import('./Settings').then((module) => ({ default: module.Settings })))
 
 const PRODUCT = 'Faster'
 type View = 'all' | 'progress' | 'completed' | 'failed'
-type Sort = 'manual' | 'latest' | 'name' | 'size' | 'speed' | 'progress' | 'oldest'
+type Sort = 'manual' | 'added-at' | 'completed-at' | 'name' | 'size' | 'speed' | 'progress'
+const sortIcons = {
+  'added-at': CalendarClock,
+  'completed-at': History,
+  manual: ListEnd,
+  name: ArrowDownAZ,
+  size: ArrowDownWideNarrow,
+  speed: Gauge,
+  progress: ChartPie,
+} as const
 type Props = { config: AppConfig }
 const emptySnapshot: TaskSnapshot = {
   tasks: [],
@@ -108,44 +124,84 @@ function matches(task: Aria2Task, view: string) {
   return task.status === 'error' || task.status === 'removed'
 }
 
+function TaskNameTooltip({
+  name,
+  children,
+}: {
+  name: string
+  children: React.ComponentProps<typeof Tooltip>['children']
+}) {
+  const anchor = useRef<HTMLDivElement>(null)
+  const [truncated, setTruncated] = useState(false)
+  useEffect(() => {
+    const host = anchor.current
+    if (!host) return
+    const measure = () => {
+      const title = host.querySelector('strong')
+      setTruncated(Boolean(title && (title.scrollWidth > title.clientWidth || title.scrollHeight > title.clientHeight)))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(host)
+    return () => observer.disconnect()
+  }, [name])
+  return (
+    <div ref={anchor} className="queue-name-tip">
+      <Tooltip content={name} disabled={!truncated}>
+        {children}
+      </Tooltip>
+    </div>
+  )
+}
+
 export function Desktop({ config: initialConfig }: Props) {
   const [config, setConfig] = useState(initialConfig)
   const [snapshot, setSnapshot] = useState(emptySnapshot)
   const [engine, setEngine] = useState<EngineState>({ phase: 'starting' })
   const [view, setView] = useState<View>('all')
   const [query, setQuery] = useState('')
-  const [sort, setSort] = useState<Sort>(() =>
-    Object.values(initialConfig.taskManualOrder).some((order) => order.length) ? 'manual' : 'latest',
-  )
+  const [sort, setSort] = useState<Sort>('added-at')
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc')
+  const [births, setBirths] = useState<Map<string, string>>(new Map())
+  const [databaseReady, setDatabaseReady] = useState(false)
+  const observed = useRef(new Set<string>())
   const [page, setPage] = useState(1)
   const [panel, setPanel] = useState<'settings' | 'about' | 'extension' | null>(null)
   const [usedSettings, setUsedSettings] = useState(false)
   const [selecting, setSelecting] = useState(false)
-  const [detailTab, setDetailTab] = useState('general')
-  const [rename, setRename] = useState<Aria2Task | null>(null),
-    [newName, setNewName] = useState(''),
+  const [taskDialog, setTaskDialog] = useState<{
+    kind: 'details' | 'location' | 'rename'
+    task: Aria2Task
+    tab?: string
+  } | null>(null)
+  const detail = taskDialog?.kind === 'details' ? taskDialog.task : null
+  const location = taskDialog?.kind === 'location' ? taskDialog.task : null
+  const rename = taskDialog?.kind === 'rename' ? taskDialog.task : null
+  const showLocation = (task: Aria2Task) => setTaskDialog({ kind: 'location', task })
+  const [newName, setNewName] = useState(''),
     [renameError, setRenameError] = useState(''),
     [renaming, setRenaming] = useState(false)
   function inspect(task: Aria2Task, tab = 'general') {
-    setDetailTab(tab)
-    setDetail(task)
+    setTaskDialog({ kind: 'details', task, tab })
   }
   function settings(target: 'extension' | null = null) {
     setSettingsTarget(target)
     setUsedSettings(true)
     setPanel('settings')
   }
-  const [newDownload, setNewDownload] = useState(false)
   const [closeChoice, setCloseChoice] = useState(false)
-  const [detail, setDetail] = useState<Aria2Task | null>(null)
   const [remove, setRemove] = useState<Aria2Task | null>(null)
   const [selection, setSelection] = useState<string[]>([])
   const [history, setHistory] = useState<HistoryRecord[]>([])
   const [fileStates, setFileStates] = useState<Record<string, string>>({})
   const [removeFiles, setRemoveFiles] = useState(false)
-  const [confirmation, setConfirmation] = useState<{ title: string; action: () => Promise<unknown> } | null>(null)
+  const cancelRemoval = useRef<HTMLButtonElement>(null)
+  const [confirmation, setConfirmation] = useState<{
+    title: string
+    description?: string
+    action: () => Promise<unknown>
+  } | null>(null)
   const [notices] = useState(createToaster)
-  const [location, setLocation] = useState<Aria2Task | null>(null)
   const [settingsTarget, setSettingsTarget] = useState<'extension' | null>(null)
   const [version, setVersion] = useState('')
   const chinese = (config.locale && config.locale !== 'auto' ? config.locale : navigator.language)
@@ -155,6 +211,44 @@ export function Desktop({ config: initialConfig }: Props) {
   const ready = engine.phase === 'running'
   const engineUnavailable = engine.phase === 'failed' || engine.phase === 'stopped'
   const tasks = useMemo(() => mergeHistoryIntoTasks(snapshot.tasks, history), [snapshot.tasks, history])
+
+  const historyByTask = useMemo(() => new Map(history.map((record) => [record.gid, record])), [history])
+  const addedAt = useMemo(() => {
+    const index = new Map(births)
+    for (const record of history) {
+      const time = record.added_at ?? record.created_at
+      if (time && !index.has(record.gid)) index.set(record.gid, time)
+    }
+    return index
+  }, [births, history])
+  const completedAt = useMemo(
+    () =>
+      new Map(history.flatMap((record) => (record.completed_at ? [[record.gid, record.completed_at] as const] : []))),
+    [history],
+  )
+
+  useEffect(() => {
+    if (!databaseReady) return
+    const fresh = snapshot.tasks.filter((task) => !observed.current.has(task.gid))
+    if (!fresh.length) return
+    for (const task of fresh) observed.current.add(task.gid)
+    void invoke<[string, string][]>('history_load_births')
+      .then((entries) => setBirths(new Map(entries)))
+      .catch(() => {
+        for (const task of fresh) observed.current.delete(task.gid)
+      })
+  }, [databaseReady, snapshot.tasks])
+
+  const rowTime = useMemo(
+    () =>
+      new Intl.DateTimeFormat(chinese ? 'zh-CN' : undefined, {
+        month: 'numeric',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    [chinese],
+  )
 
   const counts = useMemo(
     () => ({
@@ -170,14 +264,14 @@ export function Desktop({ config: initialConfig }: Props) {
     const list = tasks.filter(
       (task) => matches(task, view) && (!term || taskName(task).toLocaleLowerCase().includes(term)),
     )
-    if (sort === 'name') list.sort((a, b) => taskName(a).localeCompare(taskName(b)))
-    if (sort === 'size') list.sort((a, b) => Number(b.totalLength) - Number(a.totalLength))
-    if (sort === 'speed') list.sort((a, b) => Number(b.downloadSpeed) - Number(a.downloadSpeed))
-    if (sort === 'progress') list.sort((a, b) => progress(b) - progress(a))
-    if (sort === 'oldest') list.reverse()
-    if (sort === 'manual' && isScope(view)) applyManualOrder(list, config.taskManualOrder[view], () => undefined)
+    if (sort === 'manual') {
+      applyManualOrder(list, config.taskManualOrder[view], (fresh) => sortTasks(fresh, 'added-at', 'desc', addedAt))
+      if (sortDirection === 'asc') list.reverse()
+    } else {
+      sortTasks(list, sort, sortDirection, addedAt, completedAt)
+    }
     return list
-  }, [tasks, view, query, sort, config.taskManualOrder])
+  }, [tasks, view, query, sort, sortDirection, config.taskManualOrder, addedAt, completedAt])
   const pageSize = Math.max(1, config.taskPageSize || 20)
   const activePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / pageSize)))
   const pageTasks = filtered.slice((activePage - 1) * pageSize, activePage * pageSize)
@@ -210,12 +304,17 @@ export function Desktop({ config: initialConfig }: Props) {
     }
   }, [inspectedGids])
 
+  const showDownloading = useRef(config.newTaskShowDownloading)
+  showDownloading.current = config.newTaskShowDownloading
   const orderSaving = useRef(false)
   async function moveTask(from: string, offset: -1 | 1) {
     if (orderSaving.current || sort !== 'manual' || query.trim()) return
     const moved = stepManualOrder(filtered, from, offset)
     if (!moved) return
-    const taskManualOrder = { ...config.taskManualOrder, [view]: moved.order }
+    const taskManualOrder = {
+      ...config.taskManualOrder,
+      [view]: sortDirection === 'asc' ? [...moved.order].reverse() : moved.order,
+    }
     orderSaving.current = true
     try {
       await persistPreferencePatch({ taskManualOrder })
@@ -238,6 +337,17 @@ export function Desktop({ config: initialConfig }: Props) {
       if (!controller.signal.aborted)
         notices.notify(errorText(error), { id: 'action-error', tone: 'error', position: 'bottom-right' })
     }
+    let historyTimer: ReturnType<typeof setTimeout>
+    const refreshHistory = () => {
+      clearTimeout(historyTimer)
+      historyTimer = setTimeout(() => {
+        void invoke<HistoryRecord[]>('history_get_records', { status: null })
+          .then((records) => {
+            if (!controller.signal.aborted) setHistory(records)
+          })
+          .catch(report)
+      }, 150)
+    }
     async function dispatch(action: string) {
       if (action === 'new-task') await invoke('add_window_open', { batch: { manual: true } })
       else if (action === 'open-torrent') {
@@ -250,8 +360,8 @@ export function Desktop({ config: initialConfig }: Props) {
       else if (action === 'show-downloads') {
         setPanel(null)
         setView('all')
-      } else if (action === 'release-notes') await openUrl('https://github.com/AnInsomniacy/rayburst/releases')
-      else if (action === 'report-issue') await openUrl('https://github.com/AnInsomniacy/rayburst/issues')
+      } else if (action === 'release-notes') await openUrl('https://github.com/Robert-Stackflow/Faster/releases')
+      else if (action === 'report-issue') await openUrl('https://github.com/Robert-Stackflow/Faster/issues')
     }
     const onAction = (action: string) => {
       void dispatch(action).catch(report)
@@ -281,9 +391,16 @@ export function Desktop({ config: initialConfig }: Props) {
         ),
         observe<string>('tray-menu-action', onAction, controller.signal),
         observe<string>('menu-event', onAction, controller.signal),
+        observe('task-monitor:complete', refreshHistory, controller.signal),
+        observe('task-monitor:p2p-download-complete', refreshHistory, controller.signal),
+        observe('task-monitor:error', refreshHistory, controller.signal),
         observe(
           'add-window:submitted',
           () => {
+            if (showDownloading.current) selectView('progress')
+            void invoke<[string, string][]>('history_load_births')
+              .then((entries) => setBirths(new Map(entries)))
+              .catch(report)
             void commands.refresh().then(setSnapshot).catch(report)
           },
           controller.signal,
@@ -292,6 +409,7 @@ export function Desktop({ config: initialConfig }: Props) {
       const actions = await invoke<{ channel: string; action: string }[]>('take_pending_frontend_actions')
       for (const entry of actions) await dispatch(entry.action).catch(report)
       await invoke('database_initialize')
+      if (!controller.signal.aborted) setDatabaseReady(true)
       const state = await ensureEngine(initialConfig).catch(
         (e: unknown): EngineState => ({ phase: 'failed', error: errorText(e) }),
       )
@@ -311,7 +429,7 @@ export function Desktop({ config: initialConfig }: Props) {
       }
       const drop = await getCurrentWebviewWindow().onDragDropEvent(({ payload }) => {
         if (payload.type === 'drop') {
-          const links = payload.paths.filter((path) => /\.torrent$/i.test(path))
+          const links = payload.paths.filter((path) => /\.(?:torrent|meta4)$/i.test(path))
           if (links.length) void invoke('add_window_open', { batch: { links } }).catch(report)
         }
       })
@@ -320,7 +438,10 @@ export function Desktop({ config: initialConfig }: Props) {
     }
     void start().catch(report)
     void getVersion().then(setVersion).catch(report)
-    return () => controller.abort()
+    return () => {
+      clearTimeout(historyTimer)
+      controller.abort()
+    }
   }, [initialConfig])
 
   useEffect(() => {
@@ -403,14 +524,17 @@ export function Desktop({ config: initialConfig }: Props) {
     failed: t('Failed', '失败'),
   }
   const sorts: [Sort, string][] = [
-    ['latest', t('Default order', '默认顺序')],
+    ['added-at', t('Added time', '添加时间')],
+    ['completed-at', t('Completion time', '完成时间')],
     ['manual', t('Manual order', '手动排序')],
     ['name', t('Name', '名称')],
     ['size', t('Size', '大小')],
     ['speed', t('Speed', '速度')],
     ['progress', t('Progress', '进度')],
-    ['oldest', t('Oldest first', '最早优先')],
   ]
+  const sortLabel = sorts.find(([key]) => key === sort)?.[1]
+  const SortIcon = sortIcons[sort]
+  const DirectionIcon = sortDirection === 'asc' ? ArrowUp : ArrowDown
   const queueTitle = t('Download queue', '任务队列')
   useEffect(() => {
     const handle = (e: KeyboardEvent) => {
@@ -430,7 +554,7 @@ export function Desktop({ config: initialConfig }: Props) {
         ready
       ) {
         e.preventDefault()
-        setNewDownload(true)
+        openDownload()
       }
     }
     const paste = (e: ClipboardEvent) => {
@@ -455,10 +579,20 @@ export function Desktop({ config: initialConfig }: Props) {
       window.removeEventListener('paste', paste)
     }
   }, [ready])
+  function openDownload() {
+    void perform(() => invoke('add_window_open', { batch: { manual: true } }), false)
+  }
+  async function showInFolder(task: Aria2Task) {
+    const target = await resolveOpenTarget(task)
+    const unavailable = ['missing', 'inaccessible'].includes(fileStates[task.gid])
+    if (target && target !== task.dir && !unavailable) return commands.showInFolder(target)
+    if (task.dir) return commands.openPath(task.dir)
+    showLocation(task)
+  }
   function showRename(task: Aria2Task) {
     setNewName(taskName(task))
     setRenameError('')
-    setRename(task)
+    setTaskDialog({ kind: 'rename', task })
   }
   async function moveFile(task: Aria2Task) {
     const dir = await open({ directory: true, multiple: false, defaultPath: task.dir || undefined })
@@ -466,20 +600,20 @@ export function Desktop({ config: initialConfig }: Props) {
   }
   function primaryAction(task: Aria2Task) {
     if (task.selectionPrompt)
-      return { label: t('Select files', '选文件'), Icon: ListTree, run: () => inspect(task, 'files') }
+      return { label: t('Select files', '选文件'), Icon: ListTree, run: () => inspect(task, 'status') }
     if (task.media?.state === 'awaiting-selection')
       return { label: t('Select tracks', '选轨道'), Icon: Music2, run: () => inspect(task, 'tracks') }
     if (fileStates[task.gid] === 'missing')
-      return { label: t('File location', '文件位置'), Icon: Search, run: () => setLocation(task) }
+      return { label: t('File location', '文件位置'), Icon: Search, run: () => showLocation(task) }
     if (checkTaskIsSharing(task) || task.status === 'complete')
       return {
         label: t('Open file', '打开文件'),
-        Icon: FolderOpen,
+        Icon: ExternalLink,
         run: () =>
           void perform(async () => {
             const target = await resolveOpenTarget(task)
             if (target) await commands.openPath(target)
-            else inspect(task, 'files')
+            else showLocation(task)
           }, false),
       }
     if (task.status === 'active' || task.status === 'waiting')
@@ -488,10 +622,14 @@ export function Desktop({ config: initialConfig }: Props) {
       return { label: t('Resume', '继续'), Icon: Play, run: () => void perform(() => commands.resume(task.gid)) }
     return { label: t('Retry', '重试'), Icon: RefreshCw, run: () => void perform(() => retryDownload(task, 'retry')) }
   }
+  async function downloadAgain(task: Aria2Task) {
+    await retryDownload(task, 'redownload')
+    setView((current) => (current === 'completed' || current === 'failed' ? 'all' : current))
+  }
+
   function taskActions(task: Aria2Task) {
     const path = task.files.find((file) => file.path)?.path
     const uri = task.files.flatMap((file) => file.uris ?? []).find((item) => item.uri)?.uri
-    const terminal = task.status === 'complete' || task.status === 'error' || task.status === 'removed'
     const choose = () => inspect(task)
     const position = sort === 'manual' && !query.trim() ? filtered.findIndex((item) => item.gid === task.gid) : -1
     return [
@@ -512,17 +650,23 @@ export function Desktop({ config: initialConfig }: Props) {
             },
           ]
         : []),
-      ...(task.status === 'complete' && (uri || task.bittorrent || task.media)
+      ...((task.status === 'complete' || task.status === 'removed') && canRestart(task)
         ? [
             {
               label: t('Download again', '重新下载'),
               icon: <RefreshCw size={15} />,
-              action: () => void perform(() => retryDownload(task, 'redownload')),
+              action: () => void perform(() => downloadAgain(task)),
             },
           ]
         : []),
       ...(task.bittorrent && task.status !== 'complete' && (task.files.length > 1 || task.selectionPrompt)
-        ? [{ label: t('Select files', '选择文件'), icon: <ListTree size={15} />, action: () => inspect(task, 'files') }]
+        ? [
+            {
+              label: t('Select files', '选择文件'),
+              icon: <ListTree size={15} />,
+              action: () => inspect(task, 'status'),
+            },
+          ]
         : []),
       ...(task.media && task.media.tracks?.length
         ? [
@@ -547,7 +691,7 @@ export function Desktop({ config: initialConfig }: Props) {
             {
               label: t('File location', '文件位置'),
               icon: <FolderOpen size={15} />,
-              action: () => setLocation(task),
+              action: () => showLocation(task),
             },
           ]
         : []),
@@ -587,20 +731,6 @@ export function Desktop({ config: initialConfig }: Props) {
             },
           ]
         : []),
-      ...(terminal
-        ? [
-            {
-              label: t('Remove record', '删除任务记录'),
-              icon: <Trash2 size={15} />,
-              danger: true,
-              action: () =>
-                setConfirmation({
-                  title: t('Remove this record?', '删除此任务记录？'),
-                  action: () => commands.removeRecord(task.gid),
-                }),
-            },
-          ]
-        : []),
       {
         label: t('Delete task', '删除任务'),
         icon: <Trash2 size={15} />,
@@ -613,15 +743,89 @@ export function Desktop({ config: initialConfig }: Props) {
     ]
   }
 
+  async function removeTasksFromQueue(list: Aria2Task[]) {
+    const result = await invoke<{ failed: { gid: string; message: string }[] }>('aria2_batch_delete_tasks', {
+      tasks: list.map((task) => ({ gid: task.gid, deleteMode: null })),
+    })
+    if (result.failed.length) {
+      notices.notify(
+        t(
+          'Some tasks could not be removed. ' + result.failed[0]?.message,
+          '部分任务未能移除。' + result.failed[0]?.message,
+        ),
+        { tone: 'error', position: 'bottom-right' },
+      )
+    }
+  }
+
+  function confirmTaskCleanup(list: Aria2Task[], title: string) {
+    if (!list.length) return
+    setConfirmation({
+      title: title + ' (' + list.length + ')',
+      description: t('Downloaded files will be kept.', '已下载的文件会保留。'),
+      action: () => removeTasksFromQueue(list),
+    })
+  }
+
+  function cleanupActions(list: Aria2Task[]) {
+    const failed = list.filter((task) => task.status === 'error')
+    const completed = list.filter((task) => task.status === 'complete')
+    const stopped = list.filter((task) => ['complete', 'error', 'removed'].includes(task.status))
+    return [
+      {
+        label: t('Clear failed tasks', '清空失败任务'),
+        icon: <CircleX size={16} />,
+        disabled: !ready || !failed.length,
+        danger: true,
+        action: () => confirmTaskCleanup(failed, t('Clear failed tasks?', '清空失败任务？')),
+      },
+      {
+        label: t('Clear completed tasks', '清空已完成任务'),
+        icon: <CircleCheck size={16} />,
+        disabled: !ready || !completed.length,
+        danger: true,
+        action: () => confirmTaskCleanup(completed, t('Clear completed tasks?', '清空已完成任务？')),
+      },
+      {
+        label: t('Clear stopped tasks', '清空已停止任务'),
+        icon: <Square size={16} />,
+        disabled: !ready || !stopped.length,
+        danger: true,
+        action: () =>
+          confirmTaskCleanup(
+            stopped,
+            t('Clear completed, failed and removed tasks?', '清空已完成、失败和已移除的任务？'),
+          ),
+      },
+      {
+        label: t('Clean up tasks with missing files', '清理文件缺失任务'),
+        icon: <FileX size={16} />,
+        disabled: !ready || !stopped.length,
+        danger: true,
+        action: () =>
+          void perform(async () => {
+            const missing: Aria2Task[] = []
+            for (let offset = 0; offset < stopped.length; offset += 1000) {
+              const batch = stopped.slice(offset, offset + 1000)
+              const states = await commands.fileStates(batch.map((task) => task.gid))
+              missing.push(...batch.filter((task) => states[task.gid] === 'missing'))
+            }
+            if (missing.length) {
+              confirmTaskCleanup(missing, t('Remove tasks with missing files?', '移除文件缺失的任务？'))
+            } else {
+              notices.notify(t('No tasks with missing files', '没有文件缺失的任务'), { position: 'bottom-right' })
+            }
+          }, false),
+      },
+    ]
+  }
+
   function bulkActions() {
     const list = selected
     const confirm = (count: number, title: string, action: () => Promise<unknown>) => () =>
       setConfirmation({ title: title + ' (' + count + ')', action })
     const shared = list.filter(checkTaskIsSharing)
     const recordings = list.filter((task) => task.media?.live === 'true' && task.status === 'active')
-    const terminal = list.filter(
-      (task) => task.status === 'complete' || task.status === 'error' || task.status === 'removed',
-    )
     return [
       {
         label: t('Pause', '暂停'),
@@ -657,40 +861,14 @@ export function Desktop({ config: initialConfig }: Props) {
           invoke('aria2_batch_finish_media', { gids: recordings.map((task) => task.gid) }),
         ),
       },
-      {
-        label: t('Remove missing-file records', '清理文件缺失记录'),
-        disabled: !terminal.length,
-        danger: true,
-        action: () =>
-          void perform(async () => {
-            const states = await commands.fileStates(terminal.map((task) => task.gid))
-            const missing = terminal.filter((task) => states[task.gid] === 'missing')
-            if (!missing.length) {
-              notices.notify(t('No missing files', '没有文件缺失的记录'), { position: 'bottom-right' })
-              return
-            }
-            confirm(missing.length, t('Remove records for missing files?', '清理文件缺失记录？'), () =>
-              Promise.all(missing.map((task) => commands.removeRecord(task.gid))),
-            )()
-          }, false),
-      },
-      {
-        label: t('Remove finished records', '清理已停止记录'),
-        disabled: !terminal.length,
-        danger: true,
-        action: confirm(terminal.length, t('Remove these finished records?', '清理这些已停止记录？'), () =>
-          Promise.all(terminal.map((task) => commands.removeRecord(task.gid))),
-        ),
-      },
+      ...cleanupActions(list),
       {
         label: t('Delete selected tasks', '删除所选任务'),
         disabled: !list.length,
         danger: true,
-        action: confirm(list.length, t('Delete these tasks and keep their files?', '删除这些任务并保留文件？'), () =>
-          invoke('aria2_batch_delete_tasks', { tasks: list.map((task) => ({ gid: task.gid, deleteMode: null })) }),
-        ),
+        action: () =>
+          confirmTaskCleanup(list, t('Delete these tasks and keep their files?', '删除这些任务并保留文件？')),
       },
-      { label: t('Clear selection', '清除选择'), disabled: !list.length, action: () => setSelection([]) },
     ]
   }
 
@@ -724,6 +902,7 @@ export function Desktop({ config: initialConfig }: Props) {
 
   const selectionActions = bulkActions()
   const deleteSelection = selectionActions[selectionActions.length - 1]
+  const queueCleanupActions = cleanupActions(tasks)
   return (
     <ThemeProvider appearance={appearance}>
       <UIProvider locale={chinese ? 'zh-CN' : 'en-US'}>
@@ -789,12 +968,20 @@ export function Desktop({ config: initialConfig }: Props) {
                         ]}
                       />
                     )}
-                    <IconButton label={t('Settings', '设置')} onClick={() => settings()}>
-                      <Settings2 size={17} />
-                    </IconButton>
                     <QueueMenu
                       label={t('Application menu', '应用菜单')}
                       items={[
+                        {
+                          label: t('New download', '新建下载'),
+                          icon: <Plus size={15} />,
+                          disabled: !ready,
+                          action: openDownload,
+                        },
+                        {
+                          label: t('Settings', '设置'),
+                          icon: <SettingsIcon size={15} />,
+                          action: () => settings(),
+                        },
                         {
                           label: t('Refresh queue', '刷新队列'),
                           icon: <RefreshCw size={15} />,
@@ -806,29 +993,14 @@ export function Desktop({ config: initialConfig }: Props) {
                           action: () => setPanel('extension'),
                         },
                         { label: t('About', '关于'), icon: <Info size={15} />, action: () => setPanel('about') },
-                        {
-                          label: config.speedLimitEnabled
-                            ? t('Disable speed limits', '关闭限速')
-                            : t('Enable speed limits', '开启限速'),
-                          icon: <Gauge size={15} />,
-                          action: () =>
-                            void perform(async () => {
-                              const next = { ...config, speedLimitEnabled: !config.speedLimitEnabled }
-                              await saveConfig(next)
-                              setConfig(next)
-                            }, false),
-                        },
                       ]}
                     />
-                    <Button variant="primary" size="small" disabled={!ready} onClick={() => setNewDownload(true)}>
-                      <Plus size={15} />
-                      {t('New download', '新建下载')}
-                    </Button>
                   </div>
                 }
                 windowControls={
                   !config.systemTitleBar && (
                     <div className="desktop-window-actions">
+                      <Divider orientation="vertical" inset={6} spacing={4} />
                       <IconButton
                         label={t('Minimize', '最小化')}
                         size="small"
@@ -852,12 +1024,18 @@ export function Desktop({ config: initialConfig }: Props) {
               />
             </div>
             <main className="queue-workspace">
-              <TransferStrip snapshot={snapshot} iec={config.iecSizeUnits} t={t} />
-              <div className="queue-heading">
-                <h1>
-                  {queueTitle} <Badge>{tasks.length}</Badge>
-                </h1>
-                <div className="button-row">
+              <div className="queue-toolbar">
+                <Segmented
+                  label={t('Filter downloads', '任务筛选')}
+                  value={view}
+                  onChange={selectView}
+                  options={scopes.map((id) => ({
+                    value: id,
+                    label: scopeNames[id],
+                    count: counts[id],
+                  }))}
+                />
+                <div className="queue-tools">
                   <div className="queue-search-wrap">
                     <SearchField
                       aria-keyshortcuts="Control+k Meta+k"
@@ -873,10 +1051,10 @@ export function Desktop({ config: initialConfig }: Props) {
                     />
                     {!query && <kbd aria-hidden="true">{/Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>}
                   </div>
-                  {filtered.length > 1 && (
+                  <div className="queue-sort" role="group" aria-label={t('Sort downloads', '任务排序')}>
                     <QueueMenu
-                      label={t('Sort', '排序')}
-                      icon={<SlidersHorizontal size={16} />}
+                      label={t('Sort by', '排序方式') + ' · ' + sortLabel}
+                      icon={<SortIcon size={16} />}
                       items={sorts.map(([key, label]) => ({
                         label,
                         icon: key === sort ? <Check size={15} /> : undefined,
@@ -887,50 +1065,85 @@ export function Desktop({ config: initialConfig }: Props) {
                         },
                       }))}
                     />
-                  )}
-                </div>
-              </div>
-              <div className="queue-filters">
-                <Segmented
-                  label={t('Filter downloads', '任务筛选')}
-                  value={view}
-                  onChange={selectView}
-                  options={scopes.map((id) => ({
-                    value: id,
-                    label: scopeNames[id],
-                    count: counts[id],
-                  }))}
-                />
-                {!!pageTasks.length && (
-                  <Button
+                    <Divider orientation="vertical" inset={5} />
+                    <IconButton
+                      size="small"
+                      label={
+                        sortDirection === 'asc'
+                          ? t('Ascending · switch to descending', '升序 · 切换为降序')
+                          : t('Descending · switch to ascending', '降序 · 切换为升序')
+                      }
+                      onClick={() => {
+                        setSortDirection((direction) => (direction === 'asc' ? 'desc' : 'asc'))
+                        setPage(1)
+                        setSelection([])
+                      }}
+                    >
+                      <DirectionIcon size={15} />
+                    </IconButton>
+                  </div>
+
+                  <IconButton
                     size="small"
-                    variant="ghost"
+                    label={selecting ? t('Exit selection', '退出选择') : t('Batch select', '批量选择')}
                     aria-pressed={selecting}
+                    disabled={!pageTasks.length && !selecting}
                     onClick={() => {
                       setSelecting(!selecting)
                       setSelection([])
                     }}
                   >
-                    <ListChecks size={15} />
-                    {selecting ? t('Done', '退出选择') : t('Select', '批量选择')}
-                  </Button>
-                )}
+                    <ListChecks size={16} />
+                  </IconButton>
+                  <div className="queue-shortcuts" role="group" aria-label={t('Queue shortcuts', '队列快捷操作')}>
+                    <Divider orientation="vertical" inset={6} />
+                    <IconButton
+                      size="small"
+                      label={t('Pause all tasks', '全部暂停')}
+                      disabled={
+                        !ready || !snapshot.tasks.some((task) => task.status === 'active' || task.status === 'waiting')
+                      }
+                      onClick={() => void perform(commands.pauseAll)}
+                    >
+                      <Pause size={16} />
+                    </IconButton>
+                    <IconButton
+                      size="small"
+                      label={t('Resume all tasks', '全部恢复')}
+                      disabled={!ready || !snapshot.tasks.some((task) => task.status === 'paused')}
+                      onClick={() => void perform(commands.resumeAll)}
+                    >
+                      <Play size={16} />
+                    </IconButton>
+                    <div className="queue-cleanup-buttons">
+                      {queueCleanupActions.map((action) => (
+                        <Tooltip key={action.label} content={action.label}>
+                          <IconButton
+                            size="small"
+                            label={action.label}
+                            disabled={action.disabled}
+                            onClick={action.action}
+                          >
+                            {action.icon}
+                          </IconButton>
+                        </Tooltip>
+                      ))}
+                    </div>
+                    <div className="queue-cleanup-menu">
+                      <QueueMenu
+                        label={t('Clean up tasks', '清理任务')}
+                        icon={<Trash2 size={16} />}
+                        items={queueCleanupActions}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <FloatingActionBar
                 className="selection-dock"
                 label={t('Batch actions', '批量操作')}
-                open={
-                  selecting &&
-                  !!pageTasks.length &&
-                  !panel &&
-                  !detail &&
-                  !confirmation &&
-                  !newDownload &&
-                  !remove &&
-                  !rename &&
-                  !location
-                }
-                bottom={16}
+                open={selecting && !!pageTasks.length && !panel && !taskDialog && !confirmation && !remove}
+                style={{ bottom: 'calc(var(--transfer-status-height) + 12px)' }}
               >
                 <div className="dock-selection">
                   <Checkbox
@@ -995,7 +1208,11 @@ export function Desktop({ config: initialConfig }: Props) {
                     <TableMarkup.Thead>
                       <TableMarkup.Tr>
                         <TableMarkup.Th>{t('File name', '文件名称')}</TableMarkup.Th>
-                        <TableMarkup.Th>{t('Transfer status', '传输状态')}</TableMarkup.Th>
+                        <TableMarkup.Th className="queue-col-size">{t('Size', '大小')}</TableMarkup.Th>
+                        <TableMarkup.Th className="queue-col-progress">{t('Progress', '进度')}</TableMarkup.Th>
+                        <TableMarkup.Th className="queue-col-speed">{t('Speed', '速度')}</TableMarkup.Th>
+                        <TableMarkup.Th className="queue-col-time">{t('Time', '时间')}</TableMarkup.Th>
+                        <TableMarkup.Th className="queue-col-status">{t('Status', '状态')}</TableMarkup.Th>
                         <TableMarkup.Th ta="right">{t('Actions', '操作')}</TableMarkup.Th>
                       </TableMarkup.Tr>
                     </TableMarkup.Thead>
@@ -1003,6 +1220,33 @@ export function Desktop({ config: initialConfig }: Props) {
                       {pageTasks.map((task) => {
                         const name = taskName(task)
                         const pct = Math.round(progress(task))
+                        const pieces = getDownloadPieces(task)
+                        const pieceSummary = pieces
+                          ? t('Pieces', '分片') + ' · ' + formatPieceSize(pieces, config.iecSizeUnits)
+                          : ''
+                        const size = Number(task.totalLength) > 0 ? bytes(task.totalLength, config.iecSizeUnits) : '—'
+                        const downloaded = bytes(task.completedLength, config.iecSizeUnits)
+                        const sharing = checkTaskIsSharing(task)
+                        const active = task.status === 'active'
+                        const showProgress =
+                          Boolean(pieces) || Number(task.totalLength) > 0 || task.status === 'complete'
+                        const showDownload =
+                          active && !sharing && !task.selectionPrompt && task.media?.state !== 'awaiting-selection'
+                        const showUpload = active && (sharing || Number(task.uploadSpeed) > 0)
+                        const downloadRate = showDownload ? bytes(task.downloadSpeed, config.iecSizeUnits) + '/s' : ''
+                        const uploadRate = showUpload ? bytes(task.uploadSpeed, config.iecSizeUnits) + '/s' : ''
+                        const eta = showDownload ? remaining(task) : '—'
+                        const record = historyByTask.get(task.gid)
+                        const completedAt =
+                          task.status === 'complete' && sort !== 'added-at' ? record?.completed_at : undefined
+                        const timestamp = completedAt || addedAt.get(task.gid)
+                        const date = timestamp ? new Date(timestamp) : undefined
+                        const dateLabel = date && Number.isFinite(date.getTime()) ? rowTime.format(date) : ''
+                        const timeLabel = completedAt ? t('Completed at', '完成于') : t('Added at', '添加于')
+                        const etaLabel = t('Remaining', '剩余')
+                        const briefTime = eta !== '—' ? etaLabel + ' ' + eta : dateLabel
+                        const hasRate = Boolean(downloadRate || uploadRate)
+                        const sizeLabel = size === '—' && Number(task.completedLength) > 0 ? downloaded : size
                         const primary = primaryAction(task)
                         return (
                           <TableMarkup.Tr
@@ -1035,66 +1279,128 @@ export function Desktop({ config: initialConfig }: Props) {
                                     />
                                   </span>
                                 </span>
-                                <button type="button" className="task-file" onClick={() => inspect(task)} title={name}>
-                                  <FileMark name={name} />
-                                  <span>
-                                    <strong>{name}</strong>
-                                    <small>
-                                      {fileTypeLabel(name, t)} ·{' '}
-                                      {task.status !== 'complete' &&
-                                        bytes(task.completedLength, config.iecSizeUnits) + ' / '}
-                                      {bytes(task.totalLength, config.iecSizeUnits)}
-                                      {task.bittorrent
-                                        ? ' · BT'
-                                        : task.ed2k
-                                          ? ' · eD2k'
-                                          : task.media
-                                            ? ' · ' + task.media.protocol.toUpperCase()
-                                            : ''}
-                                      {Number(task.connections) > 0
-                                        ? ' · ' + task.connections + ' ' + t('connections', '连接')
-                                        : ''}
-                                    </small>
-                                  </span>
-                                </button>
+                                <TaskNameTooltip name={name}>
+                                  <button type="button" className="task-file" onClick={() => inspect(task)}>
+                                    <FileMark name={name} />
+                                    <span>
+                                      <strong>{name}</strong>
+                                      <small>
+                                        {fileTypeLabel(name, t)}
+                                        <span className="queue-size-inline"> · {sizeLabel}</span>
+                                        {task.bittorrent
+                                          ? ' · BT'
+                                          : task.ed2k
+                                            ? ' · eD2k'
+                                            : task.media
+                                              ? ' · ' + task.media.protocol.toUpperCase()
+                                              : ''}
+                                        {Number(task.connections) > 0
+                                          ? ' · ' + task.connections + ' ' + t('connections', '连接')
+                                          : ''}
+                                      </small>
+                                      {pieces && <small className="queue-piece-inline">{pieceSummary}</small>}
+                                      {(briefTime || hasRate || (showProgress && task.status !== 'complete')) && (
+                                        <small className="queue-transfer-inline">
+                                          {showProgress && task.status !== 'complete' && (
+                                            <span className="queue-progress-inline">
+                                              {pct}%{(hasRate || briefTime) && ' · '}
+                                            </span>
+                                          )}
+                                          {hasRate && (
+                                            <span className="queue-speed-inline">
+                                              {[downloadRate && '↓ ' + downloadRate, uploadRate && '↑ ' + uploadRate]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                              {briefTime && ' · '}
+                                            </span>
+                                          )}
+                                          {briefTime}
+                                        </small>
+                                      )}
+                                    </span>
+                                  </button>
+                                </TaskNameTooltip>
                               </div>
                             </TableMarkup.Td>
-                            <TableMarkup.Td>
-                              <div className="queue-status">
-                                {task.status === 'active' &&
-                                !checkTaskIsSharing(task) &&
-                                !task.selectionPrompt &&
-                                task.media?.state !== 'awaiting-selection' ? (
-                                  <>
-                                    <div>
-                                      <span>
-                                        <ArrowDown size={12} />
-                                        {bytes(task.downloadSpeed, config.iecSizeUnits)}/s
-                                      </span>
-                                      <small title={remaining(task)}>{pct}%</small>
-                                    </div>
-                                    <Progress value={pct} label={name} />
-                                  </>
-                                ) : (
-                                  <Badge
-                                    tone={
-                                      task.status === 'error' || fileStates[task.gid] === 'missing'
-                                        ? 'warning'
-                                        : task.status === 'complete'
-                                          ? 'success'
-                                          : 'neutral'
-                                    }
-                                  >
-                                    {statusLabel(task)}
-                                  </Badge>
-                                )}
-                              </div>
+                            <TableMarkup.Td className="queue-col-size queue-metric">
+                              <span>{sizeLabel}</span>
+                              {task.status !== 'complete' && size !== '—' && Number(task.completedLength) > 0 && (
+                                <small>
+                                  {downloaded} {t('downloaded', '已下载')}
+                                </small>
+                              )}
+                            </TableMarkup.Td>
+                            <TableMarkup.Td className="queue-col-progress queue-metric">
+                              {showProgress ? (
+                                <div className="queue-progress-cell">
+                                  <div className="queue-progress">
+                                    <DownloadProgressBar task={task} pieces={pieces} value={pct} label={name} compact />
+                                    <span>{pct}%</span>
+                                  </div>
+                                  {pieces && <small>{pieceSummary}</small>}
+                                </div>
+                              ) : (
+                                '—'
+                              )}
+                            </TableMarkup.Td>
+                            <TableMarkup.Td className="queue-col-speed queue-metric">
+                              {downloadRate && (
+                                <span className="queue-rate">
+                                  <ArrowDown size={12} aria-label={t('Download', '下载')} />
+                                  {downloadRate}
+                                </span>
+                              )}
+                              {uploadRate && (
+                                <span className="queue-rate">
+                                  <ArrowUp size={12} aria-label={t('Upload', '上传')} />
+                                  {uploadRate}
+                                </span>
+                              )}
+                              {!downloadRate && !uploadRate && '—'}
+                            </TableMarkup.Td>
+                            <TableMarkup.Td className="queue-col-time queue-metric">
+                              {eta !== '—' ? (
+                                <span>
+                                  {etaLabel} {eta}
+                                </span>
+                              ) : dateLabel ? (
+                                <Tooltip content={timeLabel + ' ' + date?.toLocaleString()}>
+                                  <time dateTime={timestamp} tabIndex={0}>
+                                    {dateLabel}
+                                  </time>
+                                </Tooltip>
+                              ) : (
+                                '—'
+                              )}
+                              {eta === '—' && dateLabel && <small>{timeLabel}</small>}
+                            </TableMarkup.Td>
+                            <TableMarkup.Td className="queue-col-status">
+                              <Badge
+                                tone={
+                                  task.status === 'error' || fileStates[task.gid] === 'missing'
+                                    ? 'warning'
+                                    : task.status === 'complete'
+                                      ? 'success'
+                                      : 'neutral'
+                                }
+                              >
+                                {statusLabel(task)}
+                              </Badge>
                             </TableMarkup.Td>
                             <TableMarkup.Td>
                               <div className="task-actions">
                                 <IconButton size="small" label={primary.label} onClick={primary.run}>
                                   <primary.Icon size={17} />
                                 </IconButton>
+                                {(task.dir || task.files.some((file) => file.path)) && (
+                                  <IconButton
+                                    size="small"
+                                    label={t('Show in folder', '在文件夹中显示')}
+                                    onClick={() => void perform(() => showInFolder(task), false)}
+                                  >
+                                    <FolderOpen size={17} />
+                                  </IconButton>
+                                )}
                                 <QueueMenu
                                   label={t('More actions', '更多操作') + ' ' + name}
                                   items={taskActions(task)}
@@ -1158,17 +1464,16 @@ export function Desktop({ config: initialConfig }: Props) {
                 />
               )}
             </main>
+            <TransferStatusBar snapshot={snapshot} ready={ready} iec={config.iecSizeUnits} t={t} />
             {usedSettings && (
-              <Suspense fallback={null}>
-                <Settings
-                  open={panel === 'settings'}
-                  target={settingsTarget}
-                  onClose={() => setPanel(null)}
-                  config={config}
-                  text={t}
-                  onSave={setConfig}
-                />
-              </Suspense>
+              <Settings
+                open={panel === 'settings'}
+                target={settingsTarget}
+                onClose={() => setPanel(null)}
+                config={config}
+                text={t}
+                onSave={setConfig}
+              />
             )}
             {(panel === 'extension' || panel === 'about') && (
               <ProductDialog
@@ -1182,18 +1487,6 @@ export function Desktop({ config: initialConfig }: Props) {
               />
             )}
           </div>
-          {newDownload && (
-            <DownloadForm
-              config={config}
-              text={t}
-              onClose={() => setNewDownload(false)}
-              onSubmitted={() => {
-                setNewDownload(false)
-                if (config.newTaskShowDownloading) selectView('progress')
-                void perform(commands.refresh)
-              }}
-            />
-          )}
           {location && (
             <FileLocation
               key={location.gid}
@@ -1202,15 +1495,15 @@ export function Desktop({ config: initialConfig }: Props) {
               engineOwned={snapshot.tasks.some((item) => item.gid === location.gid)}
               iec={config.iecSizeUnits}
               text={t}
-              onClose={() => setLocation(null)}
+              onClose={() => setTaskDialog(null)}
               onRename={showRename}
               onMove={async (task) => {
                 await moveFile(task)
                 await perform(commands.refresh)
               }}
               onRetry={async (task) => {
-                await retryDownload(task, 'redownload')
-                setLocation(null)
+                await downloadAgain(task)
+                setTaskDialog(null)
                 await perform(commands.refresh)
               }}
             />
@@ -1221,7 +1514,7 @@ export function Desktop({ config: initialConfig }: Props) {
               title={t('Rename file', '重命名文件')}
               busy={renaming}
               onClose={() => {
-                if (!renaming) setRename(null)
+                if (!renaming) setTaskDialog(null)
               }}
               footer={
                 <Button
@@ -1231,7 +1524,7 @@ export function Desktop({ config: initialConfig }: Props) {
                     setRenaming(true)
                     try {
                       await invoke('rename_completed_file', { gid: rename.gid, name: newName.trim() })
-                      setRename(null)
+                      setTaskDialog(null)
                       await perform(commands.refresh)
                     } catch (e) {
                       setRenameError(errorText(e))
@@ -1251,15 +1544,15 @@ export function Desktop({ config: initialConfig }: Props) {
           {detail && (
             <TaskDetails
               key={detail.gid}
-              initialTab={detailTab}
+              initialTab={taskDialog?.tab ?? 'general'}
               snapshot={snapshot.tasks.find((t) => t.gid === detail.gid)}
               initial={tasks.find((item) => item.gid === detail.gid) ?? detail}
               history={history.find((item) => item.gid === detail.gid)}
               statusText={statusLabel(tasks.find((item) => item.gid === detail.gid) ?? detail)}
-              onLocation={setLocation}
+              onLocation={showLocation}
               config={config}
               text={t}
-              onClose={() => setDetail(null)}
+              onClose={() => setTaskDialog(null)}
             />
           )}
           {closeChoice && (
@@ -1317,19 +1610,21 @@ export function Desktop({ config: initialConfig }: Props) {
                 </div>
               }
             >
-              <p>{confirmation.title}</p>
+              {confirmation.description && <p>{confirmation.description}</p>}
             </Dialog>
           )}
           {remove && (
             <Dialog
               open
-              title={t('Remove this download?', '移除这个任务？')}
+              title={t('Remove download', '移除下载任务')}
+              size="small"
+              initialFocus={cancelRemoval}
               variant="confirm"
               tone="danger"
               onClose={() => setRemove(null)}
               footer={
                 <div className="button-row">
-                  <Button variant="secondary" onClick={() => setRemove(null)}>
+                  <Button ref={cancelRemoval} variant="secondary" onClick={() => setRemove(null)}>
                     {t('Cancel', '取消')}
                   </Button>
                   <Button
@@ -1342,12 +1637,21 @@ export function Desktop({ config: initialConfig }: Props) {
                       )
                     }}
                   >
-                    {t('Remove', '移除')}
+                    {removeFiles ? t('Remove and delete files', '移除并删除文件') : t('Remove task', '移除任务')}
                   </Button>
                 </div>
               }
             >
-              <p className="wrap-text">{taskName(remove)}</p>
+              <div className="remove-task-summary">
+                <FileMark name={taskName(remove)} />
+                <div>
+                  <strong>{taskName(remove)}</strong>
+                  <small>
+                    {fileTypeLabel(taskName(remove), t)}
+                    {Number(remove.totalLength) > 0 && ' · ' + bytes(remove.totalLength, config.iecSizeUnits)}
+                  </small>
+                </div>
+              </div>
               <Checkbox
                 label={t('Also delete downloaded files', '同时删除已下载文件')}
                 checked={removeFiles}

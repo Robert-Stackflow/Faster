@@ -67,7 +67,6 @@ pub enum FrontendActionKind {
     ShowDownloads,
     #[cfg(target_os = "macos")]
     OpenTorrent,
-    #[cfg(target_os = "macos")]
     Preferences,
     #[cfg(target_os = "macos")]
     ReleaseNotes,
@@ -84,7 +83,6 @@ impl FrontendActionKind {
             Self::ShowDownloads => "show-downloads",
             #[cfg(target_os = "macos")]
             Self::OpenTorrent => "open-torrent",
-            #[cfg(target_os = "macos")]
             Self::Preferences => "preferences",
             #[cfg(target_os = "macos")]
             Self::ReleaseNotes => "release-notes",

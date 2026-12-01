@@ -12,6 +12,8 @@ pub struct ExternalRequestHeader {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExternalDownloadInput {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub observation: Option<crate::services::downloads::ProbeRecord>,
     pub request_id: Option<String>,
     pub filename_source: Option<crate::services::downloads::contracts::FilenameSource>,
     pub url: String,
@@ -211,6 +213,7 @@ mod tests {
                 .lock()
                 .expect("pending external input state poisoned");
             inner.queue.push(ExternalDownloadInput {
+                observation: None,
                 request_id: None,
                 filename_source: None,
                 url: "https://example.com/file.zip".to_string(),
@@ -259,6 +262,7 @@ mod tests {
                 .lock()
                 .expect("pending external input state poisoned");
             inner.queue.push(ExternalDownloadInput {
+                observation: None,
                 request_id: None,
                 filename_source: None,
                 url: "https://example.com/file.zip".to_string(),

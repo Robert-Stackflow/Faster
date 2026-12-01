@@ -23,9 +23,6 @@ mod webkit;
 #[cfg(windows)]
 pub use engine::windows_process::prepare_install;
 
-#[cfg(windows)]
-mod association_cleanup;
-
 use crate::commands::power::ShutdownCancelState;
 use crate::commands::updater::{DownloadedUpdate, UpdateCancelState};
 use engine::EngineState;
@@ -148,11 +145,14 @@ pub(crate) fn restore_window_state_if_enabled(
 ) {
     use tauri_plugin_window_state::WindowExt;
 
-    if !keep_window_state_enabled(app) {
+    let flags = if keep_window_state_enabled(app) {
+        window_state_flags()
+    } else if window.label() == "main" {
+        tauri_plugin_window_state::StateFlags::SIZE
+    } else {
         return;
-    }
-
-    if let Err(e) = window.restore_state(window_state_flags()) {
+    };
+    if let Err(e) = window.restore_state(flags) {
         log::warn!(
             "window-state:restore-failed label={} error={}",
             window.label(),
@@ -322,12 +322,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     native_messaging::schedule_repair(app.handle());
     commands::protocol::repair_activation_protocol(app.handle());
     #[cfg(windows)]
-    {
-        let handle = app.handle().clone();
-        tauri::async_runtime::spawn_blocking(move || {
-            services::notification::register_app_identity(&handle);
-        });
-    }
+    services::notification::register_app_identity(handle);
     #[cfg(target_os = "macos")]
     {
         let m = menu::build_menu(handle)?;
@@ -362,6 +357,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(services::deep_link::PendingDeepLinkState::new());
     app.manage(services::external_input::PendingExternalInputState::new());
     app.manage(services::add_window::AddWindowState::default());
+    app.manage(services::add_window::ProgressWindows::default());
     app.manage(services::frontend_action::PendingFrontendActionState::new());
 
     // App lifecycle — tracks cold-start vs runtime phase for autostart
@@ -603,10 +599,7 @@ fn handle_run_event(app: &tauri::AppHandle, event: tauri::RunEvent) {
         tauri::RunEvent::ExitRequested { ref api, code, .. } => {
             log::info!("app:exit-requested code={:?}", code);
 
-            if code.is_none()
-                && (services::add_window::keeps_process(app)
-                    || services::float_window::keeps_process(app))
-            {
+            if code.is_none() && services::add_window::keeps_process(app) {
                 api.prevent_exit();
                 log::info!("app:exit-prevented reason=secondary-window-closed");
                 return;
@@ -680,11 +673,10 @@ pub fn run() {
     // Environment GTK and WebKitGTK read once, before any thread starts.
     appimage::prepare();
     webkit::prepare();
-    services::float_window::prepare_backend();
     // GTK names the window after the program: its Wayland app ID and X11
-    // class, which shells match to `Rayburst.desktop` for the icon (#745).
+    // class, which shells match to `Faster.desktop` for the icon (#745).
     #[cfg(target_os = "linux")]
-    gio::glib::set_prgname(Some("Rayburst"));
+    gio::glib::set_prgname(Some("Faster"));
 
     let log_level = read_log_level();
     let log_control = log_policy::LogLevelControl::new(log_level);
@@ -777,13 +769,9 @@ pub fn run() {
     builder = builder.plugin(tauri_plugin_deep_link::init());
     builder = builder.plugin(
         tauri_plugin_window_state::Builder::new()
+            .with_filter(|label| !label.starts_with(services::add_window::PROGRESS_PREFIX))
             .skip_initial_state("main")
-            // Built off the main thread; restored on it instead (#725).
-            .skip_initial_state(services::float_window::LABEL)
-            .with_denylist(&[
-                services::add_window::LABEL,
-                services::float_window::PANEL_LABEL,
-            ])
+            .with_denylist(&[services::add_window::LABEL])
             .with_state_flags(window_state_flags())
             .build(),
     );
@@ -868,8 +856,11 @@ pub fn run() {
             commands::add_window_prepare,
             commands::add_window_present,
             commands::add_window_screen_height,
+            services::add_window::progress_window_open,
+            services::add_window::progress_window_tasks,
             commands::take_pending_frontend_actions,
             commands::history_get_record,
+            commands::history_transfer_details,
             commands::rename_completed_file,
             commands::history_get_page,
             commands::history_remove_births,
@@ -889,6 +880,7 @@ pub fn run() {
             commands::tasks_refresh,
             commands::aria2_fetch_active_task_list,
             commands::aria2_fetch_task_item,
+            commands::aria2_download_servers,
             commands::aria2_fetch_task_item_with_peers,
             commands::aria2_get_bt_trackers,
             commands::aria2_move_download,
@@ -918,6 +910,7 @@ pub fn run() {
             commands::cancel_download_request,
             commands::preview_site_rules,
             commands::aria2_add_torrent,
+            commands::aria2_add_metalink,
             commands::aria2_inspect_torrent,
             commands::aria2_ed2k_search,
             commands::aria2_get_ed2k_search_results,
@@ -940,15 +933,6 @@ pub fn run() {
             commands::set_autostart,
             commands::sync_autostart,
             commands::cancel_shutdown,
-            commands::float_window_open_main,
-            commands::float_window_ready,
-            commands::float_window_fit,
-            commands::float_window_set_mode,
-            commands::float_panel_toggle,
-            commands::float_window_needs_relaunch,
-            commands::float_panel_dismiss,
-            commands::float_panel_present,
-            commands::float_panel_start_drag,
             commands::clipboard_baseline_wanted,
             commands::clipboard_offer,
         ])
@@ -972,6 +956,12 @@ pub fn run() {
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 log::info!("window:close-requested label={}", window.label());
+                if window
+                    .label()
+                    .starts_with(services::add_window::PROGRESS_PREFIX)
+                {
+                    services::add_window::remember_progress_size(window);
+                }
 
                 // Only intercept the main window; let other windows close freely.
                 if window.label() != "main" {
@@ -1013,18 +1003,19 @@ pub fn run() {
             tauri::WindowEvent::Focused(true) if window.label() == "main" => {
                 services::pump::wake(window.app_handle());
             }
-            tauri::WindowEvent::Moved(position)
-                if window.label() == services::float_window::PANEL_LABEL =>
-            {
-                services::float_window::panel_moved(window.app_handle(), *position);
-            }
             tauri::WindowEvent::Destroyed => {
                 log::info!("window:destroyed label={}", window.label());
                 if window.label() == services::add_window::LABEL {
                     services::add_window::destroyed(window.app_handle());
+                } else if window
+                    .label()
+                    .starts_with(services::add_window::PROGRESS_PREFIX)
+                {
+                    window
+                        .state::<services::add_window::ProgressWindows>()
+                        .remove(window.label());
                 } else if window.label() == "main" {
                     services::add_window::main_window_destroyed(window.app_handle());
-                    // The orb goes with it at once, not on the next tick.
                     services::pump::wake(window.app_handle());
                 }
             }

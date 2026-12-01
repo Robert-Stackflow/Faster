@@ -133,3 +133,11 @@ pub async fn history_remove_births(
 ) -> Result<(), AppError> {
     state.0.remove_birth_records(&gids).await
 }
+
+#[tauri::command]
+pub async fn history_transfer_details(
+    state: State<'_, DatabaseState>,
+    gid: String,
+) -> Result<Option<serde_json::Value>, AppError> {
+    state.0.transfer_details(&gid).await
+}

@@ -216,8 +216,8 @@ enum NotificationDispatchResult {
 #[cfg(target_os = "linux")]
 pub fn linux_notification_identity() -> LinuxNotificationIdentity {
     LinuxNotificationIdentity {
-        app_name: "rayburst",
-        icon: "rayburst",
+        app_name: "faster",
+        icon: "faster",
         desktop_entry: "Faster",
         urgency: notify_rust::Urgency::Normal,
     }
@@ -539,9 +539,6 @@ pub enum NotificationAccess {
 pub fn notification_access(app: &tauri::AppHandle) -> NotificationAccess {
     use windows::core::HSTRING;
     use windows::UI::Notifications::{NotificationSetting, ToastNotificationManager};
-    if development_build() {
-        return NotificationAccess::Unknown;
-    }
     let setting = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(
         app.config().identifier.as_str(),
     ))
@@ -580,16 +577,6 @@ pub fn notification_access(_app: &tauri::AppHandle) -> NotificationAccess {
     NotificationAccess::Unknown
 }
 
-/// Development builds run from Cargo's target directory without an
-/// installed application identity.
-#[cfg(windows)]
-fn development_build() -> bool {
-    tauri::utils::platform::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf))
-        .is_some_and(|dir| dir.ends_with("target/debug") || dir.ends_with("target/release"))
-}
-
 /// Registers the toast identity under `HKCU\Software\Classes\AppUserModelId`.
 ///
 /// Windows drops toasts from an identity it cannot resolve. The installer's
@@ -600,9 +587,6 @@ fn development_build() -> bool {
 pub fn register_app_identity(app: &tauri::AppHandle) {
     use winreg::{enums::HKEY_CURRENT_USER, RegKey};
     const ICON: &[u8] = include_bytes!("../../icons/128x128.png");
-    if development_build() {
-        return;
-    }
     let icon = match app.path().app_local_data_dir() {
         Ok(dir) => dir.join("notification-icon.png"),
         Err(error) => {
@@ -658,14 +642,9 @@ async fn send_platform_notification(
             "Windows does not show this app's notifications: {access:?}"
         ));
     }
-    let app_id = if development_build() {
-        Toast::POWERSHELL_APP_ID.to_owned()
-    } else {
-        app.config().identifier.clone()
-    };
     let handle = app.clone();
     let target = content.target.clone();
-    Toast::new(&app_id)
+    Toast::new(&app.config().identifier)
         .title(&content.title)
         .text1(&content.body)
         .on_activated(move |_| {
@@ -718,6 +697,9 @@ mod tests {
             dir: "/tmp".to_string(),
             total_length: "1".to_string(),
             completed_length: "1".to_string(),
+            num_pieces: None,
+            piece_length: None,
+            bitfield: None,
             info_hash: None,
             magnet_link: None,
             sharing_time: None,
@@ -862,8 +844,8 @@ mod tests {
     #[test]
     fn linux_notification_identity_matches_gnome_desktop_entry() {
         let identity = linux_notification_identity();
-        assert_eq!(identity.app_name, "rayburst");
-        assert_eq!(identity.icon, "rayburst");
+        assert_eq!(identity.app_name, "faster");
+        assert_eq!(identity.icon, "faster");
         assert_eq!(identity.desktop_entry, "Faster");
         assert_eq!(identity.urgency, notify_rust::Urgency::Normal);
     }

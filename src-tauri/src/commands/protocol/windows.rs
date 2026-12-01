@@ -97,7 +97,7 @@ pub fn settings_url(app: &tauri::AppHandle) -> Result<String, AppError> {
         let root = RegKey::predef(hive);
         let command = root
             .open_subkey(format!(
-                "Software\\Classes\\{identity}.rayburst\\shell\\open\\command"
+                "Software\\Classes\\{identity}.faster\\shell\\open\\command"
             ))
             .and_then(|key| key.get_value::<String, _>(""));
         if command.is_ok_and(|value| value.eq_ignore_ascii_case(&expected)) {

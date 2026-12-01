@@ -1,0 +1,11 @@
+{
+  "chromiumPublicKey": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1PNBovjBtxWWd2jooc56sGthUv2W7DmCWAhCxqS2HI5HmWk6jn+3qB354Z07BImrGNIpFJUzrByBLmLFTktHOEeT4A33nz+qVIXUc0Ddzr8fkK8zVe8pbO70hlQRyeT/cW/gsF9JC0lBFQsTdhqFclIftjMb0S+xN4lHonep6pEAR0bUmphQu7SrQI9aF+Bm6w3V3ApxQJgbTPd7zbltY1Ae/sXXqov8cJxRUW0ikL65Wk7ItJ827lfITto0uxPDyiBCZfK4CL8YM7myeflTe7ebNSKMhzlXYyWimmapqlv0KAYWiD+8c++gS/nD7fBdxBIdQubpt77DAMmyFQe62wIDAQAB",
+  "chromiumId": "fhpldppnlnidpbgeciaaemmaplkpajbb",
+  "firefoxId": "faster-connector@cloudchewie.com",
+  "stores": {
+    "chromeId": "",
+    "edgeId": "",
+    "firefoxSlug": "",
+    "edgeProductId": ""
+  }
+}

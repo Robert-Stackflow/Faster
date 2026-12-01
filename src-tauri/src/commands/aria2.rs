@@ -90,6 +90,14 @@ pub async fn aria2_fetch_task_item(
     state.0.tell_status(&gid).await
 }
 
+#[tauri::command]
+pub async fn aria2_download_servers(
+    state: State<'_, TaskServiceState>,
+    gid: String,
+) -> Result<serde_json::Value, AppError> {
+    state.0.download_servers(&gid).await
+}
+
 /// Fetch task status with peer list (for BT tasks).
 #[tauri::command]
 pub async fn aria2_fetch_task_item_with_peers(
@@ -352,12 +360,14 @@ pub async fn aria2_add_uri(
     uris: Vec<String>,
     options: serde_json::Value,
     request_id: Option<String>,
+    observation: Option<crate::services::downloads::ProbeRecord>,
 ) -> Result<String, AppError> {
     crate::services::downloads::submit(
         &app,
         crate::services::downloads::TaskInput::Uris(uris),
         options,
         request_id.as_deref(),
+        observation,
     )
     .await
 }
@@ -375,8 +385,19 @@ pub async fn aria2_add_torrent(
         crate::services::downloads::TaskInput::Torrent(torrent),
         options,
         request_id.as_deref(),
+        None,
     )
     .await
+}
+
+/// Import a Metalink 4 manifest. The engine returns one GID per selected file.
+#[tauri::command]
+pub async fn aria2_add_metalink(
+    app: AppHandle,
+    metalink: String,
+    options: serde_json::Value,
+) -> Result<Vec<String>, AppError> {
+    crate::services::downloads::submit_metalink(&app, &metalink, options).await
 }
 
 /// Inspect torrent metainfo without creating a task or writing engine state.

@@ -1,14 +1,13 @@
-#[cfg(not(target_os = "linux"))]
 use std::collections::HashMap;
 use std::sync::Mutex;
 #[cfg(not(target_os = "linux"))]
 use tauri::{
-    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
+    menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 use tauri::{AppHandle, Manager, WebviewWindowBuilder};
 
-use crate::services::float_window::Mode as FloatMode;
+use tauri_plugin_store::StoreExt;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
@@ -162,8 +161,6 @@ pub fn refresh_tray_icon(tray: &tauri::tray::TrayIcon<tauri::Wry>) -> tauri::Res
 #[cfg(not(target_os = "linux"))]
 pub struct TrayMenuState {
     items: Mutex<HashMap<String, MenuItem<tauri::Wry>>>,
-    float_menu: Submenu<tauri::Wry>,
-    float_modes: Vec<(FloatMode, CheckMenuItem<tauri::Wry>)>,
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -180,49 +177,54 @@ impl TrayMenuState {
             let Some(text) = text.as_str() else {
                 continue;
             };
-            let result = if let Some(item) = items.get(id.as_str()) {
-                item.set_text(text)
-            } else if self.float_menu.id() == id {
-                self.float_menu.set_text(text)
-            } else if let Some((_, item)) = self
-                .float_modes
-                .iter()
-                .find(|(mode, _)| mode.menu_id() == id)
-            {
-                item.set_text(text)
-            } else {
-                Ok(())
-            };
-            if let Err(error) = result {
-                log::debug!("tray:label-update-failed id={id} error={error}");
-            }
-        }
-    }
-
-    pub fn set_float_mode(&self, mode: FloatMode) {
-        for (item_mode, item) in &self.float_modes {
-            if let Err(error) = item.set_checked(*item_mode == mode) {
-                log::debug!("tray:float-mode-update-failed error={error}");
+            if let Some(item) = items.get(id.as_str()) {
+                if let Err(error) = item.set_text(text) {
+                    log::debug!("tray:label-update-failed id={id} error={error}");
+                }
             }
         }
     }
 }
 
-/// Checks the floating window's mode in the tray menu.
-pub fn set_float_mode(app: &AppHandle, mode: FloatMode) {
+const ACTION_GROUPS: &[&[(&str, &str)]] = &[
+    &[
+        ("show", "tray.show"),
+        ("tray-new-task", "tray.new-download"),
+        ("tray-settings", "tray.settings"),
+    ],
+    &[
+        ("tray-pause-all", "tray.pause-all"),
+        ("tray-resume-all", "tray.resume-all"),
+    ],
+    &[("tray-quit", "tray.quit")],
+];
+
+fn localized_labels(configured_locale: &str) -> HashMap<String, String> {
+    let locale = crate::i18n::resolve_preferred_locale(configured_locale);
+    ACTION_GROUPS
+        .iter()
+        .flat_map(|group| group.iter())
+        .map(|&(id, key)| {
+            (
+                id.to_owned(),
+                rust_i18n::t!(key, locale = &locale).into_owned(),
+            )
+        })
+        .collect()
+}
+
+fn initial_labels(app: &AppHandle) -> HashMap<String, String> {
+    let locale = app
+        .store("config.json")
+        .ok()
+        .and_then(|store| store.get("preferences"))
+        .and_then(|prefs| prefs.get("locale")?.as_str().map(str::to_owned));
+    localized_labels(locale.as_deref().unwrap_or("auto"))
+}
+
+pub fn refresh_locale(app: &AppHandle, locale: &str) {
     if let Some(state) = app.try_state::<TrayMenuState>() {
-        state.set_float_mode(mode);
-    }
-}
-
-/// Fallback labels until the frontend sends localized ones.
-const FLOAT_MENU_LABEL: &str = "Floating Window";
-
-fn float_mode_label(mode: FloatMode) -> &'static str {
-    match mode {
-        FloatMode::Always => "Always",
-        FloatMode::Downloading => "While Downloading",
-        FloatMode::Off => "Off",
+        state.set_labels(&serde_json::json!(localized_labels(locale)));
     }
 }
 
@@ -289,7 +291,6 @@ fn get_or_create_main_window(app: &AppHandle) -> Option<(tauri::WebviewWindow, b
     crate::services::external_input::mark_frontend_unready(app);
     crate::services::frontend_action::mark_frontend_actions_unready(app);
     crate::services::add_window::main_window_created(app);
-    crate::services::float_window::main_window_created();
 
     let Some(config) = app
         .config()
@@ -348,61 +349,25 @@ fn activate_main_window(window: &tauri::WebviewWindow, source: &'static str) {
 
 #[cfg(not(target_os = "linux"))]
 pub fn setup_tray(app: &AppHandle) -> Result<TrayMenuState, Box<dyn std::error::Error>> {
-    // Create MenuItem references for TrayMenuState (used by update_tray_menu_labels).
-    // Windows and macOS use Tauri menus; Linux exports the same actions over SNI.
-    let show_item = MenuItem::with_id(app, "show", "Show Faster", true, None::<&str>)?;
-    let new_task_item = MenuItem::with_id(app, "tray-new-task", "New Task", true, None::<&str>)?;
-    let resume_all_item =
-        MenuItem::with_id(app, "tray-resume-all", "Resume All", true, None::<&str>)?;
-    let pause_all_item = MenuItem::with_id(app, "tray-pause-all", "Pause All", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "tray-quit", "Quit", true, None::<&str>)?;
-
-    // Clone items before moving into the HashMap — the menu needs the originals,
-    // while the HashMap is used for dynamic label updates.
-    let mut items_map: HashMap<String, MenuItem<tauri::Wry>> = HashMap::new();
-    items_map.insert("show".to_string(), show_item.clone());
-    items_map.insert("tray-new-task".to_string(), new_task_item.clone());
-    items_map.insert("tray-resume-all".to_string(), resume_all_item.clone());
-    items_map.insert("tray-pause-all".to_string(), pause_all_item.clone());
-    items_map.insert("tray-quit".to_string(), quit_item.clone());
-
-    let saved = crate::services::float_window::saved_mode(app);
-    let float_modes = FloatMode::ALL
-        .into_iter()
-        .map(|mode| {
-            let item = CheckMenuItem::with_id(
+    let labels = initial_labels(app);
+    let menu = Menu::new(app)?;
+    let mut items = HashMap::new();
+    for (index, group) in ACTION_GROUPS.iter().enumerate() {
+        if index > 0 {
+            menu.append(&PredefinedMenuItem::separator(app)?)?;
+        }
+        for &(id, key) in *group {
+            let item = MenuItem::with_id(
                 app,
-                mode.menu_id(),
-                float_mode_label(mode),
+                id,
+                labels.get(id).map(String::as_str).unwrap_or(key),
                 true,
-                mode == saved,
                 None::<&str>,
             )?;
-            Ok((mode, item))
-        })
-        .collect::<tauri::Result<Vec<_>>>()?;
-    let float_items: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = float_modes
-        .iter()
-        .map(|(_, item)| item as &dyn tauri::menu::IsMenuItem<tauri::Wry>)
-        .collect();
-    let float_menu =
-        Submenu::with_id_and_items(app, "tray-float", FLOAT_MENU_LABEL, true, &float_items)?;
-
-    // Build the native OS menu — unified for macOS, Windows, and Linux.
-    let menu = Menu::with_items(
-        app,
-        &[
-            &show_item,
-            &PredefinedMenuItem::separator(app)?,
-            &new_task_item,
-            &resume_all_item,
-            &pause_all_item,
-            &PredefinedMenuItem::separator(app)?,
-            &float_menu,
-            &PredefinedMenuItem::separator(app)?,
-            &quit_item,
-        ],
-    )?;
+            menu.append(&item)?;
+            items.insert(id.to_owned(), item);
+        }
+    }
 
     let _tray = TrayIconBuilder::with_id("rayburst")
         .menu(&menu)
@@ -434,9 +399,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<TrayMenuState, Box<dyn std::error::
     }
 
     Ok(TrayMenuState {
-        items: Mutex::new(items_map),
-        float_menu,
-        float_modes,
+        items: Mutex::new(items),
     })
 }
 
@@ -493,16 +456,13 @@ pub fn dispatch_menu_action(app: &AppHandle, id: &str) {
                 "tray-new-task",
             );
         }
-        id => {
-            let Some(mode) = FloatMode::from_menu_id(id) else {
-                return;
-            };
-            if let Err(error) = crate::services::float_window::set_mode(app, mode) {
-                log::warn!("tray:float-mode-failed error={error}");
-            }
-            // A click toggles the item it hits; the chosen mode stays checked.
-            set_float_mode(app, crate::services::float_window::saved_mode(app));
-        }
+        "tray-settings" => crate::services::frontend_action::dispatch_frontend_action(
+            app,
+            crate::services::frontend_action::FrontendActionChannel::TrayMenuAction,
+            crate::services::frontend_action::FrontendActionKind::Preferences,
+            "tray-settings",
+        ),
+        _ => {}
     }
 }
 
@@ -555,6 +515,26 @@ pub fn set_activity(app: &AppHandle, active: bool, tooltip: &str) -> tauri::Resu
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn every_supported_locale_has_a_complete_tray_menu() {
+        for locale in rust_i18n::available_locales!().iter() {
+            let labels = super::localized_labels(locale);
+            assert_eq!(labels.len(), 6);
+            for &(_, key) in super::ACTION_GROUPS.iter().flat_map(|group| group.iter()) {
+                let translated = rust_i18n::t!(key, locale = locale.as_ref());
+                assert!(
+                    !translated.is_empty() && translated != key,
+                    "{locale}: {key}"
+                );
+            }
+        }
+        assert_eq!(super::localized_labels("zh-CN")["tray-settings"], "设置");
+        assert_eq!(
+            super::localized_labels("en-US")["tray-settings"],
+            "Settings"
+        );
+    }
+
     use super::*;
 
     #[test]

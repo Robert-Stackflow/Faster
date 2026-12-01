@@ -2,13 +2,11 @@
 //!
 //! Each tick reads the global statistics and every task queue with one
 //! multicall and feeds the native surfaces (tray, Dock, taskbar, keep-awake),
-//! the floating window, the lifecycle monitor and, while the main window is
-//! shown, the frontend. Engine notifications and task actions request an
+//! the lifecycle monitor and the frontend while the main window is shown. Engine notifications and task actions request an
 //! immediate tick, so the interval only bounds how stale speeds and progress
 //! may get.
 
 use super::config::RuntimeConfigState;
-use super::float_window::FloatWindow;
 use super::monitor::Monitor;
 use super::stat::{StatEffects, StatUpdate};
 use crate::aria2::types::{Aria2GlobalStat, Aria2Task};
@@ -164,21 +162,19 @@ impl Pump {
         mut stopped: watch::Receiver<bool>,
     ) {
         let mut effects = StatEffects::default();
-        let float = FloatWindow::default();
         let mut monitor: Option<Monitor> = None;
         loop {
             let window = app.get_webview_window("main");
             let shown = window.as_ref().is_some_and(is_shown);
-            let visible = shown || super::float_window::exists(&app);
             let view = View {
                 window: window.is_some(),
                 shown,
             };
             let interval = match self
-                .tick(&app, &aria2, view, &mut effects, &float, &mut monitor)
+                .tick(&app, &aria2, view, &mut effects, &mut monitor)
                 .await
             {
-                Ok(()) if visible => VISIBLE_INTERVAL,
+                Ok(()) if shown => VISIBLE_INTERVAL,
                 Ok(()) => BACKGROUND_INTERVAL,
                 Err(error) => {
                     // A busy engine answers late; only a process exit restarts it.
@@ -204,7 +200,6 @@ impl Pump {
         aria2: &TaskService,
         view: View,
         effects: &mut StatEffects,
-        float: &FloatWindow,
         monitor: &mut Option<Monitor>,
     ) -> Result<(), AppError> {
         // Stopped tasks matter only to the task list.
@@ -227,7 +222,6 @@ impl Pump {
             .filter(|task| matches!(task.status.as_str(), "active" | "waiting" | "paused"))
             .cloned()
             .collect();
-        float.sync(app, config.float_window, &stat, &queued);
         match monitor {
             Some(monitor) => monitor.observe(app, aria2, &queued).await,
             None => *monitor = Some(Monitor::new(&queued)),

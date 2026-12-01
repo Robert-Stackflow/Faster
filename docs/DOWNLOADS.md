@@ -212,29 +212,25 @@ Every new download is confirmed in the standalone add-task window
 starts, forwards what it receives once the engine runs. The add window is
 built hidden as soon as the main window is up; closing it only hides it, so it
 appears without loading a webview. When lightweight mode releases the main
-window into the tray, every webview goes with it: the hidden add window and
-the floating orb, so no webview stays behind (#735). A download arriving then
-builds the add window, and closing it destroys it again; the orb returns with
-the main window. It receives later
+window into the tray, it also releases the hidden add window. A download
+arriving then builds the add window, and closing it destroys it again. The add window receives later
 handoffs while open and is put away after submission without raising the main
 window. Auto-submitted downloads use it invisibly and put it away when the engine
 accepted them. If it fails to open, its inputs wait for the next request.
 
-The floating window (`services/float_window.rs`, preference `floatWindow`)
-keeps the overall speed and progress on top of other windows. Its mode shows it
-always, only while files download (not while paused or seeding), or never; the
-settings, the orb's menu and the tray menu switch it. The pump opens and
-closes it with the mode and sends it each snapshot's queue; while downloading
-only, it lingers a moment after the last download to show its check. The orb
-fills from the bottom with the overall progress, under the received speed
-while downloading and the sent speed while only seeding; otherwise its sign
-tells what the queue waits for: servers, its turn or the user. The Rayburst
-mark rests in it, and only a download of unknown size moves its fill. It can
-be dragged anywhere. A click opens a panel centered beside it, a window of its
-own built hidden with the orb, to pause or resume each download; dragging the
-panel's header takes the orb along. Links and torrent files dropped on the orb
-open in the add window; the orb reads dropped files itself, since its page
-receives no paths.
+The optional progress window shows pause and resume controls during transfer,
+and file actions after the payload finishes. A failed transfer shows the
+failure reason and offers a retry when the source can be submitted again.
+The progress window, task table and task details share the engine's piece
+progress. History keeps the reported piece count, length and supported bitmap
+for new terminal tasks.
+Task details shows live rates and connection count beneath the progress bar in
+Overview. Task options are grouped by transfer, proxy and HTTP request.
+Saving from the dialog footer applies the edited fields to the download engine.
+
+The task toolbar offers pause all, resume all and cleanup across the entire queue.
+Cleanup can target failed, completed, stopped or missing-file tasks and keeps
+downloaded files. Stopped includes completed, failed and removed tasks.
 
 Turning BitTorrent off (`bittorrentEnabled`) makes `submit` refuse magnet URIs
 and torrents from every entry point. Independently, the engine runs with
@@ -288,7 +284,7 @@ media capabilities. Rayburst Connect validates that field and sends
 requests without that header are rejected. Native clients without an Origin header
 continue to authenticate with the Extension API secret.
 
-The `rayburst://` scheme activates the desktop only. It never creates a download or
+The `faster://` scheme activates the desktop only. It never creates a download or
 transports cookies. Downloads use the authenticated HTTP handoff.
 
 ## Activation and installation
@@ -344,8 +340,7 @@ translucent shadows on screen. It paints on the CPU with Mesa's software GL by d
 as the GPU path freezes or blanks windows on many drivers and virtual GPUs;
 `hardwareRendering` (GPU acceleration) in Advanced turns the GPU on after a restart.
 Every webview disables WebKitGTK's damage-based compositing, so frames repaint in full.
-With the floating orb on, a Wayland session runs the app under XWayland, the only way
-the orb can place itself and stay on top. Diagnostics report the WebKitGTK version,
+Diagnostics report the WebKitGTK version,
 whether GPU acceleration is on, and the display backend.
 The tray icon carries a green dot while downloads run (macOS keeps its template image
 and the menu bar speedometer) and shows both speeds in its tooltip. Hiding the tray icon

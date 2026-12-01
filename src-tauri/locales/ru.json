@@ -16,5 +16,11 @@
   "notification.selection-body": "%{task_name}",
   "notification.browser-kept-title": "Загрузка осталась в браузере",
   "notification.browser-kept-body": "Rayburst не смог подключиться к %{host}.",
-  "notification.browser-kept-proxy-body": "Rayburst не смог подключиться к %{host}. Если браузер использует прокси, включите прокси в сетевых настройках Rayburst."
+  "notification.browser-kept-proxy-body": "Rayburst не смог подключиться к %{host}. Если браузер использует прокси, включите прокси в сетевых настройках Rayburst.",
+  "tray.show": "Показать Faster",
+  "tray.new-download": "Новая задача",
+  "tray.settings": "Настройки",
+  "tray.pause-all": "Приостановить все",
+  "tray.resume-all": "Возобновить все",
+  "tray.quit": "Выйти из Faster"
 }

@@ -126,6 +126,13 @@ export function sortTasks(
     const va = taskSortValue(a, sortableField, addedAtIndex, completedAtIndex)
     const vb = taskSortValue(b, sortableField, addedAtIndex, completedAtIndex)
     if (typeof va === 'string' && typeof vb === 'string') {
+      if (sortableField === 'added-at' || sortableField === 'completed-at') {
+        const left = Date.parse(va)
+        const right = Date.parse(vb)
+        if (Number.isFinite(left) && Number.isFinite(right)) {
+          return compareNumbers(left, right, direction)
+        }
+      }
       return compareStrings(va, vb, direction)
     }
     return compareNumbers(va as number, vb as number, direction)

@@ -23,5 +23,13 @@ pub async fn refresh_runtime_config(app: tauri::AppHandle) -> Result<(), AppErro
         .await
         .map_err(AppError::Store)?;
 
+    crate::tray::refresh_locale(
+        &app,
+        prefs
+            .get("locale")
+            .and_then(|locale| locale.as_str())
+            .unwrap_or("auto"),
+    );
+
     Ok(())
 }

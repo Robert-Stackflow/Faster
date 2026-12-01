@@ -13,6 +13,7 @@ describe('download source planning', () => {
     const first = prepareSources(links, sources, ['a.torrent', 'b.torrent'], new Set(), new Set())
     expect(first.invalidLines).toEqual([3])
     expect(first.pending.size).toBe(4)
+    expect(first.listed.map(([id]) => id)).toEqual(['uri:' + uri, 'torrent-path:a.torrent', 'torrent-path:b.torrent'])
     const retry = prepareSources(
       links,
       sources,
@@ -22,10 +23,31 @@ describe('download source planning', () => {
     )
     expect([...retry.pending.keys()]).toEqual(['uri:magnet:?xt=urn:btih:' + 'Z'.repeat(32), 'torrent-path:b.torrent'])
   })
+  it('keeps a single typed file preview without duplicating an editable batch', () => {
+    const first = 'https://example.org/one.zip'
+    const second = 'https://example.org/two.zip'
+    const plan = (links: string) => prepareSources(links, [], [], new Set(), new Set())
+    expect(plan(first).listed).toHaveLength(1)
+    const batch = plan([first, second].join('\n'))
+    expect(batch.listed).toHaveLength(0)
+    expect(batch.pending.size).toBe(2)
+  })
   it('reports malformed external links and allows their removal', () => {
     const item: AddSource = { kind: 'uri', uri: 'https:example.org' }
     expect(prepareSources('', [item], [], new Set(), new Set()).invalidInitial).toEqual([item])
     expect(prepareSources('', [item], [], new Set(['uri:' + item.uri]), new Set()).invalidInitial).toEqual([])
     expect(validSource('ed2k://|file|a|10|' + 'a'.repeat(32) + '|/extra')).toBe(false)
   })
+})
+
+it('keeps local Metalink imports separate from URLs and skips submitted manifests on retry', () => {
+  const manifest = 'C:\\downloads\\bundle.META4'
+  const remote = 'https://example.org/bundle.meta4'
+  const first = prepareSources(remote, [], [manifest, manifest], new Set(), new Set())
+  expect([...first.pending.values()]).toEqual([
+    { kind: 'uri', uri: remote },
+    { kind: 'metalink', path: manifest },
+  ])
+  const retry = prepareSources(remote, [], [manifest], new Set(), new Set(['metalink-path:' + manifest]))
+  expect([...retry.pending.values()]).toEqual([{ kind: 'uri', uri: remote }])
 })

@@ -87,7 +87,7 @@ pub fn router() -> Router<Arc<ApiContext>> {
                     header::RANGE,
                     HeaderName::from_static("x-upload-offset"),
                     header::AUTHORIZATION,
-                    HeaderName::from_static("x-rayburst-client"),
+                    HeaderName::from_static("x-faster-client"),
                 ])
                 .allow_private_network(true),
         )

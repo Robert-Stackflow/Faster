@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/faster.png" alt="Faster" width="88" />
 
-[![GitHub release](https://img.shields.io/github/v/release/AnInsomniacy/rayburst.svg)](https://github.com/AnInsomniacy/rayburst/releases)
+[![GitHub release](https://img.shields.io/github/v/release/AnInsomniacy/rayburst.svg)](https://github.com/Robert-Stackflow/Faster/releases)
 ![Build](https://img.shields.io/github/actions/workflow/status/AnInsomniacy/rayburst/ci.yml?branch=main&label=Build)
 ![Total Downloads](https://img.shields.io/github/downloads/AnInsomniacy/rayburst/total.svg)
 <br>
@@ -45,13 +45,13 @@ Every transition and micro-interaction has been carefully tuned to follow [Mater
 - **Multi-protocol downloads** — HTTP, HTTPS, SFTP, ED2K, BitTorrent, Magnet, and `.torrent` tasks
 - **HLS and DASH** — Native track selection, subtitles, live recording, resumable media downloads and MP4/MKV output. See [media downloads](docs/MEDIA.md).
 - **BitTorrent** — Selective file download, DHT, peer exchange, encryption controls, metadata caching, GeoIP peer flags, and tracker probing
-- **Browser extension integration** — Embedded Extension API with independent authentication, download confirmation, smart auto-submit, filename hints, referer/cookie forwarding, and real-time controls ([Rayburst Connect](https://github.com/AnInsomniacy/rayburst-connect))
+- **Browser extension integration** — Embedded Extension API with independent authentication, download confirmation, smart auto-submit, filename hints, referer/cookie forwarding, and real-time controls ([Faster Connector](extension/))
 - **Safe filename handling** — Content-Disposition, RFC 2047, non-UTF-8, percent-encoded, and extensionless URL resolution with path traversal sanitization
 - **Download organization** — Favorite and recent folders, optional file-type categorization, stale-record cleanup, and completed history backed by SQLite
 - **Concurrent downloads** — Independent limits for active tasks, stream connections, and BitTorrent peers
 - **Speed control** — Global and per-task upload/download limits with day-of-week and time-of-day scheduling
-- **System integration** — Tray operation, optional tray speed display, macOS Dock badge/progress, protocol handlers for `magnet://`, `ed2k://`, `thunder://`, and `rayburst://`
-- **Lightweight mode** — Destroys every WebView, the floating orb included, on minimize-to-tray while Rust keeps the engine, task monitor, notifications, history, and extension routing alive
+- **System integration** — Tray operation, optional tray speed display, macOS Dock badge/progress, protocol handlers for `magnet://`, `ed2k://`, `thunder://`, and `faster://`
+- **Lightweight mode** — Releases the main and hidden add-task WebViews on minimize-to-tray while Rust keeps the engine, task monitor, notifications, history, and extension routing alive
 - **Notifications and power options** — Native task start/complete/failure notifications, keep-awake during downloads, and optional shutdown after completion
 - **Network controls** — Scoped proxy support for downloads, app updates, and tracker updates, plus system proxy detection
 - **Auto-update channels** — Stable, Beta, and Latest Across Channels policies with separate download and install phases
@@ -61,16 +61,18 @@ Every transition and micro-interaction has been carefully tuned to follow [Mater
 
 ## Installation
 
-Download the latest release from [GitHub Releases](https://github.com/AnInsomniacy/rayburst/releases).
+Faster uses its own settings and task history. Finish partial transfers in Rayburst, then add the remaining source links or manifests to Faster.
+
+Download signed builds when available from [GitHub Releases](https://github.com/Robert-Stackflow/Faster/releases).
 
 ### macOS
 
-Download the `.dmg` installer from [Releases](https://github.com/AnInsomniacy/rayburst/releases):
+Download the `.dmg` installer from [Releases](https://github.com/Robert-Stackflow/Faster/releases):
 
 | Architecture  | File                         |
 | ------------- | ---------------------------- |
-| Apple Silicon | `Rayburst_x.x.x_aarch64.dmg` |
-| Intel         | `Rayburst_x.x.x_x64.dmg`     |
+| Apple Silicon | `Faster_x.x.x_aarch64.dmg` |
+| Intel         | `Faster_x.x.x_x64.dmg`     |
 
 Rayburst requires macOS 11 or later with an up-to-date Safari (16.2 or later). The `.app.tar.gz` macOS artifacts are published for the Tauri updater.
 
@@ -79,50 +81,39 @@ Rayburst requires macOS 11 or later with an up-to-date Safari (16.2 or later). T
 
 ### Windows
 
-Download the installer from [Releases](https://github.com/AnInsomniacy/rayburst/releases):
+Download the installer from [Releases](https://github.com/Robert-Stackflow/Faster/releases):
 
 | Architecture   | File                             |
 | -------------- | -------------------------------- |
-| x64 (most PCs) | `Rayburst_x.x.x_x64-setup.exe`   |
-| ARM64          | `Rayburst_x.x.x_arm64-setup.exe` |
+| x64 (most PCs) | `Faster_x.x.x_x64-setup.exe`   |
+| ARM64          | `Faster_x.x.x_arm64-setup.exe` |
 
 Run the installer — it takes about 10 seconds, no reboot required.
 
 ### Linux
 
-Download directly from [Releases](https://github.com/AnInsomniacy/rayburst/releases):
+Download directly from [Releases](https://github.com/Robert-Stackflow/Faster/releases):
 
 **Debian / Ubuntu:**
 
 ```bash
-sudo dpkg -i Rayburst_x.x.x_amd64.deb
+sudo dpkg -i Faster_x.x.x_amd64.deb
 ```
 
 **Fedora / RHEL:**
 
 ```bash
-sudo rpm -i Rayburst-x.x.x-1.x86_64.rpm
+sudo rpm -i Faster-x.x.x-1.x86_64.rpm
 ```
 
 **Other distributions** — use the `.AppImage`:
 
 ```bash
-chmod +x Rayburst_x.x.x_amd64.AppImage
-./Rayburst_x.x.x_amd64.AppImage
+chmod +x Faster_x.x.x_amd64.AppImage
+./Faster_x.x.x_amd64.AppImage
 ```
 
 All formats are available for both x64 and ARM64. If the window is blank, partly drawn or does not appear, see [Linux display problems](docs/LINUX.md).
-
-**Flatpak (FlatPark, x64):**
-
-[FlatPark](https://flatpark.org/apps/dev.aninsomniacy.rayburst/) provides a developer-approved, community-maintained Flatpak package.
-
-```bash
-flatpak remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
-flatpak install flatpark dev.aninsomniacy.rayburst
-```
-
-Update with `flatpak update dev.aninsomniacy.rayburst`; the in-app updater cannot update this package. Start Rayburst manually before connecting Rayburst Connect; the package does not register the browser's native-messaging host. See the [package page](https://flatpark.org/apps/dev.aninsomniacy.rayburst/) for sandbox permissions and packaging support.
 
 ## FAQ
 
@@ -164,16 +155,16 @@ macOS builds use ad-hoc signing and are not notarized. Windows Authenticode sign
 
 The app is fully open-source and every release binary is built automatically by [GitHub Actions CI](https://github.com/AnInsomniacy/rayburst/actions). For added peace of mind, you can always [build from source](#development).
 
-Release `.sig` files are Tauri updater signatures, not GPG signatures. They can be verified with minisign using the two-line public key format required by minisign. Decode `plugins.updater.pubkey` from [tauri.conf.json](src-tauri/tauri.conf.json) from base64 and save it as `rayburst.pub`, then replace `Rayburst_x.x.x_<file>` with the release file you downloaded:
+Release `.sig` files are Tauri updater signatures, not GPG signatures. They can be verified with minisign using the two-line public key format required by minisign. Decode `plugins.updater.pubkey` from [tauri.conf.json](src-tauri/tauri.conf.json) from base64 and save it as `rayburst.pub`, then replace `Faster_x.x.x_<file>` with the release file you downloaded:
 
 ```bash
 python3 -c 'import base64,sys; sys.stdout.write(base64.b64decode(sys.stdin.read()).decode())' \
-  < Rayburst_x.x.x_<file>.sig \
-  > Rayburst_x.x.x_<file>.minisig
+  < Faster_x.x.x_<file>.sig \
+  > Faster_x.x.x_<file>.minisig
 
 minisign -V \
-  -m Rayburst_x.x.x_<file> \
-  -x Rayburst_x.x.x_<file>.minisig \
+  -m Faster_x.x.x_<file> \
+  -x Faster_x.x.x_<file>.minisig \
   -p rayburst.pub
 ```
 

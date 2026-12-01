@@ -16,5 +16,11 @@
   "notification.selection-body": "%{task_name}",
   "notification.browser-kept-title": "Download kept in the browser",
   "notification.browser-kept-body": "Rayburst could not reach %{host}.",
-  "notification.browser-kept-proxy-body": "Rayburst could not reach %{host}. If the browser uses a proxy, turn on the proxy in Rayburst's network settings."
+  "notification.browser-kept-proxy-body": "Rayburst could not reach %{host}. If the browser uses a proxy, turn on the proxy in Rayburst's network settings.",
+  "tray.show": "Show Faster",
+  "tray.new-download": "New Download",
+  "tray.settings": "Settings",
+  "tray.pause-all": "Pause All",
+  "tray.resume-all": "Resume All",
+  "tray.quit": "Quit Faster"
 }

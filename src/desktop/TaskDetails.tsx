@@ -7,16 +7,18 @@ import {
   IconButton,
   Placeholder,
   Input,
-  Progress,
   Select,
   SidebarNavigation,
   Textarea,
 } from '@robert-stackflow/oneui'
+import { TransferRecord } from './TransferRecord'
+import { DownloadProgressBar, formatPieceSize } from './DownloadProgressBar'
+import { getDownloadPieces } from './downloadPieces'
 import { TorrentFiles } from './TorrentFiles'
+import { TaskOptions, validTaskOptionNumbers } from './TaskOptions'
 import type { BtFilePriority } from '@shared/types'
 import { FileMark, fileTypeLabel } from './TransferStrip'
-import { retryDownload } from './native'
-import { Copy, FolderOpen } from 'lucide-react'
+import { Copy, FolderOpen, Save } from 'lucide-react'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import type { AppConfig, Aria2BtTracker, Aria2Task, HistoryRecord } from '@shared/types'
 import { bytes, commands, errorText, invoke, progress, taskName } from './native'
@@ -53,6 +55,9 @@ export function TaskDetails({
         status: snapshot.status,
         totalLength: snapshot.totalLength,
         completedLength: snapshot.completedLength,
+        numPieces: snapshot.numPieces ?? fetched.numPieces,
+        pieceLength: snapshot.pieceLength ?? fetched.pieceLength,
+        bitfield: snapshot.bitfield ?? fetched.bitfield,
         downloadSpeed: snapshot.downloadSpeed,
         uploadSpeed: snapshot.uploadSpeed,
         uploadLength: snapshot.uploadLength,
@@ -72,13 +77,12 @@ export function TaskDetails({
   const live = !['error', 'complete', 'removed'].includes(task.status)
   const tabs = [
     { id: 'general', label: t('Overview', '常规') },
-    ...(engineOwned && live && !task.media ? [{ id: 'activity', label: t('Activity', '活动') }] : []),
     ...(engineOwned && task.media && task.media.tracks?.length
       ? [{ id: 'tracks', label: t('Media tracks', '媒体轨道') }]
       : []),
-    { id: 'files', label: t('Files', '文件') },
+    { id: 'record', label: t('Transfer information', '传输信息') },
+    { id: 'timeline', label: t('Transfer timeline', '传输时间线') },
     ...(engineOwned && live && !task.bittorrent && !task.ed2k ? [{ id: 'options', label: t('Options', '选项') }] : []),
-    ...(!task.bittorrent && !task.ed2k ? [{ id: 'sources', label: t('Sources', '来源') }] : []),
     ...((task.bittorrent || task.ed2k) && live ? [{ id: 'status', label: t('Status', '状态') }] : []),
     ...(task.bittorrent && live
       ? [
@@ -88,7 +92,8 @@ export function TaskDetails({
       : []),
   ]
   const tab = tabs.some((item) => item.id === requestedTab) ? requestedTab : 'general'
-  const [options, setOptions] = useState<Record<string, string>>({})
+  const [savedOptions, setSavedOptions] = useState<Record<string, string> | null>(null)
+  const [optionDraft, setOptionDraft] = useState<Record<string, string>>({})
   const [trackers, setTrackers] = useState('')
   const [peer, setPeer] = useState('')
   const [webSeeds, setWebSeeds] = useState('')
@@ -127,14 +132,6 @@ export function TaskDetails({
     function report(failure: unknown) {
       if (current) setError(errorText(failure))
     }
-    if (tab === 'options' && initial.status !== 'error') {
-      void commands
-        .getOption(gid)
-        .then((values) => {
-          if (current) setOptions(values)
-        })
-        .catch(report)
-    }
     if (tab === 'peers')
       void commands
         .peers(gid)
@@ -153,6 +150,22 @@ export function TaskDetails({
     }
   }, [initial.gid, initial.status, tab, engineOwned])
 
+  useEffect(() => {
+    if (tab !== 'options' || savedOptions !== null) return
+    let current = true
+    void commands.getOption(initial.gid).then(
+      (values) => {
+        if (current) setSavedOptions(values)
+      },
+      (failure) => {
+        if (current) setError(errorText(failure))
+      },
+    )
+    return () => {
+      current = false
+    }
+  }, [initial.gid, savedOptions, tab])
+
   async function act(action: () => Promise<unknown>, done = false) {
     if (working) return
     setWorking(true)
@@ -168,9 +181,10 @@ export function TaskDetails({
   }
 
   const path = task.files.find((file) => !!file.path)?.path
-  const source = task.files.flatMap((file) => file.uris ?? []).find((item) => item.uri)?.uri
   const tracks = task.media?.tracks ?? []
   const percent = Math.round(progress(task))
+  const pieces = getDownloadPieces(task)
+  const piecesLabel = t('File pieces', '文件分片')
   const label = taskName(task)
   const mediaOptions = (kind: 'video' | 'audio' | 'subtitle') => [
     { value: 'best', label: t('Automatic', '自动选择') },
@@ -186,21 +200,20 @@ export function TaskDetails({
       })),
   ]
 
-  const optionFields = [
-    ['max-download-limit', t('Download limit', '下载限速')],
-    ['max-upload-limit', t('Upload limit', '上传限速')],
-    ['split', t('Segments', '分段数')],
-    ['max-connection-per-server', t('Connections', '连接数')],
-    ['all-proxy', t('Proxy address', '代理地址')],
-    ['all-proxy-user', t('Proxy username', '代理用户名')],
-    ['all-proxy-passwd', t('Proxy password', '代理密码')],
-    ['referer', 'Referer'],
-    ['user-agent', 'User-Agent'],
-    ['header', t('Request headers', '请求头')],
-    ['checksum', t('Checksum', '校验值')],
-    ['http-user', t('HTTP username', 'HTTP 用户名')],
-    ['http-passwd', t('HTTP password', 'HTTP 密码')],
-  ]
+  const optionChanges = Object.fromEntries(
+    Object.entries(optionDraft).filter(([key, value]) => value !== (savedOptions?.[key] ?? '')),
+  )
+  const optionsDirty = Object.keys(optionChanges).length > 0
+  const invalidOptionNumbers = !validTaskOptionNumbers(optionChanges)
+
+  function saveOptions() {
+    if (!savedOptions || !optionsDirty || invalidOptionNumbers) return
+    void act(async () => {
+      await invoke('aria2_change_option', { gid: task.gid, options: optionChanges })
+      setSavedOptions(await commands.getOption(task.gid).catch(() => ({ ...savedOptions, ...optionChanges })))
+      setOptionDraft({})
+    })
+  }
   return (
     <Dialog
       open
@@ -219,11 +232,39 @@ export function TaskDetails({
       footer={
         <div className="inspector-footer">
           <Badge>{statusText}</Badge>
-          {(path || task.dir) && (
-            <Button variant="secondary" size="small" onClick={() => onLocation(task)}>
-              <FolderOpen size={15} />
-              {t('File location', '文件位置')}
-            </Button>
+          {tab === 'options' ? (
+            <div className="button-row">
+              {optionsDirty && (
+                <Button
+                  variant="secondary"
+                  size="small"
+                  disabled={working}
+                  onClick={() => {
+                    setOptionDraft({})
+                    setError('')
+                  }}
+                >
+                  {t('Discard changes', '放弃修改')}
+                </Button>
+              )}
+              <Button
+                variant="primary"
+                size="small"
+                loading={working}
+                disabled={!savedOptions || !optionsDirty || invalidOptionNumbers || working}
+                onClick={saveOptions}
+              >
+                <Save size={15} />
+                {t('Save options', '保存选项')}
+              </Button>
+            </div>
+          ) : (
+            (path || task.dir) && (
+              <Button variant="secondary" size="small" onClick={() => onLocation(task)}>
+                <FolderOpen size={15} />
+                {t('File location', '文件位置')}
+              </Button>
+            )
           )}
         </div>
       }
@@ -250,12 +291,34 @@ export function TaskDetails({
                   </span>
                   <strong>{percent}%</strong>
                 </div>
-                <Progress
+                <DownloadProgressBar
+                  task={task}
+                  pieces={pieces}
                   value={percent}
                   label={t('Download progress', '下载进度')}
-                  tone={task.status === 'error' ? 'error' : task.status === 'complete' ? 'success' : 'default'}
                 />
+                {pieces && (
+                  <small className="inspector-piece-summary">
+                    {piecesLabel} · {formatPieceSize(pieces, config.iecSizeUnits)}
+                  </small>
+                )}
               </div>
+              {engineOwned && live && !task.media && (
+                <dl className="inspector-activity">
+                  <div>
+                    <dt>{t('Download speed', '下载速度')}</dt>
+                    <dd>{bytes(task.downloadSpeed, config.iecSizeUnits)}/s</dd>
+                  </div>
+                  <div>
+                    <dt>{t('Upload speed', '上传速度')}</dt>
+                    <dd>{bytes(task.uploadSpeed, config.iecSizeUnits)}/s</dd>
+                  </div>
+                  <div>
+                    <dt>{t('Connections', '连接数')}</dt>
+                    <dd>{task.connections}</dd>
+                  </div>
+                </dl>
+              )}
               <Descriptions
                 columns={1}
                 size="small"
@@ -265,7 +328,7 @@ export function TaskDetails({
                     label: t('Task ID', '任务 ID'),
                     children: (
                       <div className="fact-action">
-                        <code>{task.gid}</code>
+                        <span>{task.gid}</span>
                         <IconButton
                           size="small"
                           label={t('Copy task ID', '复制任务 ID')}
@@ -296,26 +359,22 @@ export function TaskDetails({
                         },
                       ]
                     : []),
-                  ...(source
-                    ? [
-                        {
-                          key: 'source',
-                          label: t('Source', '来源'),
-                          children: (
-                            <div className="fact-action">
-                              <span>{source}</span>
-                              <IconButton
-                                size="small"
-                                label={t('Copy source', '复制链接')}
-                                onClick={() => void act(() => writeText(source))}
-                              >
-                                <Copy size={14} />
-                              </IconButton>
-                            </div>
-                          ),
-                        },
-                      ]
-                    : []),
+                  ...sources.map((source, index) => ({
+                    key: 'source-' + index,
+                    label: index === 0 ? t('Source', '来源') : t('Mirror', '镜像'),
+                    children: (
+                      <div className="fact-action">
+                        <span>{source}</span>
+                        <IconButton
+                          size="small"
+                          label={t('Copy source', '复制链接')}
+                          onClick={() => void act(() => writeText(source))}
+                        >
+                          <Copy size={14} />
+                        </IconButton>
+                      </div>
+                    ),
+                  })),
                   ...(
                     [
                       [t('Added', '添加时间'), history?.added_at ?? history?.created_at],
@@ -350,70 +409,16 @@ export function TaskDetails({
               />
             </>
           )}
-          {tab === 'activity' && (
-            <dl className="task-facts">
-              <dt>{t('Download speed', '下载速度')}</dt>
-              <dd>{bytes(task.downloadSpeed, config.iecSizeUnits)}/s</dd>
-              <dt>{t('Upload speed', '上传速度')}</dt>
-              <dd>{bytes(task.uploadSpeed, config.iecSizeUnits)}/s</dd>
-              <dt>{t('Connections', '连接数')}</dt>
-              <dd>{task.connections}</dd>
-              <dt>{t('Segments', '分段数')}</dt>
-              <dd>{task.numPieces || '—'}</dd>
-              <dt>{t('Segment size', '分段大小')}</dt>
-              <dd>{bytes(task.pieceLength || 0, config.iecSizeUnits)}</dd>
-            </dl>
-          )}
-          {tab === 'files' && (!task.bittorrent || !live || !engineOwned) && (
-            <>
-              {task.files.length ? (
-                <ul className="detail-files">
-                  {task.files.map((file) => (
-                    <li key={file.index}>
-                      <FileMark name={file.path} />
-                      <span>{file.path}</span>
-                      <small>{bytes(file.length, config.iecSizeUnits)}</small>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Placeholder variant="empty" title={t('No files available', '暂无文件')} />
-              )}
-              {(path || task.dir) && (
-                <Button size="small" variant="secondary" onClick={() => onLocation(task)}>
-                  <FolderOpen size={15} />
-                  {t('File location', '文件位置')}
-                </Button>
-              )}
-              {task.status === 'complete' && (
-                <Button
-                  size="small"
-                  variant="ghost"
-                  disabled={working}
-                  onClick={() => void act(() => retryDownload(task, 'redownload'), true)}
-                >
-                  {t('Download again', '重新下载')}
-                </Button>
-              )}
-            </>
-          )}
-          {tab === 'sources' && (
-            <div className="detail-stack">
-              {!sources.length && <Placeholder variant="empty" title={t('No recorded sources', '没有已记录的来源')} />}
-              {sources.map((source) => (
-                <div className="detail-stats" key={source}>
-                  <span className="wrap-text">{source}</span>
-                  <Button
-                    size="small"
-                    variant="ghost"
-                    aria-label={t('Copy source', '复制链接')}
-                    onClick={() => void act(() => writeText(source))}
-                  >
-                    <Copy size={15} />
-                  </Button>
-                </div>
-              ))}
-            </div>
+          {(tab === 'record' || tab === 'timeline') && (
+            <TransferRecord
+              view={tab}
+              key={task.gid}
+              gid={task.gid}
+              status={task.status}
+              history={history}
+              iec={config.iecSizeUnits}
+              text={t}
+            />
           )}
           {tab === 'status' && (
             <dl className="task-facts">
@@ -526,36 +531,25 @@ export function TaskDetails({
               </Button>
             </div>
           )}
-          {tab === 'options' && live && (
-            <div className="track-options">
-              {optionFields.map(([key, title]) => (
-                <Input
-                  key={key}
-                  label={title}
-                  value={options[key] ?? ''}
-                  type={key.endsWith('passwd') ? 'password' : 'text'}
-                  onChange={(event) => setOptions((previous) => ({ ...previous, [key]: event.target.value }))}
+          {tab === 'options' &&
+            (savedOptions ? (
+              <>
+                <TaskOptions
+                  values={{ ...savedOptions, ...optionDraft }}
+                  disabled={working}
+                  onChange={(key, value) => setOptionDraft((previous) => ({ ...previous, [key]: value }))}
+                  text={t}
                 />
-              ))}
-              <Button
-                variant="primary"
-                disabled={working}
-                onClick={() =>
-                  void act(() =>
-                    invoke('aria2_change_option', {
-                      gid: task.gid,
-                      options: Object.fromEntries(
-                        optionFields.filter(([key]) => key in options).map(([key]) => [key, options[key]]),
-                      ),
-                    }),
-                  )
-                }
-              >
-                {t('Apply options', '应用选项')}
-              </Button>
-            </div>
-          )}
-          {tab === 'files' && task.bittorrent && live && engineOwned && task.files.length > 0 && (
+                {invalidOptionNumbers && (
+                  <p className="form-error" role="alert">
+                    {t('Enter valid segment and connection counts.', '请输入有效的分段数和连接数。')}
+                  </p>
+                )}
+              </>
+            ) : (
+              !error && <p role="status">{t('Loading options…', '正在读取选项…')}</p>
+            ))}
+          {tab === 'status' && task.bittorrent && live && engineOwned && task.files.length > 0 && (
             <section className="detail-stack">
               <h4>{t('Torrent files', '种子文件')}</h4>
               <TorrentFiles
@@ -608,7 +602,7 @@ export function TaskDetails({
               </Button>
             </section>
           )}
-          {tab === 'files' && task.bittorrent && live && engineOwned && !task.files.length && (
+          {tab === 'status' && task.bittorrent && live && engineOwned && !task.files.length && (
             <Placeholder variant="empty" title={t('Waiting for torrent metadata', '正在等待种子元数据')} />
           )}
           {tab === 'tracks' && task.media && tracks.length > 0 && task.status !== 'complete' && (
@@ -647,7 +641,7 @@ export function TaskDetails({
               </Button>
             </section>
           )}
-          {(tab === 'options' || tab === 'sources') && !task.bittorrent && !task.media && task.status === 'error' && (
+          {tab === 'general' && !task.bittorrent && !task.ed2k && !task.media && task.status === 'error' && (
             <div className="directory-field">
               <Input
                 label={t('Replacement URL', '新的下载地址')}

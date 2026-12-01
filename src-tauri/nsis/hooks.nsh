@@ -1,27 +1,27 @@
 ; The scoped hooks below replace Tauri's basename-only process check, which
-; could terminate a different Rayburst installation.
+; could terminate a different Faster installation.
 !macroundef CheckIfAppIsRunning
 !macro CheckIfAppIsRunning executableName productName
 !macroend
 
 ; Run the new executable from NSIS-owned temporary storage. No installed file
 ; is replaced until the exact installation's processes have exited.
-!macro RAYBURST_PREPARE_INSTALL
+!macro FASTER_PREPARE_INSTALL
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
-  File /oname=rayburst-maintenance.exe "${MAINBINARYSRCPATH}"
-  nsExec::ExecToStack '"$PLUGINSDIR\rayburst-maintenance.exe" --prepare-install "$INSTDIR"'
+  File /oname=faster-maintenance.exe "${MAINBINARYSRCPATH}"
+  nsExec::ExecToStack '"$PLUGINSDIR\faster-maintenance.exe" --prepare-install "$INSTDIR"'
   Pop $R0
   Pop $R1
   SetOutPath "$INSTDIR"
   ${If} $R0 != 0
     DetailPrint "$R1"
-    Abort "Rayburst could not stop the installed processes. $R1"
+    Abort "Faster could not stop the installed processes. $R1"
   ${EndIf}
 !macroend
 
 !macro NSIS_HOOK_PREINSTALL
-  !insertmacro RAYBURST_PREPARE_INSTALL
+  !insertmacro FASTER_PREPARE_INSTALL
 !macroend
 
 ; Tauri may restore the same ProgID from a previous installation during uninstall.
@@ -38,14 +38,14 @@
   ${EndIf}
 !macroend
 
-; Rayburst Native Messaging registration and icon refresh.
+; Faster Native Messaging registration and icon refresh.
 
 ; Advertise capabilities without taking over the user's public defaults.
-!macro RAYBURST_REGISTER_CANDIDATE suffix association section
+!macro FASTER_REGISTER_CANDIDATE suffix association section
   !if "${section}" == "URLAssociations"
     WriteRegStr SHCTX "Software\Classes\${BUNDLEID}.${suffix}" "URL Protocol" ""
   !endif
-  WriteRegStr SHCTX "Software\Classes\${BUNDLEID}.${suffix}" "" "Rayburst ${association}"
+  WriteRegStr SHCTX "Software\Classes\${BUNDLEID}.${suffix}" "" "${PRODUCTNAME} ${association}"
   WriteRegStr SHCTX "Software\Classes\${BUNDLEID}.${suffix}\DefaultIcon" "" '"$INSTDIR\${MAINBINARYNAME}.exe",0'
   WriteRegStr SHCTX "Software\Classes\${BUNDLEID}.${suffix}\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
   WriteRegStr SHCTX "Software\${BUNDLEID}\Capabilities\${section}" "${association}" "${BUNDLEID}.${suffix}"
@@ -53,25 +53,25 @@
 
 !macro NSIS_HOOK_POSTINSTALL
   WriteRegStr SHCTX "Software\${BUNDLEID}\Capabilities" "ApplicationName" "${PRODUCTNAME}"
-  WriteRegStr SHCTX "Software\${BUNDLEID}\Capabilities" "ApplicationDescription" "Download files and media with Rayburst"
+  WriteRegStr SHCTX "Software\${BUNDLEID}\Capabilities" "ApplicationDescription" "Download files and media with Faster"
   WriteRegStr SHCTX "Software\${BUNDLEID}\Capabilities" "ApplicationIcon" '"$INSTDIR\${MAINBINARYNAME}.exe",0'
   WriteRegStr SHCTX "Software\RegisteredApplications" "${BUNDLEID}" "Software\${BUNDLEID}\Capabilities"
-  !insertmacro RAYBURST_REGISTER_CANDIDATE torrent .torrent FileAssociations
+  !insertmacro FASTER_REGISTER_CANDIDATE torrent .torrent FileAssociations
   WriteRegStr SHCTX "Software\Classes\.torrent\OpenWithProgids" "${BUNDLEID}.torrent" ""
-  !insertmacro RAYBURST_REGISTER_CANDIDATE magnet magnet URLAssociations
-  !insertmacro RAYBURST_REGISTER_CANDIDATE ed2k ed2k URLAssociations
-  !insertmacro RAYBURST_REGISTER_CANDIDATE thunder thunder URLAssociations
-  !insertmacro RAYBURST_REGISTER_CANDIDATE rayburst rayburst URLAssociations
+  !insertmacro FASTER_REGISTER_CANDIDATE magnet magnet URLAssociations
+  !insertmacro FASTER_REGISTER_CANDIDATE ed2k ed2k URLAssociations
+  !insertmacro FASTER_REGISTER_CANDIDATE thunder thunder URLAssociations
+  !insertmacro FASTER_REGISTER_CANDIDATE faster faster URLAssociations
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   ; Register the allowlisted, activation-only native messaging host.
   WriteRegStr SHCTX \
-    "Software\Google\Chrome\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser" \
+    "Software\Google\Chrome\NativeMessagingHosts\com.cloudchewie.faster.browser" \
     "" "$INSTDIR\native-messaging\manifests\chromium.json"
   WriteRegStr SHCTX \
-    "Software\Microsoft\Edge\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser" \
+    "Software\Microsoft\Edge\NativeMessagingHosts\com.cloudchewie.faster.browser" \
     "" "$INSTDIR\native-messaging\manifests\chromium.json"
   WriteRegStr SHCTX \
-    "Software\Mozilla\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser" \
+    "Software\Mozilla\NativeMessagingHosts\com.cloudchewie.faster.browser" \
     "" "$INSTDIR\native-messaging\manifests\firefox.json"
 
   ; Flush Windows icon cache so updated icons appear immediately.
@@ -82,7 +82,7 @@
   nsExec::ExecToLog 'ie4uinit.exe -show'
 !macroend
 
-!macro RAYBURST_REMOVE_PROTOCOL scheme
+!macro FASTER_REMOVE_PROTOCOL scheme
   ReadRegStr $R0 HKCU "Software\Classes\${scheme}\shell\open\command" ""
   ${If} $R0 == '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
     DeleteRegKey HKCU "Software\Classes\${scheme}"
@@ -94,7 +94,7 @@
   ${EndIf}
 !macroend
 
-!macro RAYBURST_REMOVE_CANDIDATE hive suffix
+!macro FASTER_REMOVE_CANDIDATE hive suffix
   ReadRegStr $R0 ${hive} "Software\Classes\${BUNDLEID}.${suffix}\shell\open\command" ""
   ${If} $R0 == '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
     !if "${suffix}" == "torrent"
@@ -108,12 +108,12 @@
   ${EndIf}
 !macroend
 
-!macro RAYBURST_REMOVE_CAPABILITIES hive
-  !insertmacro RAYBURST_REMOVE_CANDIDATE ${hive} torrent
-  !insertmacro RAYBURST_REMOVE_CANDIDATE ${hive} magnet
-  !insertmacro RAYBURST_REMOVE_CANDIDATE ${hive} ed2k
-  !insertmacro RAYBURST_REMOVE_CANDIDATE ${hive} thunder
-  !insertmacro RAYBURST_REMOVE_CANDIDATE ${hive} rayburst
+!macro FASTER_REMOVE_CAPABILITIES hive
+  !insertmacro FASTER_REMOVE_CANDIDATE ${hive} torrent
+  !insertmacro FASTER_REMOVE_CANDIDATE ${hive} magnet
+  !insertmacro FASTER_REMOVE_CANDIDATE ${hive} ed2k
+  !insertmacro FASTER_REMOVE_CANDIDATE ${hive} thunder
+  !insertmacro FASTER_REMOVE_CANDIDATE ${hive} faster
   ReadRegStr $R0 ${hive} "Software\${BUNDLEID}\Capabilities" "ApplicationIcon"
   ${If} $R0 == '"$INSTDIR\${MAINBINARYNAME}.exe",0'
     DeleteRegKey ${hive} "Software\${BUNDLEID}\Capabilities"
@@ -122,51 +122,51 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  !insertmacro RAYBURST_PREPARE_INSTALL
-  !insertmacro RAYBURST_REMOVE_PROTOCOL rayburst
-  !insertmacro RAYBURST_REMOVE_PROTOCOL magnet
-  !insertmacro RAYBURST_REMOVE_PROTOCOL ed2k
-  !insertmacro RAYBURST_REMOVE_PROTOCOL thunder
-  !insertmacro RAYBURST_REMOVE_CAPABILITIES SHCTX
-  !insertmacro RAYBURST_REMOVE_CAPABILITIES HKCU
+  !insertmacro FASTER_PREPARE_INSTALL
+  !insertmacro FASTER_REMOVE_PROTOCOL faster
+  !insertmacro FASTER_REMOVE_PROTOCOL magnet
+  !insertmacro FASTER_REMOVE_PROTOCOL ed2k
+  !insertmacro FASTER_REMOVE_PROTOCOL thunder
+  !insertmacro FASTER_REMOVE_CAPABILITIES SHCTX
+  !insertmacro FASTER_REMOVE_CAPABILITIES HKCU
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   ; Remove only registrations that still belong to this installation.
   ReadRegStr $R0 SHCTX \
-    "Software\Google\Chrome\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser" ""
+    "Software\Google\Chrome\NativeMessagingHosts\com.cloudchewie.faster.browser" ""
   ${If} $R0 == "$INSTDIR\native-messaging\manifests\chromium.json"
     DeleteRegKey SHCTX \
-      "Software\Google\Chrome\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser"
+      "Software\Google\Chrome\NativeMessagingHosts\com.cloudchewie.faster.browser"
   ${EndIf}
   ReadRegStr $R0 SHCTX \
-    "Software\Microsoft\Edge\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser" ""
+    "Software\Microsoft\Edge\NativeMessagingHosts\com.cloudchewie.faster.browser" ""
   ${If} $R0 == "$INSTDIR\native-messaging\manifests\chromium.json"
     DeleteRegKey SHCTX \
-      "Software\Microsoft\Edge\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser"
+      "Software\Microsoft\Edge\NativeMessagingHosts\com.cloudchewie.faster.browser"
   ${EndIf}
   ReadRegStr $R0 SHCTX \
-    "Software\Mozilla\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser" ""
+    "Software\Mozilla\NativeMessagingHosts\com.cloudchewie.faster.browser" ""
   ${If} $R0 == "$INSTDIR\native-messaging\manifests\firefox.json"
     DeleteRegKey SHCTX \
-      "Software\Mozilla\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser"
+      "Software\Mozilla\NativeMessagingHosts\com.cloudchewie.faster.browser"
   ${EndIf}
 
   ; Runtime repair writes HKCU even for per-machine installs.
   ReadRegStr $R0 HKCU \
-    "Software\Google\Chrome\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser" ""
+    "Software\Google\Chrome\NativeMessagingHosts\com.cloudchewie.faster.browser" ""
   ${If} $R0 == "$INSTDIR\native-messaging\manifests\chromium.json"
     DeleteRegKey HKCU \
-      "Software\Google\Chrome\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser"
+      "Software\Google\Chrome\NativeMessagingHosts\com.cloudchewie.faster.browser"
   ${EndIf}
   ReadRegStr $R0 HKCU \
-    "Software\Microsoft\Edge\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser" ""
+    "Software\Microsoft\Edge\NativeMessagingHosts\com.cloudchewie.faster.browser" ""
   ${If} $R0 == "$INSTDIR\native-messaging\manifests\chromium.json"
     DeleteRegKey HKCU \
-      "Software\Microsoft\Edge\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser"
+      "Software\Microsoft\Edge\NativeMessagingHosts\com.cloudchewie.faster.browser"
   ${EndIf}
   ReadRegStr $R0 HKCU \
-    "Software\Mozilla\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser" ""
+    "Software\Mozilla\NativeMessagingHosts\com.cloudchewie.faster.browser" ""
   ${If} $R0 == "$INSTDIR\native-messaging\manifests\firefox.json"
     DeleteRegKey HKCU \
-      "Software\Mozilla\NativeMessagingHosts\dev.aninsomniacy.rayburst.browser"
+      "Software\Mozilla\NativeMessagingHosts\com.cloudchewie.faster.browser"
   ${EndIf}
 !macroend

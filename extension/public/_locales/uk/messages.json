@@ -1,0 +1,1258 @@
+{
+  "options_website": {
+    "message": "Вебсайт"
+  },
+  "ext_name": {
+    "message": "Faster Connector",
+    "description": "Extension display name"
+  },
+  "ext_description": {
+    "message": "Надсилайте завантаження й знайдені медіа до Faster. Пошук на сторінках, попередній перегляд і захоплення.",
+    "description": "Extension description shown in browser and web store"
+  },
+  "popup_status_connected": {
+    "message": "Підключено",
+    "description": "Connection status badge when API is reachable"
+  },
+  "popup_status_disconnected": {
+    "message": "Відключено",
+    "description": "Connection status badge when API is unreachable"
+  },
+  "popup_action_pause_all": {
+    "message": "Призупинити все",
+    "description": "Button to pause all active downloads"
+  },
+  "popup_action_resume_all": {
+    "message": "Відновити все",
+    "description": "Button to resume all paused downloads"
+  },
+  "popup_action_settings": {
+    "message": "Налаштування",
+    "description": "Button to open the options page"
+  },
+  "popup_action_launch": {
+    "message": "Запустити Faster",
+    "description": "Button to launch the desktop app when disconnected"
+  },
+  "popup_action_open": {
+    "message": "Відкрити Faster",
+    "description": "Button to focus the desktop app when already connected"
+  },
+  "popup_error_unreachable": {
+    "message": "Не вдається підключитися до Faster",
+    "description": "Error message when API is unreachable"
+  },
+  "options_section_connection": {
+    "message": "З'єднання",
+    "description": "Settings section for API connection"
+  },
+  "options_test_connection": {
+    "message": "Тест з'єднання",
+    "description": "Button to test the API connection"
+  },
+  "options_section_behavior": {
+    "message": "Завантаження",
+    "description": "Settings section for download interception behavior"
+  },
+  "options_enabled_label": {
+    "message": "Увімкнути перехоплення завантажень",
+    "description": "Toggle label for enabling/disabling download interception"
+  },
+  "options_section_rules": {
+    "message": "Правила",
+    "description": "Settings section for download routing rules"
+  },
+  "options_add_rule": {
+    "message": "Додати правило",
+    "description": "Button to add a new site rule"
+  },
+  "options_section_appearance": {
+    "message": "Зовнішній вигляд",
+    "description": "Settings section for theme"
+  },
+  "options_theme_system": {
+    "message": "Системна",
+    "description": "Theme option: follow system preference"
+  },
+  "options_theme_light": {
+    "message": "Світла",
+    "description": "Theme option: light mode"
+  },
+  "options_theme_dark": {
+    "message": "Темна",
+    "description": "Theme option: dark mode"
+  },
+  "options_section_diagnostics": {
+    "message": "Діагностика",
+    "description": "Settings section for diagnostic event log"
+  },
+  "context_menu_download": {
+    "message": "Завантажити з Faster",
+    "description": "Context menu item for downloading a link with Faster"
+  },
+  "options_header_title": {
+    "message": "Faster Connector",
+    "description": "Options page header title"
+  },
+  "options_header_subtitle": {
+    "message": "Налаштування розширення",
+    "description": "Options page header subtitle"
+  },
+  "options_testing_connection": {
+    "message": "Тестування...",
+    "description": "Button text while testing connection"
+  },
+  "options_connection_success_prefix": {
+    "message": "Підключено · Faster",
+    "description": "Prefix for successful connection status"
+  },
+  "options_connection_success_motrix": {
+    "message": "Підключено · Motrix Next",
+    "description": "Connection status when Motrix Next answered"
+  },
+  "options_rules_empty": {
+    "message": "Правила не налаштовано.",
+    "description": "Placeholder when no site rules exist"
+  },
+  "options_diagnostics_export": {
+    "message": "Експорт діагностичного звіту",
+    "description": "Button to export full diagnostic report as JSON file"
+  },
+  "options_diagnostics_clear": {
+    "message": "Очистити журнал",
+    "description": "Button to clear diagnostic log"
+  },
+  "options_diagnostics_empty": {
+    "message": "Немає діагностичних подій.",
+    "description": "Placeholder when diagnostic log is empty"
+  },
+  "options_footer": {
+    "message": "Faster Connector v$version$",
+    "description": "Footer text with version number",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_save": {
+    "message": "Зберегти",
+    "description": "Save button in action bar"
+  },
+  "options_discard": {
+    "message": "Скасувати",
+    "description": "Discard button in action bar"
+  },
+  "options_discard_success": {
+    "message": "Зміни відновлено",
+    "description": "Toast after discarding unsaved settings changes"
+  },
+  "options_save_success": {
+    "message": "Налаштування збережено",
+    "description": "Toast after saving settings successfully"
+  },
+  "options_save_error": {
+    "message": "Не вдалося зберегти налаштування",
+    "description": "Toast when saving settings fails"
+  },
+  "options_changes_indicator": {
+    "message": "Незбережені зміни",
+    "description": "Indicator text showing there are unsaved modifications"
+  },
+  "options_color_scheme": {
+    "message": "Кольорова схема",
+    "description": "Label for the color scheme picker"
+  },
+  "options_color_scheme_amber": {
+    "message": "Бурштинове золото",
+    "description": "Amber Gold color scheme"
+  },
+  "options_color_scheme_space": {
+    "message": "Космічний синій",
+    "description": "Space Blue color scheme"
+  },
+  "options_color_scheme_mint": {
+    "message": "М'ятно-зелений",
+    "description": "Mint Green color scheme"
+  },
+  "options_color_scheme_rose": {
+    "message": "Рожево-червоний",
+    "description": "Rose Red color scheme"
+  },
+  "options_color_scheme_coral": {
+    "message": "Кораловий помаранчевий",
+    "description": "Coral Orange color scheme"
+  },
+  "options_color_scheme_glacier": {
+    "message": "Льодовиковий блакитний",
+    "description": "Glacier Cyan color scheme"
+  },
+  "options_color_scheme_evergreen": {
+    "message": "Вічнозелений",
+    "description": "Evergreen color scheme"
+  },
+  "options_color_scheme_graphite": {
+    "message": "Графітовий сірий",
+    "description": "Graphite Grey color scheme"
+  },
+  "options_color_scheme_sakura": {
+    "message": "Рожева сакура",
+    "description": "Sakura Pink color scheme"
+  },
+  "error_unknown": {
+    "message": "Сталася невідома помилка",
+    "description": "Fallback error message"
+  },
+  "options_rule_always_intercept": {
+    "message": "Завжди перехоплювати",
+    "description": "Site rule action: always intercept downloads"
+  },
+  "options_rule_always_skip": {
+    "message": "Завжди пропускати",
+    "description": "Site rule action: never intercept downloads"
+  },
+  "options_rule_use_global": {
+    "message": "Використовувати глобальне налаштування",
+    "description": "Site rule action: follow the global setting"
+  },
+  "popup_error_auth": {
+    "message": "API secret mismatch",
+    "description": "Popup banner title when API secret is incorrect"
+  },
+  "popup_error_auth_hint": {
+    "message": "Check that the API secret in Settings matches your Faster configuration.",
+    "description": "Popup banner hint for API auth error"
+  },
+  "popup_error_timeout": {
+    "message": "Час підключення вичерпано",
+    "description": "Popup banner title when API connection times out"
+  },
+  "popup_error_timeout_hint": {
+    "message": "Check your network or firewall settings. API port: $1",
+    "description": "Popup banner hint for timeout error, $1 = port number",
+    "placeholders": {
+      "1": {
+        "content": "$1",
+        "example": "29110"
+      }
+    }
+  },
+  "popup_error_unreachable_hint": {
+    "message": "Make sure Faster is running. API port: $1",
+    "description": "Popup banner hint for unreachable error, $1 = port number",
+    "placeholders": {
+      "1": {
+        "content": "$1",
+        "example": "29110"
+      }
+    }
+  },
+  "options_section_language": {
+    "message": "Мова",
+    "description": "Settings section for interface language"
+  },
+  "options_locale_auto": {
+    "message": "Автоматична",
+    "description": "Language option: follow browser language"
+  },
+  "options_locale_auto_desc": {
+    "message": "Слідувати за мовою браузера",
+    "description": "Description for auto language option"
+  },
+  "options_desktop_unavailable_label": {
+    "message": "Якщо Faster недоступний",
+    "description": "Unavailable desktop behavior label"
+  },
+  "options_desktop_unavailable_launch": {
+    "message": "Запустити Faster",
+    "description": "Launch desktop option"
+  },
+  "options_desktop_unavailable_browser": {
+    "message": "Використовувати браузер",
+    "description": "Browser fallback option"
+  },
+  "options_desktop_startup_timeout_label": {
+    "message": "Час очікування запуску",
+    "description": "Desktop startup timeout label"
+  },
+  "options_desktop_open_link_label": {
+    "message": "Запускати Faster за посиланням у браузері (старий спосіб)",
+    "description": "Setting: start the desktop by opening its link in a tab instead of Native Messaging"
+  },
+  "options_seconds_suffix": {
+    "message": "с",
+    "description": "Seconds unit suffix"
+  },
+  "popup_stat_active": {
+    "message": "Активні",
+    "description": "Task count label: currently downloading"
+  },
+  "popup_stat_waiting": {
+    "message": "Очікування",
+    "description": "Task count label: queued for download"
+  },
+  "popup_stat_stopped": {
+    "message": "Завершені",
+    "description": "Task count label: completed or stopped"
+  },
+  "popup_toggle_enabled": {
+    "message": "Перехоплення увімкнено",
+    "description": "Label next to the interception toggle when active"
+  },
+  "popup_toggle_disabled": {
+    "message": "На паузі",
+    "description": "Label next to the interception toggle when inactive"
+  },
+  "options_api_host_label": {
+    "message": "Хост"
+  },
+  "options_api_host_invalid": {
+    "message": "Введіть ім’я хоста або IP-адресу без http:// і порту."
+  },
+  "options_api_host_remote_hint": {
+    "message": "Завантаження надсилаються до Faster на комп’ютері з цією адресою разом із cookies і даними входу. Використовуйте лише в довіреній мережі. На тому комп’ютері дозвольте віддалений доступ у Faster і задайте секрет API."
+  },
+  "options_api_port_label": {
+    "message": "API Port",
+    "description": "Label for the API port input"
+  },
+  "options_api_secret_label": {
+    "message": "API Secret",
+    "description": "Label for the API secret input"
+  },
+  "options_api_secret_placeholder": {
+    "message": "Paste from desktop app",
+    "description": "Placeholder text for API secret input"
+  },
+  "error_api_unreachable": {
+    "message": "Cannot connect to Faster",
+    "description": "Error when the API endpoint is unreachable"
+  },
+  "error_api_auth": {
+    "message": "API secret is incorrect",
+    "description": "Error when the API secret does not match"
+  },
+  "error_api_timeout": {
+    "message": "Час підключення вичерпано",
+    "description": "Error when the API connection times out"
+  },
+  "options_hide_download_bar_label": {
+    "message": "Приховати панель завантажень браузера",
+    "description": "Label for the optional browser download bar hiding setting."
+  },
+  "options_show_popup_after_handoff_label": {
+    "message": "Показувати спливне вікно після надсилання в Faster"
+  },
+  "options_forward_request_headers_label": {
+    "message": "Передавати заголовки запиту",
+    "description": "Label for the request header forwarding setting."
+  },
+  "options_forward_cookies_label": {
+    "message": "Передавати cookie",
+    "description": "Label for the cookie forwarding setting."
+  },
+  "options_permission_download_ui_denied": {
+    "message": "Надайте дозвіл інтерфейсу завантажень, щоб приховати панель завантажень браузера.",
+    "description": "Toast shown when the optional downloads.ui permission is denied."
+  },
+  "options_permission_cookies_denied": {
+    "message": "Надайте дозволи cookie та сайтів, щоб передавати cookie до Faster.",
+    "description": "Toast shown when cookie forwarding permissions are unavailable."
+  },
+  "options_scope_browser_downloads_label": {
+    "message": "Завантаження браузера",
+    "description": "Label for the browser download interception scope toggle."
+  },
+  "options_scope_magnet_label": {
+    "message": "Magnet-посилання",
+    "description": "Label for the magnet link interception scope toggle."
+  },
+  "options_scope_ed2k_label": {
+    "message": "ED2K-посилання",
+    "description": "Label for the ED2K link interception scope toggle."
+  },
+  "options_scope_thunder_label": {
+    "message": "Thunder-посилання",
+    "description": "Label for the Thunder link interception scope toggle."
+  },
+  "options_scope_incognito_label": {
+    "message": "Завантаження з приватних вікон",
+    "description": "Label for the private-window download interception toggle."
+  },
+  "options_scope_incognito_hint": {
+    "message": "Завантаження з приватних вікон передаються в Faster і з’являються в його списку завдань та історії. Браузер також має дозволити це розширення в приватних вікнах.",
+    "description": "Hint under the private-window download interception toggle."
+  },
+  "options_scope_other_extensions_label": {
+    "message": "Завантаження інших розширень",
+    "description": "Label for the toggle that takes over downloads other extensions start."
+  },
+  "options_scope_other_extensions_hint": {
+    "message": "Наприклад, посилання, отримані розширенням для розблокування посилань. Faster перебирає завантаження лише після перевірки, що отримує той самий файл.",
+    "description": "Hint under the other-extension download interception toggle."
+  },
+  "options_min_size_label": {
+    "message": "Мінімальний розмір файлу",
+    "description": "Label for the minimum file size setting."
+  },
+  "options_min_size_value_label": {
+    "message": "Розмір (MB)",
+    "description": "Label for the minimum file size numeric input."
+  },
+  "options_min_size_unknown_label": {
+    "message": "Невідомий розмір",
+    "description": "Label for the unknown file size behavior selector."
+  },
+  "options_min_size_unknown_intercept": {
+    "message": "Передати до Faster",
+    "description": "Option label for routing unknown-size downloads to Faster."
+  },
+  "options_min_size_unknown_skip": {
+    "message": "Передати до браузера",
+    "description": "Option label for leaving unknown-size downloads in the browser."
+  },
+  "options_duplicate_guard_label": {
+    "message": "Захист від повторних завантажень",
+    "description": "Label for the duplicate download guard setting."
+  },
+  "options_duplicate_guard_window_label": {
+    "message": "Вікно захисту",
+    "description": "Label for the duplicate download guard time window input."
+  },
+  "notification_desktop_unreachable_title": {
+    "message": "Завантаження в браузері"
+  },
+  "notification_desktop_unreachable_body": {
+    "message": "Faster не відповів вчасно, тож завантаження продовжує браузер."
+  },
+  "notification_duplicate_guard_title": {
+    "message": "Завдання надіслано",
+    "description": "Notification title shown when a duplicate download is blocked."
+  },
+  "notification_duplicate_guard_body": {
+    "message": "Повторний запит пропущено",
+    "description": "Notification body shown when a duplicate download is blocked."
+  },
+  "notification_desktop_link_body": {
+    "message": "Натисніть, щоб увімкнути запуск Faster за посиланням у браузері.",
+    "description": "Notification body after an unattended start failed; clicking opens the settings"
+  },
+  "options_privacy_section_label": {
+    "message": "Приватність",
+    "description": "Subsection label for privacy-related download forwarding settings."
+  },
+  "options_download_handling_section_label": {
+    "message": "Обробка завантажень",
+    "description": "Subsection label for browser and desktop download handling settings."
+  },
+  "options_site_rules_label": {
+    "message": "Правила сайтів",
+    "description": "Subsection label for per-site download rules."
+  },
+  "options_file_extension_rule_label": {
+    "message": "Правило розширень файлів",
+    "description": "Label for the file extension rule toggle."
+  },
+  "options_file_extension_list_label": {
+    "message": "Розширення",
+    "description": "Label for the file extension list input."
+  },
+  "options_file_extension_list_placeholder": {
+    "message": "Додати розширення",
+    "description": "Placeholder for the file extension list input."
+  },
+  "options_file_extension_listed_action_label": {
+    "message": "Вказані розширення",
+    "description": "Label for the action selector applied to listed file extensions."
+  },
+  "options_file_extension_unknown_action_label": {
+    "message": "Невідоме розширення",
+    "description": "Label for the action selector applied when no file extension is detected."
+  },
+  "options_file_extension_action_intercept": {
+    "message": "Надіслати до Faster",
+    "description": "Option label for routing a matched extension to Faster."
+  },
+  "options_file_extension_action_skip": {
+    "message": "Використати браузер",
+    "description": "Option label for leaving a matched extension in the browser."
+  },
+  "options_factory_reset_button": {
+    "message": "Скинути налаштування",
+    "description": "Button to stage a full settings reset."
+  },
+  "options_factory_reset_confirm": {
+    "message": "Натисніть ще раз, щоб скинути",
+    "description": "Second-click confirmation label for the reset button."
+  },
+  "options_factory_reset_ready": {
+    "message": "Типові значення готові до збереження",
+    "description": "Toast shown after default settings are staged for saving."
+  },
+  "options_section_maintenance": {
+    "message": "Обслуговування",
+    "description": "Settings section for maintenance actions."
+  },
+  "options_settings_backup_title": {
+    "message": "Резервна копія налаштувань",
+    "description": "Maintenance section title for settings backup."
+  },
+  "options_settings_backup_export": {
+    "message": "Експортувати налаштування",
+    "description": "Button to export settings backup."
+  },
+  "options_settings_backup_import": {
+    "message": "Імпортувати налаштування",
+    "description": "Button to import settings backup."
+  },
+  "options_settings_backup_exported": {
+    "message": "Резервну копію експортовано",
+    "description": "Toast shown after settings backup export starts."
+  },
+  "options_settings_backup_export_error": {
+    "message": "Не вдалося експортувати копію",
+    "description": "Toast shown when settings backup export fails."
+  },
+  "options_settings_backup_imported": {
+    "message": "Налаштування імпортовано. Перевірте та збережіть.",
+    "description": "Toast shown after settings backup is staged for saving."
+  },
+  "options_settings_backup_invalid": {
+    "message": "Недійсний файл копії",
+    "description": "Toast shown when selected settings backup is invalid."
+  },
+  "options_diagnostics_filter_all": {
+    "message": "Усі",
+    "description": "Filter label for all diagnostic levels"
+  },
+  "options_diagnostics_filter_error": {
+    "message": "Помилка",
+    "description": "Filter label for error diagnostic events"
+  },
+  "options_diagnostics_filter_warning": {
+    "message": "Попередження",
+    "description": "Filter label for warning diagnostic events"
+  },
+  "options_diagnostics_filter_info": {
+    "message": "Інформація",
+    "description": "Filter label for informational diagnostic events"
+  },
+  "options_diagnostics_filter_code": {
+    "message": "Тип події",
+    "description": "Placeholder for the diagnostic event type filter"
+  },
+  "options_diagnostics_clear_error": {
+    "message": "Не вдалося очистити діагностичні події",
+    "description": "Error shown when diagnostic events cannot be cleared"
+  },
+  "options_diagnostics_export_error": {
+    "message": "Не вдалося експортувати діагностичний звіт",
+    "description": "Error shown when the diagnostic report cannot be exported"
+  },
+  "popup_status_launching": {
+    "message": "Запуск",
+    "description": "Popup status while the desktop app is starting"
+  },
+  "popup_launching_title": {
+    "message": "Запуск Faster",
+    "description": "Popup launch progress title"
+  },
+  "popup_launching_hint": {
+    "message": "Очікування готовності програми…",
+    "description": "Popup launch progress description"
+  },
+  "popup_launch_failed_title": {
+    "message": "Не вдалося запустити Faster",
+    "description": "Popup launch failure title"
+  },
+  "popup_launch_failed_hint": {
+    "message": "Перевірте, що Faster установлено й налаштування API правильні.",
+    "description": "Popup launch failure guidance"
+  },
+  "popup_launch_link_hint": {
+    "message": "Браузер може запустити Faster за посиланням.",
+    "description": "Popup launch failure guidance when the desktop could not be started at all"
+  },
+  "popup_action_retry": {
+    "message": "Спробувати знову",
+    "description": "Popup action to retry desktop launch"
+  },
+  "popup_action_launch_link": {
+    "message": "Запустити за посиланням",
+    "description": "Popup button: allow starting the desktop through its link and retry"
+  },
+  "options_diagnostics_column_time": {
+    "message": "Час",
+    "description": "Diagnostic table column heading for event time"
+  },
+  "options_diagnostics_column_level": {
+    "message": "Рівень",
+    "description": "Diagnostic table column heading for severity level"
+  },
+  "options_diagnostics_column_event": {
+    "message": "Подія",
+    "description": "Diagnostic table column heading for event code"
+  },
+  "options_diagnostics_column_message": {
+    "message": "Повідомлення",
+    "description": "Diagnostic table column heading for event message"
+  },
+  "options_diagnostics_pagination": {
+    "message": "$RANGE$ із $TOTAL$ · максимум $MAX$",
+    "description": "Diagnostic table pagination summary with visible range, filtered total, and retention limit",
+    "placeholders": {
+      "RANGE": {
+        "content": "$1",
+        "example": "1–10"
+      },
+      "TOTAL": {
+        "content": "$2",
+        "example": "37"
+      },
+      "MAX": {
+        "content": "$3",
+        "example": "100"
+      }
+    }
+  },
+  "options_diagnostics_log_entry_limit": {
+    "message": "Ліміт записів журналу",
+    "description": "Label for the maximum number of diagnostic log entries retained locally"
+  },
+  "options_diagnostics_entries_suffix": {
+    "message": "записів",
+    "description": "Unit suffix for the diagnostic log entry limit input"
+  },
+  "options_diagnostics_view_details": {
+    "message": "Переглянути відомості про подію",
+    "description": "Accessible label for opening diagnostic event details"
+  },
+  "options_diagnostics_details_title": {
+    "message": "Відомості про подію",
+    "description": "Title of the diagnostic event details drawer"
+  },
+  "options_diagnostics_details_message": {
+    "message": "Повідомлення",
+    "description": "Heading for the diagnostic event message"
+  },
+  "options_diagnostics_details_context": {
+    "message": "Контекст",
+    "description": "Heading for diagnostic event context fields"
+  },
+  "options_diagnostics_clear_confirm": {
+    "message": "Підтвердити очищення",
+    "description": "Second-click confirmation label for clearing diagnostic logs"
+  },
+  "sniffer_tab": {
+    "message": "Перехоплення",
+    "description": "Navigation label for discovering page resources"
+  },
+  "media_downloads": {
+    "message": "Завантаження",
+    "description": "Media discovery: downloads"
+  },
+  "media_discover": {
+    "message": "Виявляти медіа на сторінці",
+    "description": "Media discovery: discover"
+  },
+  "media_scan": {
+    "message": "Сканувати сторінку",
+    "description": "Media discovery: scan"
+  },
+  "media_clear": {
+    "message": "Очистити джерела",
+    "description": "Media discovery: clear"
+  },
+  "media_filter": {
+    "message": "Фільтрувати джерела",
+    "description": "Media discovery: filter"
+  },
+  "media_sources": {
+    "message": "Медіаджерела",
+    "description": "Media discovery: sources"
+  },
+  "media_source": {
+    "message": "Джерело",
+    "description": "Media discovery: source"
+  },
+  "media_enable_site": {
+    "message": "Увімкнути на цьому сайті",
+    "description": "Media discovery: enable site"
+  },
+  "media_disable_site": {
+    "message": "Вимкнути на цьому сайті",
+    "description": "Media discovery: disable site"
+  },
+  "media_inspect": {
+    "message": "Перевірити формати",
+    "description": "Media discovery: inspect"
+  },
+  "media_options": {
+    "message": "Параметри медіа",
+    "description": "Media discovery: options"
+  },
+  "media_back": {
+    "message": "Назад до джерел",
+    "description": "Media discovery: back"
+  },
+  "media_video": {
+    "message": "Якість відео",
+    "description": "Media discovery: video"
+  },
+  "media_audio": {
+    "message": "Аудіо",
+    "description": "Media discovery: audio"
+  },
+  "media_subtitles": {
+    "message": "Субтитри",
+    "description": "Media discovery: subtitles"
+  },
+  "media_format": {
+    "message": "Вихідний формат",
+    "description": "Media discovery: format"
+  },
+  "media_original": {
+    "message": "Оригінальний файл",
+    "description": "Media discovery: original"
+  },
+  "media_record_limit": {
+    "message": "Обмеження запису (секунди)",
+    "description": "Media discovery: record limit"
+  },
+  "media_live": {
+    "message": "Запис трансляції",
+    "description": "Media discovery: live"
+  },
+  "media_download": {
+    "message": "Завантажити",
+    "description": "Media discovery: download"
+  },
+  "media_record": {
+    "message": "Почати запис",
+    "description": "Media discovery: record"
+  },
+  "media_cancel": {
+    "message": "Скасувати",
+    "description": "Media discovery: cancel"
+  },
+  "media_retry": {
+    "message": "Повторити",
+    "description": "Media discovery: retry"
+  },
+  "media_no_video": {
+    "message": "Без відео",
+    "description": "Media discovery: no video"
+  },
+  "media_no_audio": {
+    "message": "Без аудіо",
+    "description": "Media discovery: no audio"
+  },
+  "media_no_subtitles": {
+    "message": "Без субтитрів",
+    "description": "Media discovery: no subtitles"
+  },
+  "media_excluded_sites": {
+    "message": "Виключені медіасайти",
+    "description": "Media discovery: excluded sites"
+  },
+  "media_waiting": {
+    "message": "Програвач знайдено; очікування медіаджерела.",
+    "description": "Media discovery: waiting"
+  },
+  "media_none": {
+    "message": "Медіаджерел не знайдено.",
+    "description": "Media discovery: none"
+  },
+  "media_paused": {
+    "message": "Виявлення медіа призупинено.",
+    "description": "Media discovery: paused"
+  },
+  "media_excluded": {
+    "message": "Виявлення медіа вимкнено на цьому сайті.",
+    "description": "Media discovery: excluded"
+  },
+  "media_ambiguous": {
+    "message": "Неможливо однозначно пов’язати джерела з програвачем. Перевірте перед завантаженням.",
+    "description": "Media discovery: ambiguous"
+  },
+  "media_loading": {
+    "message": "Перевірка медіа…",
+    "description": "Media discovery: loading"
+  },
+  "media_submitted": {
+    "message": "Завантаження створено в Faster.",
+    "description": "Media discovery: submitted"
+  },
+  "media_cancelled": {
+    "message": "Перевірку скасовано.",
+    "description": "Media discovery: cancelled"
+  },
+  "media_failed": {
+    "message": "Операція не вдалася. Повторіть для перевірки стану.",
+    "description": "Media discovery: failed"
+  },
+  "media_unsupported": {
+    "message": "Медіа або метод запиту не підтримується.",
+    "description": "Media discovery: unsupported"
+  },
+  "media_invalid": {
+    "message": "Виберіть підтримуване поєднання доріжок, формату й тривалості.",
+    "description": "Media discovery: invalid"
+  },
+  "media_unavailable": {
+    "message": "Ця версія настільного застосунку не може завантажувати потоки. Установіть нову версію Faster.",
+    "description": "Media discovery: unavailable"
+  },
+  "media_expired": {
+    "message": "Джерело або перевірка застаріли. Відтворіть медіа й перевірте знову.",
+    "description": "Media discovery: expired"
+  },
+  "media_auth": {
+    "message": "Перевірте вхід на сайт, пересилання запитів або ключ API застосунку.",
+    "description": "Media discovery: auth"
+  },
+  "media_connection": {
+    "message": "Запустіть Faster і перевірте з’єднання.",
+    "description": "Media discovery: connection"
+  },
+  "media_size_unknown": {
+    "message": "Розмір невідомий",
+    "description": "Media discovery: size unknown"
+  },
+  "media_duration_unknown": {
+    "message": "Тривалість невідома",
+    "description": "Media discovery: duration unknown"
+  },
+  "media_includes_audio": {
+    "message": "Містить аудіо",
+    "description": "Media discovery: includes audio"
+  },
+  "media_record_hint": {
+    "message": "Нуль означає запис до зупинки в Faster.",
+    "description": "Media discovery: record hint"
+  },
+  "media_inspect_hint": {
+    "message": "Спочатку перевірте формати, потім підтвердьте завантаження.",
+    "description": "Media discovery: inspect hint"
+  },
+  "media_open_page": {
+    "message": "Відкрийте вебсторінку для виявлення медіа.",
+    "description": "Media discovery: open page"
+  },
+  "media_hint": {
+    "message": "Відтворіть відео або аудіо для автоматичного виявлення джерел.",
+    "description": "Media discovery: hint"
+  },
+  "media_ready": {
+    "message": "Формати готові",
+    "description": "Media discovery: ready"
+  },
+  "media_confirming": {
+    "message": "Підтвердження завантаження…",
+    "description": "Media discovery: confirming"
+  },
+  "media_cancelling": {
+    "message": "Скасування перевірки…",
+    "description": "Media discovery: cancelling"
+  },
+  "options_color_scheme_rayburst": {
+    "message": "Faster"
+  },
+  "brand_tagline": {
+    "message": "Переосмислюємо супутнє розширення для браузера",
+    "description": "Localized Faster Connector brand slogan"
+  },
+  "resources_current": {
+    "message": "Поточна сторінка"
+  },
+  "resources_other": {
+    "message": "Усі сторінки"
+  },
+  "resources_capture": {
+    "message": "Захоплення"
+  },
+  "resources_controls": {
+    "message": "Керування програвачем"
+  },
+  "resources_expand": {
+    "message": "Відкрити робочу область"
+  },
+  "resources_fullscreen": {
+    "message": "Повний екран"
+  },
+  "resources_import": {
+    "message": "Додати джерело"
+  },
+  "resources_invert": {
+    "message": "Інвертувати вибір"
+  },
+  "resources_key": {
+    "message": "Ключ AES-128"
+  },
+  "resources_kind_collection": {
+    "message": "Об’єднані медіа"
+  },
+  "resources_kind_fragment": {
+    "message": "Сегмент"
+  },
+  "resources_loop": {
+    "message": "Повтор"
+  },
+  "resources_manifest": {
+    "message": "Маніфест або адреси сегментів"
+  },
+  "resources_merge": {
+    "message": "Об’єднати звук і відео"
+  },
+  "resources_mute": {
+    "message": "Без звуку"
+  },
+  "resources_preview": {
+    "message": "Перегляд"
+  },
+  "resources_preview_unavailable": {
+    "message": "Перегляд недоступний. Завантаження ще може працювати."
+  },
+  "resources_reload": {
+    "message": "Перезавантажити для захоплення спочатку"
+  },
+  "resources_screenshot": {
+    "message": "Зберегти знімок"
+  },
+  "resources_sequence": {
+    "message": "Об’єднати сегменти"
+  },
+  "resources_sidebar": {
+    "message": "Відкрити бічну панель"
+  },
+  "resources_start": {
+    "message": "Почати"
+  },
+  "resources_start_time": {
+    "message": "Початок (секунди)"
+  },
+  "resources_end_time": {
+    "message": "Кінець (0: кінець джерела)"
+  },
+  "resources_stop": {
+    "message": "Зупинити"
+  },
+  "resources_test_keys": {
+    "message": "Перевірити знайдені ключі"
+  },
+  "resources_tools": {
+    "message": "Медіаінструменти"
+  },
+  "resources_volume": {
+    "message": "Гучність"
+  },
+  "resources_preserve": {
+    "message": "Зберігати джерела після переходу"
+  },
+  "resources_deep_hint": {
+    "message": "Знайти приховані потоки сторінки"
+  },
+  "resources_cache_hint": {
+    "message": "Зберігати медіа під час буферизації"
+  },
+  "resources_video_hint": {
+    "message": "Записати відео під час відтворення"
+  },
+  "resources_open_file": {
+    "message": "Відкрити файл"
+  },
+  "resources_no_player": {
+    "message": "На цій сторінці поки немає плеєра."
+  },
+  "resources_deep": {
+    "message": "Поглиблений пошук"
+  },
+  "resources_cache": {
+    "message": "Захоплення медіабуфера"
+  },
+  "resources_copy": {
+    "message": "Копіювати"
+  },
+  "popup_select_resources": {
+    "message": "Вибрати ресурси",
+    "description": "Toggle selection of media resources in the toolbar popup"
+  },
+  "resources_select_all": {
+    "message": "Вибрати все"
+  },
+  "resources_name": {
+    "message": "Назва"
+  },
+  "resources_size": {
+    "message": "Розмір"
+  },
+  "resources_type": {
+    "message": "Тип"
+  },
+  "resources_speed": {
+    "message": "Швидкість"
+  },
+  "resources_kind_image": {
+    "message": "Зображення"
+  },
+  "resources_all": {
+    "message": "Усі"
+  },
+  "resources_time": {
+    "message": "Час"
+  },
+  "resources_video": {
+    "message": "Почати запис"
+  },
+  "resources_kind_embedded": {
+    "message": "Джерело"
+  },
+  "resources_kind_file": {
+    "message": "Оригінальний файл"
+  },
+  "resources_kind_subtitle": {
+    "message": "Субтитри"
+  },
+  "resources_pause": {
+    "message": "Пауза"
+  },
+  "resources_play": {
+    "message": "Відтворити"
+  },
+  "resources_kind_json": {
+    "message": "JSON"
+  },
+  "resources_url": {
+    "message": "URL"
+  },
+  "resources_pip": {
+    "message": "PiP"
+  },
+  "resources_sort": {
+    "message": "Сортування"
+  },
+  "resources_auto": {
+    "message": "Автоматично завантажувати нові ресурси"
+  },
+  "resources_mobile": {
+    "message": "Використовувати мобільний User-Agent"
+  },
+  "media_settings_title": {
+    "message": "Налаштування перехоплення"
+  },
+  "media_settings_any_size": {
+    "message": "Будь-який розмір"
+  },
+  "media_settings_capture": {
+    "message": "Захоплення"
+  },
+  "media_settings_edit": {
+    "message": "Змінити"
+  },
+  "media_settings_remove": {
+    "message": "Видалити"
+  },
+  "media_settings_invalid_rule": {
+    "message": "Перевірте синтаксис, значення та повторювані типи."
+  },
+  "media_settings_between": {
+    "message": "Між"
+  },
+  "media_settings_upper": {
+    "message": "Верхня межа"
+  },
+  "media_settings_pattern": {
+    "message": "Шаблон"
+  },
+  "media_settings_action": {
+    "message": "Дія"
+  },
+  "media_settings_enabled": {
+    "message": "Увімкнено"
+  },
+  "media_settings_ignore": {
+    "message": "Ігнорувати"
+  },
+  "media_settings_regex": {
+    "message": "Регулярні вирази"
+  },
+  "media_settings_regex_hint": {
+    "message": "Перший збіг має пріоритет над правилами типів."
+  },
+  "media_settings_flags": {
+    "message": "Прапорці виразу"
+  },
+  "media_settings_group": {
+    "message": "Група URL (0: початковий URL)"
+  },
+  "media_settings_test_url": {
+    "message": "Тестова URL-адреса"
+  },
+  "media_settings_no_match": {
+    "message": "Немає збігів"
+  },
+  "media_settings_behavior": {
+    "message": "Поведінка"
+  },
+  "media_settings_capture_hint": {
+    "message": "Фільтри захоплення не обмежують завантаження списків відтворення."
+  },
+  "media_settings_newest": {
+    "message": "Спочатку нові"
+  },
+  "media_settings_quick": {
+    "message": "Швидке завантаження"
+  },
+  "media_settings_quick_hint": {
+    "message": "Вибирати доріжки за наявності кількох варіантів."
+  },
+  "media_settings_deep": {
+    "message": "Завжди вмикати глибокий пошук"
+  },
+  "media_settings_deep_hint": {
+    "message": "Перезавантажте сторінки. Може вплинути на відтворення."
+  },
+  "media_settings_name_from": {
+    "message": "Називати знайдені файли за"
+  },
+  "media_settings_name_from_file": {
+    "message": "Назвою файлу"
+  },
+  "media_settings_name_from_title": {
+    "message": "Заголовком сторінки"
+  },
+  "media_settings_include": {
+    "message": "Лише вказані сайти"
+  },
+  "media_settings_exclude": {
+    "message": "Виключити вказані сайти"
+  },
+  "media_settings_autosave": {
+    "message": "Зміни зберігаються автоматично."
+  },
+  "media_settings_restore": {
+    "message": "Відновити налаштування медіа"
+  },
+  "media_settings_restore_hint": {
+    "message": "Скинути лише медіа? Налаштування з’єднання не зміняться."
+  },
+  "media_settings_close_preview": {
+    "message": "Закрити попередній перегляд"
+  },
+  "sniffer_page_count": {
+    "message": "Ресурсів на цій сторінці: $1",
+    "description": "Resource count for the current browser tab; $1 is the full count"
+  },
+  "sniffer_results": {
+    "message": "Показано $1 із $2 ресурсів",
+    "description": "Filtered resources in the selected scope; $1 is visible, $2 is total"
+  },
+  "popup_status_checking": {
+    "message": "Перевірка",
+    "description": "Connection status while the desktop check is pending"
+  },
+  "connection_unsupported_title": {
+    "message": "Версія застосунку не підтримується"
+  },
+  "connection_upgrade_hint": {
+    "message": "Установіть нову версію Faster і підключіться знову."
+  },
+  "connection_legacy_title": {
+    "message": "Оновіться до нової версії Faster",
+    "description": "Title of the update notice shown while connected to an older desktop"
+  },
+  "connection_legacy_hint": {
+    "message": "$1 — застаріла версія, тому деякі функції недоступні.",
+    "description": "Shown while connected to an older desktop, $1 = its name and version",
+    "placeholders": {
+      "1": {
+        "content": "$1",
+        "example": "Motrix Next 3.9.9"
+      }
+    }
+  },
+  "connection_legacy_dismiss": {
+    "message": "Закрити",
+    "description": "Accessible label of the button that closes the popup update notice"
+  },
+  "connection_get_rayburst": {
+    "message": "Завантажити Faster"
+  },
+  "connection_check_again": {
+    "message": "Перевірити знову"
+  },
+  "error_engine_starting": {
+    "message": "Рушій Faster запускається"
+  },
+  "error_engine_unavailable": {
+    "message": "Рушій Faster недоступний"
+  },
+  "error_engine_hint": {
+    "message": "Відкрийте Faster, перевірте рушій і підключіться знову."
+  },
+  "popup_site_rules": {
+    "message": "Поточний сайт"
+  },
+  "popup_site_allow": {
+    "message": "Увімкнути на цьому сайті"
+  },
+  "popup_site_exclude": {
+    "message": "Виключити цей сайт"
+  },
+  "popup_task_waiting": {
+    "message": "У черзі",
+    "description": "Popup task list: queued task"
+  },
+  "popup_task_paused": {
+    "message": "Призупинено",
+    "description": "Popup task list: paused task"
+  },
+  "popup_task_failed": {
+    "message": "Помилка",
+    "description": "Popup task list: failed task without a message"
+  },
+  "popup_task_pause": {
+    "message": "Призупинити",
+    "description": "Popup task list: pause button"
+  },
+  "popup_task_resume": {
+    "message": "Продовжити",
+    "description": "Popup task list: resume button"
+  },
+  "popup_task_reveal": {
+    "message": "Показати в теці",
+    "description": "Popup task list: show the finished file in its folder"
+  },
+  "popup_tasks_empty": {
+    "message": "Завантажень поки немає",
+    "description": "Popup task list: nothing to show"
+  },
+  "options_alt_click_bypass_label": {
+    "message": "Alt + клацання завантажує браузером",
+    "description": "Setting: holding Alt while clicking a link lets the browser download it"
+  },
+  "media_complete_video": {
+    "message": "Повне відео",
+    "description": "Media discovery: separate video and audio track files listed as one video"
+  },
+  "media_tracks": {
+    "message": "Доріжок: $1",
+    "description": "Media discovery: number of track files in a complete video; $1 is the count"
+  },
+  "media_track_files": {
+    "message": "Файли доріжок",
+    "description": "Media discovery: shows or hides the track files of a complete video"
+  },
+  "options_general": {
+    "message": "Загальні"
+  },
+  "rules_search": {
+    "message": "Пошук правил"
+  },
+  "rules_previous": {
+    "message": "Попередня сторінка"
+  },
+  "rules_next": {
+    "message": "Наступна сторінка"
+  }
+}

@@ -1,20 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Dialog, IconButton, MenuItem, SettingRow, SettingsCard, Button } from '@robert-stackflow/oneui'
-import { ArrowUpRight, Boxes, Copy, ExternalLink, Globe, PackageOpen, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpRight, Boxes, Copy, ExternalLink, Globe, SlidersHorizontal } from 'lucide-react'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import type { AppConfig } from '@shared/types'
 import { invoke, errorText, type EngineState } from './native'
 
-const stores = [
-  ['Chrome', 'Chrome Web Store', 'https://chromewebstore.google.com/detail/ofeajdebdjajhkmcmamagokecnbephhl'],
-  [
-    'Edge',
-    'Microsoft Edge Add-ons',
-    'https://microsoftedge.microsoft.com/addons/detail/loojjolhejmakcdlbidigoniobfanjlb',
-  ],
-  ['Firefox', 'Firefox Add-ons', 'https://addons.mozilla.org/firefox/addon/rayburst-connect/'],
-]
 type Props = {
   page: 'extension' | 'about'
   version: string
@@ -124,31 +115,15 @@ export function ProductDialog({ page, version, engine, config, text: t, onClose,
         </div>
         {extension ? (
           <>
-            <section>
-              <h4>{t('Compatible upstream extensions', '兼容的上游扩展')}</h4>
-              <div className="product-links">
-                {stores.map(([name, store, url]) => (
-                  <MenuItem
-                    label={name}
-                    meta={store}
-                    key={name}
-                    trailing={<ArrowUpRight size={15} />}
-                    onClick={() => void run(() => openUrl(url))}
-                  />
-                ))}
-                <MenuItem
-                  label={t('Offline packages', '离线安装包')}
-                  icon={<PackageOpen size={16} />}
-                  trailing={<ArrowUpRight size={15} />}
-                  onClick={() =>
-                    void run(() => openUrl('https://github.com/AnInsomniacy/rayburst-connect/releases/latest'))
-                  }
-                />
-              </div>
-            </section>
+            <MenuItem
+              label={t('Get Faster Connector', '获取 Faster Connector')}
+              icon={<Globe size={16} />}
+              trailing={<ArrowUpRight size={15} />}
+              onClick={() => void run(() => openUrl('https://github.com/Robert-Stackflow/Faster/tree/main/extension'))}
+            />
             <SettingsCard>
               <SettingRow title={t('Configured local endpoint', '本机连接地址')}>
-                <code>{endpoint}</code>
+                <span className="wrap-text">{endpoint}</span>
                 <IconButton
                   size="small"
                   label={t('Copy endpoint', '复制连接地址')}
@@ -191,11 +166,11 @@ export function ProductDialog({ page, version, engine, config, text: t, onClose,
               <div className="product-links">
                 {(
                   [
-                    [t('Rayburst source', 'Rayburst 源码'), 'https://github.com/AnInsomniacy/rayburst', Globe],
+                    [t('Faster source', 'Faster 源码'), 'https://github.com/Robert-Stackflow/Faster', Globe],
                     [t('Aria2 Next source', 'Aria2 Next 源码'), 'https://github.com/AnInsomniacy/aria2-next', Boxes],
                     [
                       t('Upstream release notes', '上游版本记录'),
-                      'https://github.com/AnInsomniacy/rayburst/releases',
+                      'https://github.com/Robert-Stackflow/Faster/releases',
                       ExternalLink,
                     ],
                   ] as const
