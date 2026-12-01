@@ -61,9 +61,12 @@ pub async fn dispatch(app: &AppHandle, mut request: AddRequest) -> Result<AddRes
         .iter()
         .any(|prefix| url.to_ascii_lowercase().starts_with(prefix));
     if !engine_link
-        && !parsed
-            .as_ref()
-            .is_some_and(|url| matches!(url.scheme(), "http" | "https" | "sftp" | "magnet"))
+        && !parsed.as_ref().is_some_and(|url| {
+            matches!(
+                url.scheme(),
+                "http" | "https" | "ftp" | "ftps" | "ftpes" | "sftp" | "magnet"
+            )
+        })
     {
         return Err(AppError::InvalidInput("Unsupported download URL".into()));
     }

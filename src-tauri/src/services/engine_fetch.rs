@@ -412,7 +412,7 @@ fn is_under(dir: &str, root: &str) -> bool {
 }
 
 #[cfg(test)]
-mod e2e;
+pub(crate) mod e2e;
 
 #[cfg(test)]
 mod tests {

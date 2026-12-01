@@ -253,7 +253,16 @@ pub async fn pause(
     let _mutation = engine.mutation.lock().await;
     let database = app.state::<DatabaseState>();
     if let Some(gid) = gid {
+        let queues = database.0.task_queues().await?;
+        let held = queues
+            .assignments
+            .get(gid)
+            .is_some_and(|assignment| assignment.paused_by_schedule);
         database.0.defer_bt_selection(gid, true).await?;
+        database.0.set_queue_pause(gid, false).await?;
+        if held && engine.tell_status(gid).await?.status == "paused" {
+            return Ok(gid.to_owned());
+        }
         if force {
             engine.force_pause(gid).await
         } else {
@@ -261,17 +270,27 @@ pub async fn pause(
         }
     } else {
         database.0.defer_all_bt_selections().await?;
+        database.0.clear_queue_pauses().await?;
         engine.force_pause_all().await
     }
 }
 
 pub async fn resume(app: &AppHandle, engine: &TaskService, gid: &str) -> Result<String, AppError> {
     let _mutation = engine.mutation.lock().await;
-    let result = engine.unpause(gid).await?;
-    app.state::<DatabaseState>()
+    let database = app.state::<DatabaseState>();
+    if !database
         .0
-        .defer_bt_selection(gid, false)
-        .await?;
+        .task_queues()
+        .await?
+        .allows_task(gid, &chrono::Local::now())
+    {
+        return Err(AppError::Conflict(
+            "The queue is outside its scheduled window".into(),
+        ));
+    }
+    let result = engine.unpause(gid).await?;
+    database.0.defer_bt_selection(gid, false).await?;
+    database.0.set_queue_pause(gid, false).await?;
     Ok(result)
 }
 
@@ -281,15 +300,27 @@ pub async fn resume_all(
 ) -> Result<super::ResumeEligibleResult, AppError> {
     let _mutation = engine.mutation.lock().await;
     let tasks = engine.tell_task_snapshot(false).await?;
-    let result = engine.resume_eligible().await?;
-    for task in tasks
-        .iter()
-        .filter(|task| task.status == "paused" && !needs_selection(task))
-    {
-        app.state::<DatabaseState>()
-            .0
-            .defer_bt_selection(&task.gid, false)
-            .await?;
+    let database = app.state::<DatabaseState>();
+    let queues = database.0.task_queues().await?;
+    let now = chrono::Local::now();
+    let closed = queues
+        .assignments
+        .keys()
+        .filter(|gid| !queues.allows_task(gid, &now))
+        .cloned()
+        .collect();
+    let result = engine.resume_eligible(&closed).await?;
+    for task in tasks.iter().filter(|task| {
+        task.status == "paused"
+            && !needs_selection(task)
+            && !closed.contains(&task.gid)
+            && !task
+                .media
+                .as_ref()
+                .is_some_and(|media| media.state == "awaiting-selection")
+    }) {
+        database.0.defer_bt_selection(&task.gid, false).await?;
+        database.0.set_queue_pause(&task.gid, false).await?;
     }
     Ok(result)
 }

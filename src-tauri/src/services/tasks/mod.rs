@@ -2,6 +2,7 @@
 pub mod bittorrent;
 pub mod files;
 mod policy;
+pub mod queues;
 use crate::{
     aria2::{rpc::RpcClient, types::*},
     error::AppError,
@@ -269,7 +270,10 @@ impl TaskService {
     }
 
     /// Resumes paused tasks that do not require unresolved magnet file selection.
-    pub async fn resume_eligible(&self) -> Result<ResumeEligibleResult, AppError> {
+    pub async fn resume_eligible(
+        &self,
+        closed_queues: &std::collections::HashSet<String>,
+    ) -> Result<ResumeEligibleResult, AppError> {
         const PAGE_SIZE: i64 = 1000;
         let mut waiting_tasks = Vec::new();
         let mut offset = 0;
@@ -289,7 +293,7 @@ impl TaskService {
         let mut resumable_gids = Vec::new();
         let mut blocked = 0;
         for task in paused_tasks {
-            if self.tasks.is_internal(&task.gid).await {
+            if closed_queues.contains(&task.gid) || self.tasks.is_internal(&task.gid).await {
                 blocked += 1;
                 continue;
             }

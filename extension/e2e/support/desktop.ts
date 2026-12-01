@@ -98,32 +98,44 @@ export const fileName = (task: EngineStatus): string =>
   task.files[0]?.path.split(/[\\/]/).pop() ?? '';
 
 interface TauriWindow {
-  __TAURI_INTERNALS__: { invoke(command: string, args: Record<string, unknown>): Promise<unknown> };
+  __TAURI_INTERNALS__: { invoke<T>(command: string, args: Record<string, unknown>): Promise<T> };
 }
 
-/**
- * Delete a task the way the desktop's own delete does: engine, history and
- * file. It runs inside the app's webview, so the app must expose its debugging
- * port (`pnpm e2e:app` in the desktop repository); otherwise only the engine
- * forgets the task.
- */
-export async function deleteTask(gid: string): Promise<void> {
-  const port = process.env.RAYBURST_E2E_CDP_PORT ?? '9223';
-  const { chromium } = await import('@playwright/test');
-  const app = await chromium.connectOverCDP(`http://127.0.0.1:${port}`).catch(() => undefined);
-  const page = app?.contexts().flatMap((context) => context.pages())[0];
-  if (page) {
-    await page.evaluate(
-      (id) =>
-        (window as unknown as TauriWindow).__TAURI_INTERNALS__.invoke('aria2_delete_task', {
-          gid: id,
-          deleteMode: 'permanent',
-        }),
-      gid,
-    );
-    await app?.close();
-    return;
+const debugUrl = `http://127.0.0.1:${process.env.RAYBURST_E2E_CDP_PORT ?? '9223'}`;
+
+export async function desktopDebugReachable(): Promise<boolean> {
+  try {
+    return (await fetch(debugUrl + '/json/version', { signal: AbortSignal.timeout(2000) })).ok;
+  } catch {
+    return false;
   }
+}
+
+/** Invoke a native command in the real app started with `pnpm e2e:app`. */
+export async function invokeDesktop<T>(
+  command: string,
+  args: Record<string, unknown>,
+): Promise<T | undefined> {
+  const { chromium } = await import('@playwright/test');
+  const app = await chromium.connectOverCDP(debugUrl).catch(() => undefined);
+  try {
+    const page = app?.contexts().flatMap((context) => context.pages())[0];
+    return await page?.evaluate(
+      ({ command, args }) => {
+        // This page runs inside Tauri, which injects the IPC bridge.
+        return (window as unknown as TauriWindow).__TAURI_INTERNALS__.invoke<T>(command, args);
+      },
+      { command, args },
+    );
+  } finally {
+    await app?.close();
+  }
+}
+
+/** Remove a test task from the desktop and delete its file. */
+export async function deleteTask(gid: string): Promise<void> {
+  const removed = await invokeDesktop('aria2_delete_task', { gid, deleteMode: 'permanent' });
+  if (removed !== undefined) return;
   await rpc('aria2.forceRemove', gid).catch(() => undefined);
   await rpc('aria2.removeDownloadResult', gid).catch(() => undefined);
 }

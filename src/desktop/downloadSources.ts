@@ -18,7 +18,7 @@ export function validSource(value: string) {
     return (
       /^[a-z]+:\/\//i.test(value) &&
       !!url.hostname &&
-      ['http:', 'https:', 'ftp:', 'sftp:'].includes(url.protocol) &&
+      ['http:', 'https:', 'ftp:', 'ftps:', 'ftpes:', 'sftp:'].includes(url.protocol) &&
       !/[\s\\]/.test(value)
     )
   } catch {

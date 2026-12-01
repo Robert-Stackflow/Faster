@@ -9,7 +9,7 @@
 ## Download workflows
 
 - [ ] **Refresh expired download links.** Let the user replace the link or recapture it from the original page through Faster Connector. Verify that the replacement points to the same resource before reusing downloaded bytes. If verification fails, preserve the partial file and offer to create a separate task.
-- [ ] **Add named queues with scheduled start and stop.** Let users create and rename queues, move tasks between them, and configure recurring start and stop times per queue. Scheduled stops pause unfinished tasks so they can resume, and scheduled starts respect tasks that users paused individually. Verify schedules that cross midnight and survive an app restart.
+- [x] **Add named queues with scheduled start and stop.** Let users create and rename queues, move tasks between them, and configure recurring start and stop times per queue. Scheduled stops pause unfinished tasks so they can resume, and scheduled starts respect tasks that users paused individually. Verify schedules that cross midnight and survive an app restart.
 - [x] **Collect regular web resources in batches.** Let Faster Connector collect ordinary download links, images, and documents from the current page. Show a deduplicated, filterable preview and send the selected items to Faster as a batch.
 - [x] **Expand download categories.** Let users define categories and destination folders with rules for file extension, filename pattern, MIME type, or source site. Show the matched category and destination before task creation and allow users to override them. Define which rule wins when several match.
 

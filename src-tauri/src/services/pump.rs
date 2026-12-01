@@ -205,6 +205,9 @@ impl Pump {
         // Stopped tasks matter only to the task list.
         let (stat, mut tasks) = aria2.snapshot(view.window).await?;
         let stat = stat_update(&stat);
+        if let Err(error) = super::tasks::queues::reconcile(app, aria2, &tasks).await {
+            log::warn!("task queues: reconciliation failed: {error}");
+        }
 
         let config = match app.try_state::<RuntimeConfigState>() {
             Some(state) => state.snapshot().await,

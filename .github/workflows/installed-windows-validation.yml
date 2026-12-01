@@ -1,0 +1,96 @@
+name: Faster installed Windows verification
+
+on:
+  push:
+    branches: ['codex/installed-windows-validation']
+
+permissions:
+  actions: read
+  checks: read
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Prepare desktop and browser fixtures
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir extension install --frozen-lockfile
+          pnpm --dir extension e2e:install
+          pnpm --dir extension build
+      - name: Wait for Windows engine validation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run watch 46623239803 --repo ${{ github.repository }} --interval 30 --exit-status
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 46623239803
+          github-token: ${{ github.token }}
+          name: aria2-next-x86_64-pc-windows-msvc
+          path: download-engine
+      - name: Build and bundle Faster
+        run: |
+          Copy-Item -LiteralPath 'download-engine/aria2-next.exe' -Destination 'src-tauri/binaries/aria2-next-x86_64-pc-windows-msvc.exe' -Force
+          pnpm tauri build --ci --target x86_64-pc-windows-msvc --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: faster-x64-installer-validation
+          path: src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+      - name: Launch the clean installation
+        run: |
+          $directory = Join-Path $env:RUNNER_TEMP 'Faster-validation'
+          $nsis = 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis'
+          $installer = @(Get-ChildItem -LiteralPath $nsis -Filter '*-setup.exe')
+          if ($installer.Count -ne 1) { throw 'Expected one Faster installer.' }
+          $install = Start-Process -FilePath $installer[0].FullName -ArgumentList '/S', "/D=$directory" -WindowStyle Hidden -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer exited with $($install.ExitCode)." }
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9223'
+          Start-Process -FilePath (Join-Path $directory 'faster.exe') -WindowStyle Hidden
+          $deadline = (Get-Date).AddSeconds(90)
+          $ready = $false
+          do {
+            try {
+              $ping = Invoke-RestMethod 'http://127.0.0.1:29111/ping' -TimeoutSec 2
+              $cdp = Invoke-RestMethod 'http://127.0.0.1:9223/json/version' -TimeoutSec 2
+              $ready = $ping.product -eq 'faster' -and $cdp.Browser
+            } catch {
+              Start-Sleep -Seconds 1
+            }
+          } while (-not $ready -and (Get-Date) -lt $deadline)
+          if (-not $ready) { throw 'The installed desktop did not serve both the extension API and native IPC.' }
+          $appId = 'com.cloudchewie.faster'
+          $toast = Get-ItemProperty -LiteralPath "HKCU:\Software\Classes\AppUserModelId\$appId"
+          if ($toast.DisplayName -ne 'Faster' -or -not (Test-Path -LiteralPath $toast.IconUri -PathType Leaf)) {
+            throw 'Incorrect Faster notification identity.'
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $env:APPDATA $appId) -PathType Container)) {
+            throw 'Faster did not create its independent data directory.'
+          }
+      - name: Verify Connector recapture through the installed app
+        working-directory: extension
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'faster-installed-playwright.json'
+          pnpm exec playwright test -c e2e --grep 'captures a replacement' --reporter=json > $report
+          $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+          if ($result.stats.expected -ne 1 -or $result.stats.unexpected -ne 0 -or $result.stats.skipped -ne 0) {
+            $result.stats | Format-List
+            throw 'The installed-app recapture test did not pass.'
+          }
+      - name: Upload Connector diagnostics
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: faster-installed-playwright
+          path: ${{ runner.temp }}/faster-installed-playwright.json
+          retention-days: 7

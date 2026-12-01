@@ -42,7 +42,7 @@ export function detectKind(source: string): BatchItemKind {
   }
 
   // ── 2. Remote URLs are ordinary downloads ────────────────────────
-  if (/^(?:https?|sftp):\/\//i.test(lower)) return 'uri'
+  if (/^(?:https?|ftps?|ftpes|sftp):\/\//i.test(lower)) return 'uri'
 
   // ── 3. Local file paths: extension suffix match ───────────────────
   if (lower.endsWith('.torrent')) return 'torrent'

@@ -14,6 +14,7 @@ import {
   Input,
   Pagination,
   SearchField,
+  Select,
   UIProvider,
   ToastProvider,
   createToaster,
@@ -68,6 +69,7 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { FileLocation, canMoveDownload } from './FileLocation'
 import { ProductDialog } from './ProductDialog'
 import { QueueMenu } from './QueueMenu'
+import { listTaskQueues, TaskQueuesDialog, type QueueDialog, type TaskQueues } from './TaskQueues'
 import { FileMark, fileTypeLabel, TransferStatusBar } from './TransferStrip'
 import { getDownloadPieces } from './downloadPieces'
 import { DownloadProgressBar, formatPieceSize } from './DownloadProgressBar'
@@ -164,6 +166,21 @@ export function Desktop({ config: initialConfig }: Props) {
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc')
   const [births, setBirths] = useState<Map<string, string>>(new Map())
   const [databaseReady, setDatabaseReady] = useState(false)
+  const [taskQueues, setTaskQueues] = useState<TaskQueues>({ queues: [], assignments: {} })
+  const [queueFilter, setQueueFilter] = useState('all')
+  const [queueDialog, setQueueDialog] = useState<QueueDialog>()
+  useEffect(() => {
+    if (!databaseReady) return
+    let current = true
+    void listTaskQueues()
+      .then((queues) => {
+        if (current) setTaskQueues(queues)
+      })
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+  }, [databaseReady])
   const observed = useRef(new Set<string>())
   const [page, setPage] = useState(1)
   const [panel, setPanel] = useState<'settings' | 'about' | 'extension' | null>(null)
@@ -250,18 +267,23 @@ export function Desktop({ config: initialConfig }: Props) {
     [chinese],
   )
 
+  const queueTasks = useMemo(() => {
+    if (queueFilter === 'all') return tasks
+    return tasks.filter((task) => (taskQueues.assignments[task.gid]?.queueId ?? 'unassigned') === queueFilter)
+  }, [tasks, taskQueues, queueFilter])
+
   const counts = useMemo(
     () => ({
-      all: tasks.length,
-      progress: tasks.filter((item) => matches(item, 'progress')).length,
-      completed: tasks.filter((item) => matches(item, 'completed')).length,
-      failed: tasks.filter((item) => matches(item, 'failed')).length,
+      all: queueTasks.length,
+      progress: queueTasks.filter((item) => matches(item, 'progress')).length,
+      completed: queueTasks.filter((item) => matches(item, 'completed')).length,
+      failed: queueTasks.filter((item) => matches(item, 'failed')).length,
     }),
-    [tasks],
+    [queueTasks],
   )
   const filtered = useMemo(() => {
     const term = query.trim().toLocaleLowerCase()
-    const list = tasks.filter(
+    const list = queueTasks.filter(
       (task) => matches(task, view) && (!term || taskName(task).toLocaleLowerCase().includes(term)),
     )
     if (sort === 'manual') {
@@ -271,7 +293,7 @@ export function Desktop({ config: initialConfig }: Props) {
       sortTasks(list, sort, sortDirection, addedAt, completedAt)
     }
     return list
-  }, [tasks, view, query, sort, sortDirection, config.taskManualOrder, addedAt, completedAt])
+  }, [queueTasks, view, query, sort, sortDirection, config.taskManualOrder, addedAt, completedAt])
   const pageSize = Math.max(1, config.taskPageSize || 20)
   const activePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / pageSize)))
   const pageTasks = filtered.slice((activePage - 1) * pageSize, activePage * pageSize)
@@ -711,6 +733,15 @@ export function Desktop({ config: initialConfig }: Props) {
             },
           ]
         : []),
+      ...(databaseReady && taskQueues.queues.length > 0 && ready && matches(task, 'progress')
+        ? [
+            {
+              label: t('Move to queue', '移至队列'),
+              icon: <ListEnd size={15} />,
+              action: () => setQueueDialog({ kind: 'move', gids: [task.gid] }),
+            },
+          ]
+        : []),
       ...(uri
         ? [
             {
@@ -824,6 +855,7 @@ export function Desktop({ config: initialConfig }: Props) {
     const list = selected
     const confirm = (count: number, title: string, action: () => Promise<unknown>) => () =>
       setConfirmation({ title: title + ' (' + count + ')', action })
+    const unfinished = list.filter((task) => matches(task, 'progress'))
     const shared = list.filter(checkTaskIsSharing)
     const recordings = list.filter((task) => task.media?.live === 'true' && task.status === 'active')
     return [
@@ -846,6 +878,11 @@ export function Desktop({ config: initialConfig }: Props) {
           void perform(() =>
             Promise.all(list.filter((task) => task.status === 'paused').map((task) => commands.resume(task.gid))),
           ),
+      },
+      {
+        label: t('Move to queue', '移至队列'),
+        disabled: !ready || !taskQueues.queues.length || !unfinished.length,
+        action: () => setQueueDialog({ kind: 'move', gids: unfinished.map((task) => task.gid) }),
       },
       {
         label: t('Stop sharing', '停止分享'),
@@ -1035,6 +1072,32 @@ export function Desktop({ config: initialConfig }: Props) {
                     count: counts[id],
                   }))}
                 />
+                <div className="task-queue-picker">
+                  {taskQueues.queues.length > 0 && (
+                    <Select
+                      label={t('Queue', '队列')}
+                      value={queueFilter}
+                      options={[
+                        { value: 'all', label: t('All queues', '全部队列') },
+                        { value: 'unassigned', label: t('Unassigned', '未分配') },
+                        ...taskQueues.queues.map((queue) => ({ value: queue.id, label: queue.name })),
+                      ]}
+                      onChange={(id) => {
+                        setQueueFilter(id)
+                        setPage(1)
+                        setSelection([])
+                      }}
+                    />
+                  )}
+                  <IconButton
+                    label={t('Manage queues', '管理队列')}
+                    size="small"
+                    disabled={!databaseReady}
+                    onClick={() => setQueueDialog({ kind: 'manage' })}
+                  >
+                    <CalendarClock size={16} />
+                  </IconButton>
+                </div>
                 <div className="queue-tools">
                   <div className="queue-search-wrap">
                     <SearchField
@@ -1142,7 +1205,9 @@ export function Desktop({ config: initialConfig }: Props) {
               <FloatingActionBar
                 className="selection-dock"
                 label={t('Batch actions', '批量操作')}
-                open={selecting && !!pageTasks.length && !panel && !taskDialog && !confirmation && !remove}
+                open={
+                  selecting && !!pageTasks.length && !panel && !taskDialog && !queueDialog && !confirmation && !remove
+                }
                 style={{ bottom: 'calc(var(--transfer-status-height) + 12px)' }}
               >
                 <div className="dock-selection">
@@ -1487,6 +1552,19 @@ export function Desktop({ config: initialConfig }: Props) {
               />
             )}
           </div>
+          {queueDialog && (
+            <TaskQueuesDialog
+              queues={taskQueues}
+              dialog={queueDialog}
+              initialQueue={queueFilter}
+              text={t}
+              onSaved={(queues) => {
+                setTaskQueues(queues)
+                setSelection([])
+              }}
+              onClose={() => setQueueDialog(undefined)}
+            />
+          )}
           {location && (
             <FileLocation
               key={location.gid}

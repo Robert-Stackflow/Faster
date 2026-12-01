@@ -98,8 +98,12 @@ pub(super) fn proxy_on(prefs: &Preferences) -> bool {
 pub(super) fn apply_system_proxy(prefs: &Preferences, uris: &[String], options: &mut Value) {
     let proxy = &prefs.proxy;
     let web = |uri: &String| {
-        url::Url::parse(uri)
-            .is_ok_and(|url| matches!(url.scheme(), "http" | "https" | "ftp" | "sftp"))
+        url::Url::parse(uri).is_ok_and(|url| {
+            matches!(
+                url.scheme(),
+                "http" | "https" | "ftp" | "ftps" | "ftpes" | "sftp"
+            )
+        })
     };
     if proxy.mode != "system"
         || !uris.iter().all(web)

@@ -26,7 +26,7 @@ impl Drop for Engine {
     }
 }
 
-fn binary() -> PathBuf {
+pub(crate) fn binary() -> PathBuf {
     let name = if cfg!(windows) {
         "aria2-next-x86_64-pc-windows-msvc.exe"
     } else if cfg!(target_os = "macos") {

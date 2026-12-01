@@ -159,6 +159,21 @@ Only the user's explicit reset removes the database.
 
 Saved HTTP passwords remain plaintext local data as before and are never URL decoded.
 
+## Named task queues
+
+Use Manage queues in the task toolbar to create a queue, change its name or
+configure a recurring download window. Move unfinished tasks from their action
+menu or the batch selection menu. The queue picker filters the task list.
+
+Start and stop times use the computer's local time. Days select when a window
+starts. For example, a Friday window from 23:00 to 04:00 stays open until 04:00
+on Saturday. A queue without a schedule is always open.
+
+Outside a scheduled window, Faster pauses its unfinished tasks. When the next
+window opens it resumes only the pauses the scheduler recorded. It leaves
+individually paused tasks and tasks awaiting file or media selection on hold.
+Queue assignments, schedules and pause ownership survive a restart.
+
 ## Save locations and task files
 
 Save locations use the current explicit choice, then the remembered explicit
@@ -211,9 +226,16 @@ exists. The user skips them, adds them anyway or returns to the form. Independen
 the engine never lets two unfinished tasks write one output path; the later task
 takes a numbered name, or fails without `auto-file-renaming`.
 
-An unfinished task's source can be replaced from task details. The desktop swaps
-the URIs of single-file HTTP, FTP or SFTP tasks through `changeUri`, keeping the
-downloaded data. A failed task is resubmitted with the new source instead.
+A paused or failed HTTP(S) task can refresh its source from task details. Paste a
+replacement URL or use Faster Connector to capture it from the original page.
+The engine checks that the replacement serves the same file before keeping the
+downloaded bytes. If it cannot verify the link, the dialog offers to create a
+separate task and preserves the partial file.
+
+Add FTP file URLs with `ftp://`, explicit FTPS URLs with `ftpes://`, and implicit
+FTPS URLs with `ftps://`. FTPS verifies the server certificate and protects both
+the control and data connections. A paused transfer resumes if the server accepts
+the saved byte offset.
 
 Every new download is confirmed in the standalone add-task window
 (`services/add_window.rs`); the main window has no add dialog and, while the engine

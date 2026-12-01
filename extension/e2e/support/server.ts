@@ -22,6 +22,7 @@ export function fixtureDigest(size: number): string {
 export interface FixtureFile {
   size: number;
   type?: string;
+  etag?: string;
   /** Bytes per second across every connection to the file; unlimited when absent. */
   rate?: number;
   disposition?: string;
@@ -74,6 +75,7 @@ export async function startFixtureServer(): Promise<FixtureServer> {
     const headers: Record<string, string> = {
       'Accept-Ranges': 'bytes',
       'Content-Type': file.type ?? 'application/octet-stream',
+      ...(file.etag ? { ETag: file.etag } : {}),
       ...(file.disposition ? { 'Content-Disposition': file.disposition } : {}),
     };
     const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? '');

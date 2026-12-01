@@ -42,7 +42,7 @@ Every transition and micro-interaction has been carefully tuned to follow [Mater
 
 ## Features
 
-- **Multi-protocol downloads** — HTTP, HTTPS, SFTP, ED2K, BitTorrent, Magnet, and `.torrent` tasks
+- **Multi-protocol downloads** — HTTP, HTTPS, FTP, FTPS, SFTP, ED2K, BitTorrent, Magnet, and `.torrent` tasks
 - **HLS and DASH** — Native track selection, subtitles, live recording, resumable media downloads and MP4/MKV output. See [media downloads](docs/MEDIA.md).
 - **BitTorrent** — Selective file download, DHT, peer exchange, encryption controls, metadata caching, GeoIP peer flags, and tracker probing
 - **Browser extension integration** — Embedded Extension API with independent authentication, download confirmation, smart auto-submit, filename hints, referer/cookie forwarding, and real-time controls ([Faster Connector](extension/))
