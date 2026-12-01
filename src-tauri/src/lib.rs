@@ -906,6 +906,8 @@ pub fn run() {
             commands::tasks_find_duplicates,
             commands::tasks_set_detailed,
             commands::resolve_file_category,
+            commands::preview_file_categories,
+            commands::file_category_directory,
             commands::validate_file_categories,
             commands::cancel_download_request,
             commands::preview_site_rules,

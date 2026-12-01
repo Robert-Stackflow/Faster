@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Button, Checkbox, Dialog, IconButton, Input, Textarea, Tooltip } from '@robert-stackflow/oneui'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Button, Checkbox, Dialog, IconButton, Input, Select, Textarea, Tooltip } from '@robert-stackflow/oneui'
 import { Check, Clipboard, Copy, FolderOpen, Plus, X } from 'lucide-react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open } from '@tauri-apps/plugin-dialog'
 import { readFile } from '@tauri-apps/plugin-fs'
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager'
-import { resolveDownloadDir } from '@shared/utils/fileCategory'
+import type { FileCategory } from '@shared/types'
 import {
   encodeBase64,
   extractDecodedFilename,
@@ -50,12 +50,47 @@ type Props = {
   onSubmitted: (tasks: CreatedDownload[], showProgress: boolean) => void
 }
 
-export function DownloadForm({ config, initial = [], text: t, onClose, onSubmitted }: Props) {
+const emptySources: AddSource[] = []
+
+export function DownloadForm({ config, initial = emptySources, text: t, onClose, onSubmitted }: Props) {
   const [links, setLinks] = useState('')
   const [addingLinks, setAddingLinks] = useState(false)
-  const [directory, setDirectory] = useState(
-    config.rememberSaveLocation && config.lastSaveLocation ? config.lastSaveLocation : config.dir,
+  const [overrideDir, setDirectory] = useState<string | null>(
+    config.rememberSaveLocation && config.lastSaveLocation ? config.lastSaveLocation : null,
   )
+  const categoryRevision = useRef(0)
+  const [chosenCategory, setChosenCategory] = useState<string | null>(null)
+  const [choosingCategory, setChoosingCategory] = useState(false)
+  function changeDirectory(value: string) {
+    categoryRevision.current++
+    setChoosingCategory(false)
+    setChosenCategory(null)
+    setDirectory(value)
+  }
+  async function chooseCategory(value: string) {
+    const revision = ++categoryRevision.current
+    const category = config.fileCategories[Number(value)]
+    setError('')
+    if (value === 'auto') {
+      setChosenCategory(null)
+      setChoosingCategory(false)
+      setDirectory(null)
+      return
+    }
+    if (!category) return
+    setChoosingCategory(true)
+    try {
+      const folder = await invoke<string>('file_category_directory', { category, baseDir: config.dir })
+      if (revision === categoryRevision.current) {
+        setDirectory(folder)
+        setChosenCategory(value)
+      }
+    } catch (failure) {
+      if (revision === categoryRevision.current) setError(errorText(failure))
+    } finally {
+      if (revision === categoryRevision.current) setChoosingCategory(false)
+    }
+  }
   const [filename, setFilename] = useState('')
   const [start, setStart] = useState(!config.newTaskStartPaused)
   const [picked, setPicked] = useState<string[]>([])
@@ -105,11 +140,75 @@ export function DownloadForm({ config, initial = [], text: t, onClose, onSubmitt
     listed,
     invalidLines,
     invalidInitial,
-  } = prepareSources(links, initial, picked, omitted, submitted)
+  } = useMemo(
+    () => prepareSources(links, initial, picked, omitted, submitted),
+    [links, initial, picked, omitted, submitted],
+  )
   const pending = [...unique.entries()],
     visibleCount = pending.length
   const single = pending.length === 1 && pending[0][1].kind === 'uri' ? pending[0][1] : undefined
   const previewUrl = single && !single.context && /^https?:/i.test(single.uri) ? single.uri : ''
+  const observation = preview?.observation.source === previewUrl ? preview : null
+  const candidates = useMemo(
+    () =>
+      [...unique].flatMap(([key, item]) =>
+        item.kind === 'uri'
+          ? [
+              {
+                key,
+                path:
+                  (unique.size === 1 && filename.trim()) || item.context?.filename || observation?.filename || item.uri,
+                mime:
+                  item.context?.mime || item.context?.observation?.contentType || observation?.observation.contentType,
+                urls: [
+                  item.uri,
+                  item.context?.url,
+                  item.context?.finalUrl,
+                  item.context?.referer,
+                  observation?.observation.finalUrl,
+                ].filter((s): s is string => Boolean(s)),
+              },
+            ]
+          : [],
+      ),
+    [unique, filename, observation],
+  )
+  const [routing, setRouting] = useState<{
+    inputs: typeof candidates
+    matches: Map<string, FileCategory>
+    error?: string
+  }>()
+  const classify = config.fileCategoryEnabled && overrideDir === null && candidates.length > 0
+  useEffect(() => {
+    if (!classify) return
+    let active = true
+    const timer = setTimeout(() => {
+      void invoke<(FileCategory | null)[]>('preview_file_categories', {
+        candidates,
+        categories: config.fileCategories,
+        baseDir: config.dir,
+      })
+        .then((results) => {
+          if (!active) return
+          const matches = new Map<string, FileCategory>()
+          results.forEach((rule, index) => {
+            if (rule) matches.set(candidates[index].key, rule)
+          })
+          setRouting({ inputs: candidates, matches })
+        })
+        .catch((reason) => {
+          if (active) setRouting({ inputs: candidates, matches: new Map(), error: errorText(reason) })
+        })
+    }, 120)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [classify, candidates, config.fileCategories, config.dir])
+  const matches = classify && routing?.inputs === candidates ? routing.matches : undefined
+  const routeError = classify && routing?.inputs === candidates ? routing.error : undefined
+  const routingPending = classify && !matches
+  const directory = overrideDir ?? ((pending.length === 1 && matches?.get(pending[0][0])?.directory) || config.dir)
   useEffect(() => {
     let active = true
     setFree(null)
@@ -172,7 +271,7 @@ export function DownloadForm({ config, initial = [], text: t, onClose, onSubmitt
   async function pickFolder() {
     try {
       const result = await open({ directory: true, multiple: false, defaultPath: directory || undefined })
-      if (typeof result === 'string') setDirectory(result)
+      if (typeof result === 'string') changeDirectory(result)
     } catch (failure) {
       setError(errorText(failure))
     }
@@ -192,7 +291,7 @@ export function DownloadForm({ config, initial = [], text: t, onClose, onSubmitt
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busyRef.current || inspecting) return
+    if (busyRef.current || inspecting || choosingCategory || routingPending || routeError) return
     if (!unique.size || !directory.trim()) return
     const options: Record<string, string> = { dir: directory.trim(), pause: String(!start) }
     for (const [key, value] of Object.entries(optionsDraft)) {
@@ -229,11 +328,7 @@ export function DownloadForm({ config, initial = [], text: t, onClose, onSubmitt
           const downloadOptions = { ...options }
           const name = (unique.size === 1 && filename.trim()) || ctx?.filename
           if (name) downloadOptions.out = safeFilename(name)
-          if (config.fileCategoryEnabled && directory.trim() === config.dir) {
-            downloadOptions.dir = await resolveDownloadDir(name || item.uri, config.dir, true, config.fileCategories, {
-              urls: [item.uri, ctx?.referer ?? ''],
-            })
-          }
+          downloadOptions.dir = overrideDir?.trim() ?? matches?.get(key)?.directory ?? config.dir
           if (!downloadOptions['media-format']) downloadOptions['media-format'] = config.mediaDefaultFormat
           if (config.mediaSelectBeforeDownload && /\.(?:m3u8|mpd)(?:[?#]|$)/i.test(item.uri)) {
             downloadOptions['media-pause-after-probe'] = 'true'
@@ -430,11 +525,45 @@ export function DownloadForm({ config, initial = [], text: t, onClose, onSubmitt
                 </small>
               )}
             </div>
+            {matches &&
+              [...matches].map(([key, rule]) => (
+                <small key={key}>
+                  {pending.length > 1 && candidates.find((entry) => entry.key === key)?.path + ' · '}
+                  {rule.builtIn
+                    ? config.fileCategories.find((category) => category.label === rule.label)?.directory
+                    : rule.label}
+                  {pending.length > 1 && ' · ' + rule.directory}
+                </small>
+              ))}
+            {routeError && (
+              <small role="alert" className="form-error">
+                {routeError}
+              </small>
+            )}
+            {config.fileCategoryEnabled && config.fileCategories.length > 0 && (
+              <Select
+                label={t('Category', '分类')}
+                value={chosenCategory ?? (overrideDir === null ? 'auto' : 'custom')}
+                options={[
+                  { value: 'auto', label: t('Automatic category', '自动分类') },
+                  ...(overrideDir !== null && chosenCategory === null
+                    ? [{ value: 'custom', label: t('Custom folder', '自定义目录') }]
+                    : []),
+                  ...config.fileCategories.map((rule, index) => ({
+                    value: String(index),
+                    label: rule.builtIn ? rule.directory : rule.label,
+                  })),
+                ]}
+                onChange={(value) => {
+                  if (value !== 'custom') void chooseCategory(value)
+                }}
+              />
+            )}
             <div className="directory-field">
               <Input
                 id="download-directory"
                 value={directory}
-                onChange={(event) => setDirectory(event.target.value)}
+                onChange={(event) => changeDirectory(event.target.value)}
                 required
               />
               <Button variant="secondary" type="button" onClick={() => void pickFolder()}>
@@ -475,7 +604,14 @@ export function DownloadForm({ config, initial = [], text: t, onClose, onSubmitt
             variant="primary"
             type="submit"
             loading={busy}
-            disabled={inspecting || visibleCount === 0 || !directory.trim()}
+            disabled={
+              inspecting ||
+              choosingCategory ||
+              routingPending ||
+              Boolean(routeError) ||
+              visibleCount === 0 ||
+              !directory.trim()
+            }
           >
             {t('Create download', '创建下载')}
             {visibleCount > 1 ? ' · ' + visibleCount : ''}

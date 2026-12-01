@@ -293,6 +293,7 @@ pub(super) fn options(prefs: &Preferences, request: &AddRequest) -> Result<Value
         if let Some(category) = category::resolve(
             &[Candidate {
                 path: name,
+                mime: request.mime.clone(),
                 urls: urls.iter().map(|url| (*url).to_owned()).collect(),
             }],
             &prefs.file_categories,

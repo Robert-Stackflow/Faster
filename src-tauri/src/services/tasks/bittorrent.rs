@@ -170,6 +170,7 @@ pub async fn select(
             })
             .map(|file| category::Candidate {
                 path: file.path.clone(),
+                mime: None,
                 urls: task
                     .bittorrent
                     .as_ref()

@@ -26,6 +26,8 @@ pub struct ExternalDownloadInput {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub filename: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub mime: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub user_agent: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub request_headers: Vec<ExternalRequestHeader>,
@@ -221,6 +223,7 @@ mod tests {
                 referer: Some("https://example.com/page".to_string()),
                 cookie: Some("sid=abc".to_string()),
                 filename: Some("file.zip".to_string()),
+                mime: None,
                 user_agent: Some("BrowserUA/1.0".to_string()),
                 request_headers: vec![
                     ExternalRequestHeader {
@@ -270,6 +273,7 @@ mod tests {
                 referer: None,
                 cookie: None,
                 filename: None,
+                mime: None,
                 user_agent: None,
                 request_headers: vec![],
                 source: Some("http-api".to_string()),

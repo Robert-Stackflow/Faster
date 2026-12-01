@@ -517,6 +517,7 @@ fn show_confirmation(
         referer: request.referer.clone(),
         cookie: request.cookie.clone(),
         filename: request.filename.clone(),
+        mime: request.mime.clone(),
         user_agent: request.user_agent.clone(),
         request_headers: request.request_headers.clone(),
         source: Some("http-api".into()),

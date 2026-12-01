@@ -381,6 +381,8 @@ export interface FileCategory {
   extensions: string[]
   /** URL, final URL, or referer match rules. Empty means URL is ignored. */
   urlPatterns?: string[]
+  filenamePatterns?: string[]
+  mimeTypes?: string[]
   /** Matching mode for urlPatterns. */
   urlPatternMode?: FileCategoryUrlPatternMode
   /** Relative to the default directory, or an explicitly fixed absolute path. */
@@ -646,6 +648,7 @@ export interface DownloadProbeRecord {
 }
 
 export interface ExternalDownloadContext {
+  mime?: string
   observation?: DownloadProbeRecord
   requestId?: string
   filename?: string

@@ -590,36 +590,6 @@ pub(crate) fn secondary_window_config(
     Ok(config)
 }
 
-/// Windows fades a window in and out as it is shown and hidden. The page
-/// animates its own content instead, which that fade would cover up.
-pub(crate) fn without_system_transitions(window: &WebviewWindow) {
-    #[cfg(windows)]
-    {
-        use windows_sys::Win32::Graphics::Dwm::{
-            DwmSetWindowAttribute, DWMWA_TRANSITIONS_FORCEDISABLED,
-        };
-        let Ok(hwnd) = window.hwnd() else {
-            return;
-        };
-        let disabled: i32 = 1;
-        // SAFETY: the handle belongs to a live window, and the attribute
-        // reads a BOOL from a pointer valid for the length passed.
-        let result = unsafe {
-            DwmSetWindowAttribute(
-                hwnd.0 as _,
-                DWMWA_TRANSITIONS_FORCEDISABLED as _,
-                std::ptr::from_ref(&disabled).cast(),
-                std::mem::size_of::<i32>() as u32,
-            )
-        };
-        if result != 0 {
-            log::debug!("window:transitions-not-disabled hresult={result:#x}");
-        }
-    }
-    #[cfg(not(windows))]
-    let _ = window;
-}
-
 /// Centers the window over the main window while that is in view, and on the
 /// work area of the screen under the pointer otherwise, where the user just
 /// clicked the download.

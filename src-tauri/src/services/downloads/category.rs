@@ -11,6 +11,10 @@ pub struct Category {
     pub directory_mode: DirectoryMode,
     pub extensions: Vec<String>,
     #[serde(default)]
+    pub filename_patterns: Vec<String>,
+    #[serde(default)]
+    pub mime_types: Vec<String>,
+    #[serde(default)]
     pub url_patterns: Vec<String>,
     #[serde(default = "wildcard")]
     pub url_pattern_mode: String,
@@ -32,6 +36,8 @@ pub enum DirectoryMode {
 #[derive(Deserialize)]
 pub struct Candidate {
     pub path: String,
+    #[serde(default)]
+    pub mime: Option<String>,
     #[serde(default)]
     pub urls: Vec<String>,
 }
@@ -96,7 +102,7 @@ fn extensions(value: &str) -> Vec<String> {
 
 fn file_name(value: &str) -> String {
     match url::Url::parse(value) {
-        Ok(url) if matches!(url.scheme(), "http" | "https" | "sftp") => {
+        Ok(url) if matches!(url.scheme(), "http" | "https" | "ftp" | "ftps" | "sftp") => {
             urlencoding::decode(url.path())
                 .map(std::borrow::Cow::into_owned)
                 .unwrap_or_else(|_| url.path().to_owned())
@@ -117,23 +123,36 @@ fn lower_extension(name: &str) -> String {
 pub fn validate(categories: &[Category], base: &str) -> Result<(), AppError> {
     for category in categories {
         directory(base, category)?;
-        patterns(category)?;
+        CategoryPatterns::new(category)?;
     }
     Ok(())
 }
 
-fn patterns(category: &Category) -> Result<Vec<regex::Regex>, AppError> {
-    category
-        .url_patterns
+struct CategoryPatterns {
+    urls: Vec<regex::Regex>,
+    names: Vec<regex::Regex>,
+    mime: Vec<regex::Regex>,
+}
+impl CategoryPatterns {
+    fn new(category: &Category) -> Result<Self, AppError> {
+        Ok(Self {
+            urls: patterns(&category.url_patterns, &category.url_pattern_mode)?,
+            names: patterns(&category.filename_patterns, "wildcard")?,
+            mime: patterns(&category.mime_types, "wildcard")?,
+        })
+    }
+}
+fn patterns(values: &[String], mode: &str) -> Result<Vec<regex::Regex>, AppError> {
+    values
         .iter()
         .filter(|pattern| !pattern.trim().is_empty())
         .map(|pattern| {
             if pattern.len() > 512 {
                 return Err(AppError::InvalidInput(
-                    "Category URL pattern exceeds 512 bytes".into(),
+                    "Category pattern exceeds 512 bytes".into(),
                 ));
             }
-            let expression = match category.url_pattern_mode.as_str() {
+            let expression = match mode {
                 "regex" => pattern.clone(),
                 "wildcard" => format!("^{}$", regex::escape(pattern).replace("\\*", ".*")),
                 _ => {
@@ -146,8 +165,65 @@ fn patterns(category: &Category) -> Result<Vec<regex::Regex>, AppError> {
                 .case_insensitive(true)
                 .build()
                 .map_err(|error| {
-                    AppError::InvalidInput(format!("Invalid category URL pattern: {error}"))
+                    AppError::InvalidInput(format!("Invalid category pattern: {error}"))
                 })
+        })
+        .collect()
+}
+
+pub fn resolve_each(
+    candidates: &[Candidate],
+    categories: &[Category],
+    base: &str,
+) -> Result<Vec<Option<Category>>, AppError> {
+    let compiled = categories
+        .iter()
+        .map(|category| Ok((category, CategoryPatterns::new(category)?)))
+        .collect::<Result<Vec<_>, AppError>>()?;
+    candidates
+        .iter()
+        .map(|candidate| {
+            let names = extensions(&candidate.path);
+            let path = file_name(&candidate.path);
+            let filename = path.rsplit(['/', '\\']).next().unwrap_or_default();
+            let mime = candidate
+                .mime
+                .as_deref()
+                .unwrap_or_default()
+                .split(';')
+                .next()
+                .unwrap_or_default()
+                .trim();
+            let category = compiled.iter().find(|(category, patterns)| {
+                !(category.extensions.is_empty()
+                    && patterns.urls.is_empty()
+                    && patterns.names.is_empty()
+                    && patterns.mime.is_empty())
+                    && (patterns.names.is_empty()
+                        || (!filename.is_empty()
+                            && patterns.names.iter().any(|p| p.is_match(filename))))
+                    && (patterns.mime.is_empty()
+                        || (!mime.is_empty() && patterns.mime.iter().any(|p| p.is_match(mime))))
+                    && (category.extensions.is_empty()
+                        || category.extensions.iter().any(|value| {
+                            let value = value.trim().trim_start_matches('.');
+                            names.iter().any(|name| value.eq_ignore_ascii_case(name))
+                        }))
+                    && (patterns.urls.is_empty()
+                        || candidate
+                            .urls
+                            .iter()
+                            .chain(std::iter::once(&candidate.path))
+                            .filter(|url| url.len() <= 4096)
+                            .any(|url| patterns.urls.iter().any(|pattern| pattern.is_match(url))))
+            });
+            let Some((category, _)) = category else {
+                return Ok(None);
+            };
+            let mut category = (*category).clone();
+            category.directory = directory(base, &category)?;
+            category.directory_mode = DirectoryMode::Absolute;
+            Ok(Some(category))
         })
         .collect()
 }
@@ -157,37 +233,17 @@ pub fn resolve(
     categories: &[Category],
     base: &str,
 ) -> Result<Option<Category>, AppError> {
-    let compiled = categories
-        .iter()
-        .map(|category| Ok((category, patterns(category)?)))
-        .collect::<Result<Vec<_>, AppError>>()?;
     let mut resolved: Option<Category> = None;
-    for candidate in candidates
+    for (candidate, result) in candidates
         .iter()
-        .filter(|candidate| !candidate.path.trim().is_empty())
+        .zip(resolve_each(candidates, categories, base)?)
     {
-        let names = extensions(&candidate.path);
-        let category = compiled.iter().find(|(category, patterns)| {
-            !(category.extensions.is_empty() && patterns.is_empty())
-                && (category.extensions.is_empty()
-                    || category.extensions.iter().any(|value| {
-                        let value = value.trim().trim_start_matches('.');
-                        names.iter().any(|name| value.eq_ignore_ascii_case(name))
-                    }))
-                && (patterns.is_empty()
-                    || candidate
-                        .urls
-                        .iter()
-                        .chain(std::iter::once(&candidate.path))
-                        .filter(|url| url.len() <= 4096)
-                        .any(|url| patterns.iter().any(|pattern| pattern.is_match(url))))
-        });
-        let Some((category, _)) = category else {
+        if candidate.path.trim().is_empty() {
+            continue;
+        }
+        let Some(category) = result else {
             return Ok(None);
         };
-        let mut category = (*category).clone();
-        category.directory = directory(base, &category)?;
-        category.directory_mode = DirectoryMode::Absolute;
         if resolved
             .as_ref()
             .is_some_and(|previous| !same_directory(&previous.directory, &category.directory))
@@ -219,6 +275,8 @@ mod tests {
             directory: "Documents".into(),
             directory_mode: DirectoryMode::Relative,
             extensions: vec!["pdf".into()],
+            filename_patterns: vec![],
+            mime_types: vec![],
             url_patterns: vec![],
             url_pattern_mode: "wildcard".into(),
             built_in: true,
@@ -227,8 +285,34 @@ mod tests {
     fn candidate(path: &str) -> Candidate {
         Candidate {
             path: path.into(),
+            mime: None,
             urls: vec![],
         }
+    }
+
+    #[test]
+    fn category_preview_and_submission_use_the_first_matching_rule() {
+        let base = tempfile::tempdir().unwrap();
+        let base = base.path().to_str().unwrap();
+        let mut reports = category();
+        reports.label = "Reports".into();
+        reports.directory = "Reports".into();
+        reports.filename_patterns = vec!["Report-*.pdf".into()];
+        reports.mime_types = vec!["application/pdf".into()];
+        reports.url_patterns = vec!["https://example.org/*".into()];
+        let rules = [reports, category()];
+        let report = Candidate {
+            path: "https://cdn.test/2026/report-q4.PDF?download=1".into(),
+            mime: Some("APPLICATION/PDF; charset=binary".into()),
+            urls: vec!["https://example.org/reports".into()],
+        };
+        let inputs = [report, candidate("report-q3.pdf"), candidate("other.zip")];
+        let preview = resolve_each(&inputs, &rules, base).unwrap();
+        assert_eq!(preview[0].as_ref().unwrap().label, "Reports");
+        assert_eq!(preview[1].as_ref().unwrap().label, "Documents");
+        assert!(preview[2].is_none());
+        assert_eq!(preview[0], resolve(&inputs[..1], &rules, base).unwrap());
+        assert!(resolve(&inputs[..2], &rules, base).unwrap().is_none());
     }
 
     #[test]
@@ -276,6 +360,7 @@ mod tests {
             .is_none());
         let matching = Candidate {
             path: "a.pdf".into(),
+            mime: None,
             urls: vec!["https://cdn.example.test/download".into()],
         };
         assert!(resolve(&[matching], &[rule.clone()], base)

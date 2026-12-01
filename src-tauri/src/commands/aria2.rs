@@ -1288,6 +1288,23 @@ pub fn resolve_file_category(
 }
 
 #[tauri::command]
+pub fn file_category_directory(
+    category: crate::services::downloads::category::Category,
+    base_dir: String,
+) -> Result<String, AppError> {
+    crate::services::downloads::category::directory(&base_dir, &category)
+}
+
+#[tauri::command]
+pub fn preview_file_categories(
+    candidates: Vec<crate::services::downloads::category::Candidate>,
+    categories: Vec<crate::services::downloads::category::Category>,
+    base_dir: String,
+) -> Result<Vec<Option<crate::services::downloads::category::Category>>, AppError> {
+    crate::services::downloads::category::resolve_each(&candidates, &categories, &base_dir)
+}
+
+#[tauri::command]
 pub fn validate_file_categories(
     categories: Vec<crate::services::downloads::category::Category>,
     base_dir: String,

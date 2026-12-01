@@ -57,7 +57,11 @@ and collision handling. Vue never rewrites the native output name on selection.
 Directory classification uses the native `services/downloads/category.rs` policy
 for browser submissions and frontend previews/submissions. Rules declare a
 `directoryMode` of `relative` (under the current default directory) or `absolute`
-(a fixed directory). Built-in rules store relative subdirectories. An explicit
+(a fixed directory). Built-in rules store relative subdirectories. Rules are tried in list order.
+The first match wins. A rule can match extensions, filename wildcards, MIME types
+(including wildcards), and the download or source URL. Within a field any pattern
+can match. Every populated field must match. Missing MIME information does not
+satisfy a MIME rule. The add dialog previews the matched folder before creation. An explicit
 per-task directory bypasses classification. File sets must resolve to one directory;
 mixed or unclassified content keeps its base directory. Classification uses the
 available URL, filename hint or torrent metadata, without a separate naming request.

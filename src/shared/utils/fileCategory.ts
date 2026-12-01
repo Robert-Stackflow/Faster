@@ -4,10 +4,12 @@ import type { FileCategory } from '@shared/types'
 
 const MAX_URL_PATTERN_LENGTH = 512
 export interface CategoryMatchContext {
+  mime?: string
   urls?: readonly string[]
 }
 export interface CategoryFileCandidate {
   path: string
+  mime?: string
   urls?: readonly string[]
 }
 export interface CategoryUrlPatternValidationError {
@@ -66,6 +68,8 @@ export function normalizeFileCategory(category: FileCategory): FileCategory {
     ...category,
     extensions: Array.from(new Set(category.extensions.map(normalizeExtension).filter(Boolean))),
     urlPatterns: normalizeCategoryUrlPatterns(category.urlPatterns),
+    filenamePatterns: normalizeCategoryUrlPatterns(category.filenamePatterns),
+    mimeTypes: normalizeCategoryUrlPatterns(category.mimeTypes),
     urlPatternMode: mode,
   }
 }
@@ -77,7 +81,11 @@ export async function resolveFileSetCategory(
   context?: CategoryMatchContext,
 ): Promise<FileCategory | undefined> {
   const category = await invoke<FileCategory | null>('resolve_file_category', {
-    candidates: files.map((file) => ({ path: file.path, urls: [...(file.urls ?? []), ...(context?.urls ?? [])] })),
+    candidates: files.map((file) => ({
+      path: file.path,
+      mime: file.mime ?? context?.mime,
+      urls: [...(file.urls ?? []), ...(context?.urls ?? [])],
+    })),
     categories,
     baseDir,
   })

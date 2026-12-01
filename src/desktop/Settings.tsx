@@ -200,6 +200,8 @@ const collectionColumns: Record<string, ListColumn[]> = {
   fileCategories: [
     { key: 'label', label: ['Name', '名称'], initial: '' },
     { key: 'extensions', label: ['Extensions', '扩展名'], initial: [] },
+    { key: 'filenamePatterns', label: ['Filename patterns', '文件名匹配规则'], initial: [] },
+    { key: 'mimeTypes', label: ['MIME types', 'MIME 类型'], initial: [] },
     { key: 'urlPatterns', label: ['URL patterns', '地址匹配规则'], initial: [] },
     { key: 'urlPatternMode', label: ['Pattern type', '匹配类型'], initial: 'wildcard', values: ['wildcard', 'regex'] },
     { key: 'directory', label: ['Folder', '保存目录'], initial: '' },
