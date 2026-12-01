@@ -4,7 +4,7 @@
 
 - [x] **Set the application ID to `com.cloudchewie.faster`.** Apply it to desktop bundles and the OS integrations that use the app ID. Verify that Faster installs alongside Rayburst and that installing or uninstalling either app leaves the other intact. Decide how users can migrate existing settings and tasks before the first independent release.
 - [x] **Make Faster independent of Rayburst.** Give Faster its own application data, installer and package metadata, launch protocol, and browser native messaging host. Update Faster Connector to detect and launch Faster. Verify installation, launch, extension handoff, and downloading on a machine without Rayburst installed. Preserve required license notices.
-- [ ] **Check for updates through Faster's GitHub Releases.** Confirm the GitHub owner and sync the source to `Robert-Stackflow/Faster`. Publish signed update assets and manifests in that repository, retaining the `updater` release tag and Faster’s dedicated updater signing key. Verify that Faster detects a newer release, validates and installs the update, and handles an unavailable release endpoint.
+- [x] **Check for updates through Faster's GitHub Releases.** Confirm the GitHub owner and sync the source to `Robert-Stackflow/Faster`. Publish signed update assets and manifests in that repository, retaining the `updater` release tag and Faster’s dedicated updater signing key. Verify that Faster detects a newer release, validates and installs the update, and handles an unavailable release endpoint.
 
 ## Download workflows
 

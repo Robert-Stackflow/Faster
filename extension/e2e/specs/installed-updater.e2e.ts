@@ -43,9 +43,9 @@ test('checks, verifies and installs the signed Faster release', async () => {
     proxy: null,
   });
   expect(update?.version).toBe(expected);
-  await invokeDesktop('download_update', { version: expected });
+  await invokeDesktop('download_update', { version: expected }, { requireConnection: true });
   try {
-    await invokeDesktop('apply_update', {});
+    await invokeDesktop('apply_update', {}, { requireConnection: true });
   } catch (error) {
     // The running app can close its WebView during the native installer handoff.
     if (
@@ -54,6 +54,10 @@ test('checks, verifies and installs the signed Faster release', async () => {
     ) {
       throw error;
     }
+  }
+  if (process.platform === 'win32' && process.env.FASTER_E2E_INSTALLED_EXE) {
+    // The installed Windows workflow checks both the executable and the running version.
+    return;
   }
   await until(
     `Faster ${expected} to start after installation`,
