@@ -13,7 +13,7 @@ import {
   type Page,
   type Worker,
 } from '@playwright/test';
-import { chromePath, extensionPath } from './support/browser';
+import { chromePath, connectorWorker, extensionPath } from './support/browser';
 import { desktopConfig, desktopReachable } from './support/desktop';
 import { startFixtureServer, type FixtureServer } from './support/server';
 
@@ -67,7 +67,7 @@ export const test = base.extend<{ extension: Extension; fixtures: FixtureServer 
     ).send('Browser.setDownloadBehavior', {
       behavior: 'default',
     });
-    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+    const worker = await connectorWorker(context);
     const id = new URL(worker.url()).host;
     const { apiPort, apiSecret } = desktopConfig();
     await worker.evaluate((connection) => chrome.storage.local.set({ connection }), {

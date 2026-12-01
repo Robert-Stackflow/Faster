@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { launchColdStartBrowser } from '../support/browser';
+import { connectorWorker, launchColdStartBrowser } from '../support/browser';
 import { until } from '../support/wait';
 
 async function fasterIsRunning(): Promise<boolean> {
@@ -30,9 +30,7 @@ test('launches Faster from the unpaired Connector', async () => {
     launched = await launchColdStartBrowser(profile);
     const [context] = launched.browser.contexts();
     if (!context) throw new Error('Chrome did not open the temporary extension profile');
-    const worker =
-      context.serviceWorkers()[0] ??
-      (await context.waitForEvent('serviceworker', { timeout: 10_000 }));
+    const worker = await connectorWorker(context);
     const id = new URL(worker.url()).host;
     const sender = await context.newPage();
     await sender.goto(`chrome-extension://${id}/popup.html?e2e`);

@@ -12,6 +12,8 @@ jobs:
   verify:
     runs-on: windows-2025-vs2026
     timeout-minutes: 20
+    env:
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9223'
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6
@@ -41,21 +43,40 @@ jobs:
         working-directory: extension
         env:
           FASTER_E2E_COLD_START: '1'
-          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9223'
         run: pnpm exec playwright test -c e2e --grep 'launches Faster from the unpaired Connector'
+      - name: Start the installed desktop for the remaining checks
+        id: fallback
+        if: ${{ !cancelled() && steps.launch.outcome == 'failure' }}
+        run: |
+          $roots = @('HKCU:\Software', 'HKLM:\Software', 'HKLM:\Software\WOW6432Node')
+          $keys = $roots | ForEach-Object { "$_\Microsoft\Edge\NativeMessagingHosts\com.cloudchewie.faster.browser" }
+          $key = $keys | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $key) { throw 'Faster did not register its Native Messaging host.' }
+          $path = (Get-Item -LiteralPath $key).GetValue('')
+          $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+          $launcher = [IO.Path]::GetFullPath($manifest.path, (Split-Path -Path $path -Parent))
+          $exe = Join-Path (Split-Path -Path $launcher -Parent) 'Faster.exe'
+          if (-not (Get-Process -Name Faster -ErrorAction SilentlyContinue)) { Start-Process -FilePath $exe -WindowStyle Hidden }
+          $deadline = [DateTime]::UtcNow.AddSeconds(45)
+          do {
+            $ping = Invoke-RestMethod 'http://127.0.0.1:29111/ping' -TimeoutSec 2 -ErrorAction SilentlyContinue
+            if ($ping.product -eq 'faster') { exit 0 }
+            Start-Sleep -Milliseconds 500
+          } while ([DateTime]::UtcNow -lt $deadline)
+          throw 'The installed Faster app did not respond.'
       - name: Check the installed updater during an outage
-        if: ${{ !cancelled() && steps.launch.outcome == 'success' }}
+        if: ${{ !cancelled() && (steps.launch.outcome == 'success' || steps.fallback.outcome == 'success') }}
         working-directory: extension
         env:
           FASTER_E2E_INSTALLED_CHECKS: '1'
         run: pnpm exec playwright test -c e2e --grep 'reports an unavailable GitHub update endpoint'
       - name: Verify Connector recapture through the installed app
-        if: ${{ !cancelled() && steps.launch.outcome == 'success' }}
+        if: ${{ !cancelled() && (steps.launch.outcome == 'success' || steps.fallback.outcome == 'success') }}
         working-directory: extension
         run: pnpm exec playwright test -c e2e --grep 'captures a replacement'
       - name: Send an installed Faster notification
         id: toast
-        if: ${{ !cancelled() && steps.launch.outcome == 'success' }}
+        if: ${{ !cancelled() && (steps.launch.outcome == 'success' || steps.fallback.outcome == 'success') }}
         working-directory: extension
         env:
           FASTER_E2E_INSTALLED_CHECKS: '1'

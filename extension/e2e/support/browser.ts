@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { chromium, type Browser as PlaywrightBrowser } from '@playwright/test';
+import { chromium, type Browser as PlaywrightBrowser, type BrowserContext } from '@playwright/test';
 import {
   Browser,
   detectBrowserPlatform,
@@ -18,6 +18,28 @@ const CACHE = join(import.meta.dirname, '..', '..', 'node_modules', '.cache', 'r
 export const extensionPath =
   process.env.RAYBURST_E2E_EXTENSION ??
   join(import.meta.dirname, '..', '..', '.output', 'chromium-mv3');
+
+export function connectorWorker(context: BrowserContext) {
+  return until(
+    'the Faster Connector service worker',
+    async () => {
+      for (const worker of context.serviceWorkers()) {
+        if (!worker.url().startsWith('chrome-extension://')) continue;
+        const isConnector = await worker
+          .evaluate(() => {
+            const manifest = chrome.runtime.getManifest();
+            return (
+              manifest.action?.default_popup === 'popup.html' &&
+              manifest.permissions?.includes('nativeMessaging')
+            );
+          })
+          .catch(() => false);
+        if (isConnector) return worker;
+      }
+    },
+    { timeout: 10_000, every: 250 },
+  );
+}
 
 export async function installChrome(): Promise<string> {
   const platform = detectBrowserPlatform();
