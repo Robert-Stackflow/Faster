@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "Наступна сторінка"
+  },
+  "page_resources": {
+    "message": "Ресурси сторінки"
+  },
+  "page_more": {
+    "message": "Показати ще"
+  },
+  "page_send": {
+    "message": "Надіслати до Faster"
   }
 }

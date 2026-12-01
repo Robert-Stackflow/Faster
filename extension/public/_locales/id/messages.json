@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "Halaman berikutnya"
+  },
+  "page_resources": {
+    "message": "Sumber daya halaman"
+  },
+  "page_more": {
+    "message": "Tampilkan lainnya"
+  },
+  "page_send": {
+    "message": "Kirim ke Faster"
   }
 }

@@ -126,7 +126,7 @@
   "plugins": {
     "updater": {
       "endpoints": ["https://github.com/Robert-Stackflow/Faster/releases/download/updater/latest.json"],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc2MjEwNDUzQTk3OUM2NDUKUldSRnhubXBVd1FoZHUxeWtoRGJFblZaZ3V3UWZMQTYwL29CQTNySWxQMForTDA2YjN1Mk50Sk4K"
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE0MUMyOTk0RDU0MTNCQzgKUldUSU8wSFZsQ2tjcE1mOVYzeEtLeFNia3d6anJ6akJncFJmSjlUN2pDNytlRnEvWHVZTzJETGkK"
     },
     "deep-link": {
       "desktop": {

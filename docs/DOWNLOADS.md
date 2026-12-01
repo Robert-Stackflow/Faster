@@ -130,6 +130,10 @@ chosen folder, and warns when it does not fit. Nothing is persisted:
 an error or a lost answer leaves the download to the browser, so no download is
 lost. Invalid input returns 400; an unavailable engine returns 503.
 
+`POST /downloads/batch` accepts an authenticated selection of ordinary HTTP(S)
+links from Faster Connector. The desktop validates the entire list and opens one
+add dialog for review. The browser keeps its original page and downloads.
+
 `GET /tasks` lists unfinished tasks in queue order and the ten latest finished
 ones with the global statistics; `POST /tasks/{gid}/pause` and `…/resume` control
 one task, and `…/reveal` shows its file, or its folder, on the desktop. These serve

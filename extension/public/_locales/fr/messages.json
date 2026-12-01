@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "Page suivante"
+  },
+  "page_resources": {
+    "message": "Ressources de la page"
+  },
+  "page_more": {
+    "message": "Afficher plus"
+  },
+  "page_send": {
+    "message": "Envoyer à Faster"
   }
 }

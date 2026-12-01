@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "Neste side"
+  },
+  "page_resources": {
+    "message": "Sideressurser"
+  },
+  "page_more": {
+    "message": "Vis flere"
+  },
+  "page_send": {
+    "message": "Send til Faster"
   }
 }

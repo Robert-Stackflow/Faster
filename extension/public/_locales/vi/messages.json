@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "Trang sau"
+  },
+  "page_resources": {
+    "message": "Tài nguyên trên trang"
+  },
+  "page_more": {
+    "message": "Hiển thị thêm"
+  },
+  "page_send": {
+    "message": "Gửi đến Faster"
   }
 }

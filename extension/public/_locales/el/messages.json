@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "Επόμενη σελίδα"
+  },
+  "page_resources": {
+    "message": "Πόροι σελίδας"
+  },
+  "page_more": {
+    "message": "Εμφάνιση περισσότερων"
+  },
+  "page_send": {
+    "message": "Αποστολή στο Faster"
   }
 }

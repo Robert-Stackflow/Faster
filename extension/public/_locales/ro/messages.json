@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "Pagina următoare"
+  },
+  "page_resources": {
+    "message": "Resursele paginii"
+  },
+  "page_more": {
+    "message": "Arată mai multe"
+  },
+  "page_send": {
+    "message": "Trimite către Faster"
   }
 }

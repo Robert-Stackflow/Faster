@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "下一頁"
+  },
+  "page_resources": {
+    "message": "網頁資源"
+  },
+  "page_more": {
+    "message": "顯示更多"
+  },
+  "page_send": {
+    "message": "傳送至 Faster"
   }
 }

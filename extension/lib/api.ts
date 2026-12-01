@@ -256,10 +256,25 @@ export class DesktopApiClient {
       { timeout: API_CONNECTIVITY_TIMEOUT_MS, retry: 0 },
       'Ping',
     );
-    if (discovery.product === 'faster')
-      return { product: 'faster', version: discovery.version };
+    if (discovery.product === 'faster') return { product: 'faster', version: discovery.version };
     if (isMotrixNext(discovery)) return { product: 'motrix-next', version: discovery.version };
     throw new ApiCompatibilityError(discovery.version);
+  }
+
+  async reviewLinks(urls: string[]): Promise<void> {
+    const desktop = await this.ping();
+    if (desktop.product !== 'faster') throw new ApiCompatibilityError(desktop.version);
+    await this.request(
+      'downloads/batch',
+      z.object({ count: z.number().int() }),
+      {
+        method: 'POST',
+        headers: this.authHeaders(),
+        json: { urls },
+        retry: 0,
+      },
+      'Review page downloads',
+    );
   }
 
   async getStat(): Promise<StatResponse> {

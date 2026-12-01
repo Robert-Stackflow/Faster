@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "次のページ"
+  },
+  "page_resources": {
+    "message": "ページ内のリソース"
+  },
+  "page_more": {
+    "message": "さらに表示"
+  },
+  "page_send": {
+    "message": "Faster に送る"
   }
 }

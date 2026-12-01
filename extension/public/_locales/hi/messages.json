@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "अगला पेज"
+  },
+  "page_resources": {
+    "message": "पृष्ठ के संसाधन"
+  },
+  "page_more": {
+    "message": "और दिखाएँ"
+  },
+  "page_send": {
+    "message": "Faster को भेजें"
   }
 }

@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "下一页"
+  },
+  "page_resources": {
+    "message": "网页资源"
+  },
+  "page_more": {
+    "message": "显示更多"
+  },
+  "page_send": {
+    "message": "发送到 Faster"
   }
 }

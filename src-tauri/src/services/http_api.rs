@@ -161,6 +161,7 @@ pub fn build_router(ctx: Arc<ApiContext>) -> Router {
     Router::new()
         .route("/ping", get(handle_ping))
         .route("/add", post(handle_add))
+        .route("/downloads/batch", post(handle_batch))
         .route("/downloads/capabilities", get(handle_download_capabilities))
         .route("/version", get(handle_version))
         .route("/stat", get(handle_stat))
@@ -354,6 +355,49 @@ async fn handle_download_capabilities(
     Ok(Json(
         serde_json::json!({"product":"faster","protocolVersion":3}),
     ))
+}
+
+#[derive(Deserialize)]
+struct LinkBatch {
+    urls: Vec<String>,
+}
+
+impl LinkBatch {
+    fn links(self) -> Result<Vec<String>, StatusCode> {
+        let mut seen = std::collections::HashSet::new();
+        let mut links = Vec::new();
+        for value in self.urls {
+            let mut url = url::Url::parse(&value).map_err(|_| StatusCode::BAD_REQUEST)?;
+            if !matches!(url.scheme(), "http" | "https")
+                || url.host().is_none()
+                || !url.username().is_empty()
+                || url.password().is_some()
+            {
+                return Err(StatusCode::BAD_REQUEST);
+            }
+            url.set_fragment(None);
+            let link = url.to_string();
+            if seen.insert(link.clone()) {
+                links.push(link);
+            }
+        }
+        if links.is_empty() {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        Ok(links)
+    }
+}
+
+async fn handle_batch(
+    State(ctx): State<Arc<ApiContext>>,
+    headers: HeaderMap,
+    Json(body): Json<LinkBatch>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
+    validate_bearer_token(&headers, &read_api_secret(&ctx.app))?;
+    let links = body.links()?;
+    let count = links.len();
+    super::deep_link::route_external_inputs(&ctx.app, links, "connector-batch");
+    Ok(Json(serde_json::json!({ "count": count })))
 }
 
 async fn handle_add(
@@ -873,6 +917,35 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn review_batch_validates_all_links_and_preserves_selection_order() {
+        let batch = |urls: &[&str]| LinkBatch {
+            urls: urls.iter().map(|url| (*url).to_owned()).collect(),
+        };
+        assert_eq!(
+            batch(&[
+                "https://a.test/doc#page3",
+                "https://b.test/img",
+                "https://a.test/doc"
+            ])
+            .links()
+            .unwrap(),
+            ["https://a.test/doc", "https://b.test/img"]
+        );
+        for invalid in [
+            "file:///folder/test",
+            "magnet:?xt=test",
+            "https://user:pass@a.test/",
+        ] {
+            assert_eq!(
+                batch(&["https://a.test/ok", invalid]).links(),
+                Err(StatusCode::BAD_REQUEST)
+            );
+        }
+        assert_eq!(batch(&[]).links(), Err(StatusCode::BAD_REQUEST));
+    }
+
     use axum::http::HeaderValue;
 
     #[tokio::test]

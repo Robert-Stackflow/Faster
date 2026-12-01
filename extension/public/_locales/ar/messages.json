@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "الصفحة التالية"
+  },
+  "page_resources": {
+    "message": "موارد الصفحة"
+  },
+  "page_more": {
+    "message": "عرض المزيد"
+  },
+  "page_send": {
+    "message": "إرسال إلى Faster"
   }
 }

@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "صفحهٔ بعد"
+  },
+  "page_resources": {
+    "message": "منابع صفحه"
+  },
+  "page_more": {
+    "message": "نمایش بیشتر"
+  },
+  "page_send": {
+    "message": "ارسال به Faster"
   }
 }

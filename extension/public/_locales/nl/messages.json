@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "Volgende pagina"
+  },
+  "page_resources": {
+    "message": "Paginabronnen"
+  },
+  "page_more": {
+    "message": "Meer tonen"
+  },
+  "page_send": {
+    "message": "Naar Faster sturen"
   }
 }

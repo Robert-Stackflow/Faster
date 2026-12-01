@@ -477,7 +477,7 @@ interface copy and slogans in every supported locale, preserving the approved En
 and Chinese slogans. Keep the approved promotional banners in English. Review prose with Sepia.
 
 Follow `docs/BRAND.md` and `docs/RELEASING.md`. Preserve the `updater` release tag and
-existing updater key; browser store identities are configured separately. Local verification never submits to a store,
+Faster updater key; browser store identities are configured separately. Local verification never submits to a store,
 publishes a website, changes remotes or starts release automation. Agents may run
 end-to-end debugging across the extension, desktop and engine; final acceptance
 belongs to the user. Work on the current branch; do not spawn agents.

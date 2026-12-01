@@ -5,7 +5,7 @@ website, change Git remotes or submit a signing request during development.
 
 ## Desktop updates
 
-Keep the existing `TAURI_SIGNING_PRIVATE_KEY` and
+Use the Faster-specific `TAURI_SIGNING_PRIVATE_KEY` and
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` repository secrets. The matching public key
 is in `src-tauri/tauri.conf.json`; `src-tauri/tauri.release.json` enables signed
 updater artifacts for release builds. There is no second key or public-key variable.
@@ -16,7 +16,8 @@ Update manifests stay under the existing `updater` release tag:
 - Prerelease: `https://github.com/Robert-Stackflow/Faster/releases/download/updater/beta.json`
 
 Publish the channel JSON after all referenced packages and signatures exist.
-Provision the existing signing key in the Faster repository before the first release.
+The Faster repository holds the signing key and password as Actions secrets.
+Builds signed with the upstream key use a different trust root.
 
 Faster uses `com.cloudchewie.faster` for its settings, engine state and history.
 For the first independent release, configure Faster afresh. Finish partial

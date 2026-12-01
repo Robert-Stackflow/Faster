@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "다음 페이지"
+  },
+  "page_resources": {
+    "message": "페이지 리소스"
+  },
+  "page_more": {
+    "message": "더 보기"
+  },
+  "page_send": {
+    "message": "Faster로 보내기"
   }
 }

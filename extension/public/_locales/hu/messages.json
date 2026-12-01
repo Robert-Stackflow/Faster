@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "Következő oldal"
+  },
+  "page_resources": {
+    "message": "Az oldal erőforrásai"
+  },
+  "page_more": {
+    "message": "Továbbiak megjelenítése"
+  },
+  "page_send": {
+    "message": "Küldés a Faster alkalmazásba"
   }
 }

@@ -1254,5 +1254,14 @@
   },
   "rules_next": {
     "message": "Sonraki sayfa"
+  },
+  "page_resources": {
+    "message": "Sayfa kaynakları"
+  },
+  "page_more": {
+    "message": "Daha fazla göster"
+  },
+  "page_send": {
+    "message": "Faster’a gönder"
   }
 }

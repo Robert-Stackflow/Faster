@@ -5,6 +5,7 @@ import { browser } from 'wxt/browser';
 import { createElement as el } from 'react';
 import { Menu } from '@robert-stackflow/oneui';
 import { Ellipsis, Globe, Settings2 } from 'lucide-react';
+import PageResources from './PageResources.vue';
 import OneControl from '@/shared/components/OneControl.vue';
 import { loadSnapshot, saveSiteRules } from '@/lib/storage';
 import { matchSiteRule } from '@/lib/site-rules';
@@ -13,6 +14,8 @@ import { useI18n } from '@/shared/i18n/engine';
 const { t } = useI18n();
 const emit = defineEmits<{ settings: [] }>();
 const host = ref('');
+const tabId = ref<number>();
+const collecting = ref(false);
 const excluded = ref(false);
 const busy = ref(false);
 const error = ref('');
@@ -25,6 +28,7 @@ onMounted(async () => {
     const url = new URL(tab.url);
     if (!['http:', 'https:'].includes(url.protocol)) return;
     host.value = url.hostname;
+    tabId.value = tab.id;
     excluded.value = matchSiteRule((await loadSnapshot()).siteRules, [url.href]) === 'always-skip';
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
@@ -70,6 +74,13 @@ async function toggle() {
             ...(host
               ? [
                   {
+                    label: t('page_resources'),
+                    icon: el(Globe, { size: 15 }),
+                    action: () => {
+                      collecting = true;
+                    },
+                  },
+                  {
                     label: label + ' · ' + host,
                     icon: el(Globe, { size: 15 }),
                     disabled: busy,
@@ -81,5 +92,6 @@ async function toggle() {
         })
     "
   />
+  <PageResources v-if="collecting && tabId != null" :tab-id="tabId" @close="collecting = false" />
   <span v-if="error" role="alert">{{ error }}</span>
 </template>

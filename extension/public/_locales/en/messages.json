@@ -1265,5 +1265,14 @@
   },
   "rules_next": {
     "message": "Next page"
+  },
+  "page_resources": {
+    "message": "Page resources"
+  },
+  "page_more": {
+    "message": "Show more"
+  },
+  "page_send": {
+    "message": "Send to Faster"
   }
 }
