@@ -50,6 +50,9 @@ jobs:
         env:
           FASTER_E2E_INSTALLED_CHECKS: '1'
         run: pnpm exec playwright test -c e2e --grep 'reports an unavailable GitHub update endpoint'
+      - name: Verify Connector recapture through the installed app
+        working-directory: extension
+        run: pnpm exec playwright test -c e2e --grep 'captures a replacement'
       - name: Send an installed Faster notification
         id: toast
         working-directory: extension

@@ -36,24 +36,29 @@ function Get-Installation($Product) {
     if (-not $path) { throw "$($Product.Name) has no Edge native messaging registration." }
     $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
     $hostPath = [IO.Path]::GetFullPath($manifest.path, (Split-Path -Path $path -Parent))
-    $expectedHost = Join-Path $Product.Directory "$($Product.Name)-browser-launcher.exe"
-    if ($manifest.name -ne "$($Product.Identity).browser" -or $hostPath -ne $expectedHost) {
+    $directory = Split-Path -Path $hostPath -Parent
+    if ($manifest.name -ne "$($Product.Identity).browser" -or
+        (Split-Path -Path $hostPath -Leaf) -ne "$($Product.Name)-browser-launcher.exe") {
         throw "$($Product.Name) has an incorrect native messaging owner."
     }
-    $files = @((Join-Path $Product.Directory "$($Product.Name).exe"), $hostPath, $path)
-    return ((Get-FileHash -LiteralPath $files -Algorithm SHA256).Hash -join '/')
+    $files = @((Join-Path $directory "$($Product.Name).exe"), $hostPath, $path)
+    return [pscustomobject]@{
+        Directory = $directory
+        Hash = (Get-FileHash -LiteralPath $files -Algorithm SHA256).Hash -join '/'
+    }
 }
 
 function Install-TestProduct($Product) {
-    Invoke-Nsis $Product.Installer @('/S', "/D=$($Product.Directory)")
+    Invoke-Nsis $Product.Installer @('/S')
     $data = Join-Path $env:APPDATA $Product.Identity
     $null = New-Item -ItemType Directory -Path $data -Force
     Set-Content -LiteralPath (Join-Path $data 'coexistence-fixture.txt') -Value $Product.Name
     return Get-Installation $Product
 }
 
-function Assert-Intact($Product, [string]$Expected) {
-    if ((Get-Installation $Product) -ne $Expected) {
+function Assert-Intact($Product, $Expected) {
+    $installed = Get-Installation $Product
+    if ($installed.Directory -ne $Expected.Directory -or $installed.Hash -ne $Expected.Hash) {
         throw "Another installer changed $($Product.Name)'s application or native messaging host."
     }
     $sentinel = Join-Path $env:APPDATA "$($Product.Identity)\coexistence-fixture.txt"
@@ -62,9 +67,9 @@ function Assert-Intact($Product, [string]$Expected) {
     }
 }
 
-function Uninstall-TestProduct($Product) {
-    Invoke-Nsis (Join-Path $Product.Directory 'uninstall.exe') @('/S')
-    $executable = Join-Path $Product.Directory "$($Product.Name).exe"
+function Uninstall-TestProduct($Product, $Installation) {
+    Invoke-Nsis (Join-Path $Installation.Directory 'uninstall.exe') @('/S')
+    $executable = Join-Path $Installation.Directory "$($Product.Name).exe"
     if ((Test-Path -LiteralPath $executable) -or (Find-HostManifest $Product.Identity)) {
         throw "$($Product.Name) left its executable or Edge native messaging registration."
     }
@@ -74,29 +79,30 @@ $faster = @{
     Name = 'faster'
     Identity = 'com.cloudchewie.faster'
     Installer = (Get-Item -LiteralPath $FasterInstaller).FullName
-    Directory = Join-Path $env:RUNNER_TEMP 'Faster-coexistence'
 }
 $rayburst = @{
     Name = 'rayburst'
     Identity = 'dev.aninsomniacy.rayburst'
     Installer = (Get-Item -LiteralPath $RayburstInstaller).FullName
-    Directory = Join-Path $env:RUNNER_TEMP 'Rayburst-coexistence'
 }
 foreach ($product in @($faster, $rayburst)) {
-    if ((Test-Path -LiteralPath $product.Directory) -or (Find-HostManifest $product.Identity)) {
+    if (Find-HostManifest $product.Identity) {
         throw "$($product.Name) is already installed in the test environment."
     }
 }
 
-$fasterHash = Install-TestProduct $faster
-$rayburstHash = Install-TestProduct $rayburst
-Assert-Intact $faster $fasterHash
-Uninstall-TestProduct $faster
-Assert-Intact $rayburst $rayburstHash
+$fasterInstall = Install-TestProduct $faster
+$rayburstInstall = Install-TestProduct $rayburst
+if ($fasterInstall.Directory -eq $rayburstInstall.Directory) {
+    throw 'Faster and Rayburst share an installation directory.'
+}
+Assert-Intact $faster $fasterInstall
+Uninstall-TestProduct $faster $fasterInstall
+Assert-Intact $rayburst $rayburstInstall
 
-$fasterHash = Install-TestProduct $faster
-Assert-Intact $rayburst $rayburstHash
-Uninstall-TestProduct $rayburst
-Assert-Intact $faster $fasterHash
+$fasterInstall = Install-TestProduct $faster
+Assert-Intact $rayburst $rayburstInstall
+Uninstall-TestProduct $rayburst $rayburstInstall
+Assert-Intact $faster $fasterInstall
 
 'Both installers preserved the other application, native messaging host and data.'
