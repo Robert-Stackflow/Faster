@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "下载",
+    "features": "功能"
+  },
+  "rebrand": {
+    "body": "还是同一个项目，只是换了名字；浏览器扩展也改叫 Rayburst Connect。建议全新安装 Rayburst：设置、任务和历史不会迁移过来，在旧版里直接更新可能会留下旧应用或旧快捷方式。",
+    "chip": "Motrix Next 现已更名为 Rayburst"
+  },
+  "hero": {
+    "tagline": "重新定义开源下载器",
+    "description": "开源下载管理器，文件、种子、直播流一应俱全，原生支持 macOS、Windows 和 Linux。",
+    "download": "下载",
+    "github": "GitHub",
+    "sponsor": "赞助",
+    "stars": "星标",
+    "downloads": "次下载",
+    "version": "稳定版"
+  },
+  "ov": {
+    "title": "一个应用，下载一切",
+    "sub": "文件、种子、直播流，都在一个快速的原生窗口里",
+    "p1": {
+      "t": "侧边栏",
+      "d": "全部、下载中、失败、已完成，数量实时更新"
+    },
+    "p2": {
+      "t": "任务卡片",
+      "d": "进度、速度、剩余时间和连接数，每张卡片一目了然"
+    },
+    "p3": {
+      "t": "工具栏",
+      "d": "排序、继续、暂停、删除，一键搞定"
+    },
+    "p4": {
+      "t": "速度表",
+      "d": "总上传与下载速度，旁边就是当前限速"
+    }
+  },
+  "theme": {
+    "system": "跟随系统",
+    "light": "浅色",
+    "dark": "深色"
+  },
+  "a11y": {
+    "language": "语言",
+    "theme": "跟随系统 / 浅色 / 深色"
+  },
+  "proto": {
+    "title": "所有协议，一个列表",
+    "sub": "从 HTTPS 到磁力链接再到 HLS 直播，粘贴进来，看它落地",
+    "magnet": "磁力链接",
+    "k": {
+      "files": "文件",
+      "p2p": "点对点",
+      "streams": "流媒体"
+    }
+  },
+  "ctl": {
+    "replay": "重播"
+  },
+  "details": {
+    "title": "每一步，都看得见",
+    "sub": "连接、分块、直播分片，到达的那一刻就画出来"
+  },
+  "d1": {
+    "title": "64 路连接齐发",
+    "sub": "每个下载默认最多拆成 64 路连接并行，中断了也从原处接着下"
+  },
+  "d2": {
+    "title": "每一块，落地可见",
+    "sub": "实时分块图，内置 DHT、Peer 交换与加密"
+  },
+  "d3": {
+    "title": "直播，现场录",
+    "sub": "挑好音视频轨，HLS、DASH 直接存成 MP4 或 MKV"
+  },
+  "connect": {
+    "tagline": "重新定义浏览器配套扩展",
+    "preview": "下载前先预览，只留下你要的视频、音频和字幕轨。需搭配 Rayburst 桌面应用使用。",
+    "pageTitle": "峡湾极光 · 4K",
+    "channel": "北境极光档案",
+    "add": "添加到 {browser}",
+    "store": {
+      "chrome": "Chrome 应用商店",
+      "edge": "Microsoft Edge 加载项",
+      "firefox": "Firefox 附加组件"
+    },
+    "offline": "GitHub 上的离线安装包"
+  },
+  "engine": {
+    "description": "{aria2Next} 是驱动 Rayburst 的开源引擎：持续维护的 aria2，修掉了一长串上游积压的问题，还第一次加入了 ED2K。HTTP、HTTPS、SFTP、Metalink、ED2K、BitTorrent，命令行或 JSON-RPC 随你调用。",
+    "media": "还原生支持 HLS 和 DASH：选轨、录直播，不转码直接存成 MP4 或 MKV。",
+    "over": "内核",
+    "tag": "重新定义新一代 aria2",
+    "getAny": "下载 Aria2 Next",
+    "more": "其他版本",
+    "checksums": "校验和",
+    "copy": "复制命令",
+    "copied": "已复制",
+    "source": "源代码"
+  },
+  "craft": {
+    "title": "随你定制",
+    "sub": "十套配色、浅色深色、27 种语言，直接在真实窗口上试试",
+    "appearance": "外观",
+    "scheme": "配色方案",
+    "native": "常驻托盘",
+    "nativeSub": "关掉窗口，下载照常进行，菜单栏里实时显示速度。",
+    "open": "开源到最后一行",
+    "openSub": "MIT 许可，每一行代码都在 GitHub 上。",
+    "pick": "想要什么，就下什么",
+    "pickSub": "种子和磁力链接可以挑文件，直播流可以挑音视频轨，开始前选好，其余一概不下。"
+  },
+  "dl": {
+    "title": "获取 Rayburst",
+    "primary": {
+      "fallback": "下载 Rayburst"
+    },
+    "note": "较早的版本可能仍叫 Motrix Next。",
+    "releases": "所有版本",
+    "sub": "免费开源，支持 macOS、Windows 和 Linux",
+    "yours": "你的系统",
+    "notes": "更新说明",
+    "installer": "安装程序",
+    "appimage": "便携版，通用发行版",
+    "deb": "Debian、Ubuntu",
+    "rpm": "Fedora、openSUSE",
+    "help": {
+      "prompt": "不确定选哪个？",
+      "macOS": "苹果菜单 → 关于本机 → 芯片",
+      "windows": "设置 → 系统 → 关于 → 系统类型",
+      "linux": "在终端运行 {cmd}"
+    },
+    "family": "Rayburst 家族",
+    "connectSub": "把你在浏览器里发现的内容，直接送进 Rayburst。",
+    "engineSub": "独立使用的引擎：命令行、JSON-RPC 和 Docker 镜像。",
+    "sponsor": "让这束光一直亮着",
+    "sponsorSub": "Rayburst 免费且开源，你的支持让它不断向前。"
+  },
+  "footer": {
+    "built": "构建技术",
+    "contributing": "参与贡献",
+    "coc": "行为准则",
+    "privacy": "隐私政策",
+    "signing": "签名策略",
+    "license": "MIT — 版权所有 © 2025-至今 AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "任务列表",
+    "all": "全部",
+    "progress": "进行中",
+    "failed": "失败",
+    "completed": "已完成",
+    "about": "关于",
+    "settings": "设置",
+    "remaining": "剩余",
+    "h": "时",
+    "m": "分",
+    "s": "秒",
+    "complete": "已完成",
+    "seeding": "做种中",
+    "fetching": "获取种子中",
+    "probing": "正在探测媒体",
+    "mediaDownloading": "正在下载媒体",
+    "recording": "正在录制",
+    "live": "直播",
+    "saved": "已保存：{name}",
+    "seedingToast": "做种中：{name}",
+    "openFile": "打开文件",
+    "showInFolder": "在文件夹中显示",
+    "detail": "任务详情",
+    "tab": {
+      "general": "概要",
+      "activity": "活动",
+      "files": "文件",
+      "peers": "节点",
+      "trackers": "追踪器"
+    },
+    "d": {
+      "progress": "任务进度",
+      "size": "文件大小",
+      "down": "下载速度",
+      "up": "上传速度",
+      "uploaded": "已上传",
+      "ratio": "分享率",
+      "seeders": "种子数"
+    },
+    "conns": "连接数",
+    "selectFiles": "选择文件",
+    "fileNo": "序号",
+    "fileName": "文件名",
+    "fileSize": "大小",
+    "chooseLater": "稍后选择",
+    "startDownload": "开始下载"
+  },
+  "tray": {
+    "show": "显示 Rayburst",
+    "new": "新建任务",
+    "resume": "全部恢复",
+    "pause": "全部暂停",
+    "quit": "退出 Rayburst"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "琥珀金",
+    "space": "深空蓝",
+    "mint": "薄荷翠",
+    "rose": "玫瑰粉",
+    "coral": "珊瑚橙",
+    "glacier": "冰川蓝",
+    "evergreen": "森林绿",
+    "graphite": "岩石灰",
+    "sakura": "樱花粉"
+  },
+  "cx": {
+    "connected": "已连接",
+    "intercepting": "接管中",
+    "downloads": "下载",
+    "sniffer": "嗅探",
+    "current": "当前页面",
+    "filter": "筛选来源",
+    "all": "全部",
+    "time": "时间",
+    "fileKind": "原始文件",
+    "subsKind": "字幕",
+    "back": "返回来源列表",
+    "sizeUnknown": "大小未知",
+    "loading": "正在探测媒体…",
+    "confirming": "正在确认下载…",
+    "video": "视频画质",
+    "audio": "音轨",
+    "subs": "字幕",
+    "format": "输出格式",
+    "start": "起点（秒）",
+    "end": "终点（0 表示末尾）",
+    "cancel": "取消",
+    "download": "下载",
+    "submitted": "已在 Rayburst 中创建下载。"
+  },
+  "film": {
+    "watch": "观看视频",
+    "language": "英语",
+    "close": "关闭视频",
+    "help": "视频无法播放？请检查网络连接。",
+    "youtube": "在 YouTube 上观看"
+  },
+  "error": {
+    "description": "此页面不存在。",
+    "title": "找不到页面"
+  }
+}

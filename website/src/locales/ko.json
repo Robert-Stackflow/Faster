@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "다운로드",
+    "features": "기능"
+  },
+  "rebrand": {
+    "body": "프로젝트는 그대로, 이름만 바뀌었습니다. 브라우저 확장 프로그램도 이제 Rayburst Connect입니다. Rayburst는 새로 설치하는 것을 권장합니다. 설정, 작업, 기록은 옮겨지지 않으며, 이전 앱 안에서 업데이트하면 이전 앱이나 바로 가기가 남을 수 있습니다.",
+    "chip": "Motrix Next가 Rayburst로 바뀌었습니다"
+  },
+  "hero": {
+    "tagline": "오픈 소스 다운로드 관리자를 새롭게 정의합니다",
+    "description": "파일, 토렌트, 라이브 스트림을 위한 오픈 소스 다운로드 관리자. macOS, Windows, Linux에서 네이티브로 동작합니다.",
+    "download": "다운로드",
+    "github": "GitHub",
+    "sponsor": "후원하기",
+    "stars": "Stars",
+    "downloads": "다운로드",
+    "version": "안정"
+  },
+  "ov": {
+    "title": "다운로드하는 모든 것을 하나의 앱으로",
+    "sub": "파일, 토렌트, 라이브 스트림을 빠른 네이티브 창 하나에",
+    "p1": {
+      "t": "사이드바",
+      "d": "전체, 진행 중, 실패, 완료. 개수가 실시간으로 바뀝니다"
+    },
+    "p2": {
+      "t": "작업 카드",
+      "d": "진행률, 속도, 남은 시간, 연결 수를 카드마다"
+    },
+    "p3": {
+      "t": "도구 모음",
+      "d": "정렬, 재개, 일시 중지, 삭제를 한 번에"
+    },
+    "p4": {
+      "t": "속도계",
+      "d": "전체 업로드·다운로드 속도와 현재 제한 속도"
+    }
+  },
+  "theme": {
+    "system": "시스템",
+    "light": "라이트",
+    "dark": "다크"
+  },
+  "a11y": {
+    "language": "언어",
+    "theme": "시스템 / 라이트 / 다크"
+  },
+  "proto": {
+    "title": "모든 프로토콜, 하나의 목록",
+    "sub": "HTTPS부터 마그넷, 라이브 HLS까지. 붙여 넣으면 그대로 도착합니다",
+    "magnet": "마그넷",
+    "k": {
+      "files": "파일",
+      "p2p": "P2P",
+      "streams": "스트림"
+    }
+  },
+  "ctl": {
+    "replay": "다시 재생"
+  },
+  "details": {
+    "title": "보이지 않는 곳은 없습니다",
+    "sub": "연결, 조각, 라이브 세그먼트를 도착하는 순간 그려 냅니다"
+  },
+  "d1": {
+    "title": "64개 연결을 동시에",
+    "sub": "각 다운로드를 기본적으로 최대 64개 연결로 나누고, 멈춘 지점에서 정확히 이어 받습니다"
+  },
+  "d2": {
+    "title": "조각이 도착할 때마다",
+    "sub": "실시간 조각 맵. DHT, 피어 교환, 암호화를 기본 지원"
+  },
+  "d3": {
+    "title": "라이브를 그대로 녹화",
+    "sub": "트랙을 골라 HLS나 DASH를 MP4 또는 MKV로 바로 저장"
+  },
+  "connect": {
+    "tagline": "연동 브라우저 확장 프로그램을 새롭게 정의합니다",
+    "preview": "다운로드 전에 미리 보고, 원하는 비디오·오디오·자막 트랙만 남기세요. Rayburst 데스크톱 앱과 함께 동작합니다.",
+    "pageTitle": "피오르의 오로라 · 4K",
+    "channel": "북극광 아카이브",
+    "add": "{browser}에 추가",
+    "store": {
+      "chrome": "Chrome 웹 스토어",
+      "edge": "Microsoft Edge 추가 기능",
+      "firefox": "Firefox 부가 기능"
+    },
+    "offline": "GitHub의 오프라인 패키지"
+  },
+  "engine": {
+    "description": "{aria2Next}는 Rayburst를 움직이는 오픈 소스 엔진입니다. 활발히 유지 관리되는 aria2로, 오래 쌓인 업스트림 버그를 대거 고치고 처음으로 ED2K를 지원합니다. HTTP, HTTPS, SFTP, Metalink, ED2K, BitTorrent를 명령줄이나 JSON-RPC로.",
+    "media": "HLS와 DASH도 네이티브로 지원합니다. 트랙을 고르고, 라이브 방송을 녹화하고, 재인코딩 없이 MP4나 MKV로 저장합니다.",
+    "over": "안에서 움직이는 엔진",
+    "tag": "차세대 aria2를 새롭게 정의합니다",
+    "getAny": "Aria2 Next 다운로드",
+    "more": "다른 빌드",
+    "checksums": "체크섬",
+    "copy": "명령어 복사",
+    "copied": "복사됨",
+    "source": "소스 코드"
+  },
+  "craft": {
+    "title": "나만의 스타일로",
+    "sub": "10가지 색 구성표, 라이트와 다크, 27개 언어. 실제 창에서 바로 써 보세요",
+    "appearance": "모양",
+    "scheme": "색 구성표",
+    "native": "트레이에 상주",
+    "nativeSub": "창을 닫아도 다운로드는 계속되고, 메뉴 막대에 속도가 실시간으로 표시됩니다.",
+    "open": "마지막 한 줄까지 오픈",
+    "openSub": "MIT 라이선스. 모든 코드가 GitHub에 있습니다.",
+    "pick": "필요한 것만 골라서",
+    "pickSub": "토렌트와 마그넷 링크의 파일, 스트림의 트랙을 시작 전에 고르세요. 나머지는 받지 않습니다."
+  },
+  "dl": {
+    "title": "Rayburst 받기",
+    "primary": {
+      "fallback": "Rayburst 다운로드"
+    },
+    "note": "이전 릴리스에는 Motrix Next라는 이름이 남아 있을 수 있습니다.",
+    "releases": "모든 릴리스",
+    "sub": "macOS, Windows, Linux용. 무료 오픈 소스",
+    "yours": "내 시스템",
+    "notes": "릴리스 노트",
+    "installer": "설치 프로그램",
+    "appimage": "포터블, 모든 배포판",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "어떤 걸 받아야 할지 모르겠다면",
+      "macOS": "Apple 메뉴 → 이 Mac에 관하여 → 칩",
+      "windows": "설정 → 시스템 → 정보 → 시스템 종류",
+      "linux": "터미널에서 {cmd} 실행"
+    },
+    "family": "Rayburst 패밀리",
+    "connectSub": "브라우저에서 찾은 것을 곧장 Rayburst로 보냅니다.",
+    "engineSub": "단독으로 쓰는 엔진. CLI, JSON-RPC, Docker 이미지.",
+    "sponsor": "이 빛이 꺼지지 않도록",
+    "sponsorSub": "Rayburst는 무료 오픈 소스입니다. 여러분의 후원이 개발을 이어 갑니다."
+  },
+  "footer": {
+    "built": "사용 기술",
+    "contributing": "기여하기",
+    "coc": "행동 강령",
+    "privacy": "개인정보 처리방침",
+    "signing": "서명 정책",
+    "license": "MIT — Copyright © 2025-현재 AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "작업 목록",
+    "all": "전체",
+    "progress": "진행 중",
+    "failed": "실패",
+    "completed": "완료",
+    "about": "정보",
+    "settings": "설정",
+    "remaining": "남은 시간",
+    "h": "시",
+    "m": "분",
+    "s": "초",
+    "complete": "완료",
+    "seeding": "시딩 중",
+    "fetching": "토렌트 가져오는 중",
+    "probing": "미디어 분석 중",
+    "mediaDownloading": "미디어 다운로드 중",
+    "recording": "녹화 중",
+    "live": "라이브",
+    "saved": "저장됨: {name}",
+    "seedingToast": "시딩 중: {name}",
+    "openFile": "파일 열기",
+    "showInFolder": "폴더에서 보기",
+    "detail": "작업 상세",
+    "tab": {
+      "general": "일반",
+      "activity": "활동",
+      "files": "파일",
+      "peers": "피어",
+      "trackers": "트래커"
+    },
+    "d": {
+      "progress": "진행률",
+      "size": "파일 크기",
+      "down": "다운로드 속도",
+      "up": "업로드 속도",
+      "uploaded": "업로드됨",
+      "ratio": "공유 비율",
+      "seeders": "시더 수"
+    },
+    "conns": "연결 수",
+    "selectFiles": "파일 선택",
+    "fileNo": "번호",
+    "fileName": "파일명",
+    "fileSize": "크기",
+    "chooseLater": "나중에 선택",
+    "startDownload": "다운로드 시작"
+  },
+  "tray": {
+    "show": "Rayburst 표시",
+    "new": "새 작업",
+    "resume": "모두 재개",
+    "pause": "모두 일시정지",
+    "quit": "Rayburst 종료"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "앰버 골드",
+    "space": "딥 스페이스",
+    "mint": "민트 브리즈",
+    "rose": "로즈 쿼츠",
+    "coral": "코럴 선셋",
+    "glacier": "글레이셔",
+    "evergreen": "에버그린",
+    "graphite": "그래파이트",
+    "sakura": "사쿠라"
+  },
+  "cx": {
+    "connected": "연결됨",
+    "intercepting": "가로채기 중",
+    "downloads": "다운로드",
+    "sniffer": "감지",
+    "current": "현재 페이지",
+    "filter": "소스 필터",
+    "all": "전체",
+    "time": "시간",
+    "fileKind": "원본 파일",
+    "subsKind": "자막",
+    "back": "소스 목록으로",
+    "sizeUnknown": "크기 알 수 없음",
+    "loading": "미디어 확인 중…",
+    "confirming": "다운로드 확인 중…",
+    "video": "동영상 화질",
+    "audio": "오디오",
+    "subs": "자막",
+    "format": "출력 형식",
+    "start": "시작 위치(초)",
+    "end": "끝 위치(0: 소스 끝)",
+    "cancel": "취소",
+    "download": "다운로드",
+    "submitted": "Rayburst에 다운로드를 생성했습니다."
+  },
+  "film": {
+    "watch": "영상 보기",
+    "language": "영어",
+    "close": "영상 닫기",
+    "help": "영상이 재생되지 않나요? 연결을 확인하세요.",
+    "youtube": "YouTube에서 보기"
+  },
+  "error": {
+    "description": "이 페이지는 존재하지 않습니다.",
+    "title": "페이지를 찾을 수 없습니다"
+  }
+}

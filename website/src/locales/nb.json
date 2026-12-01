@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "Last ned",
+    "features": "Funksjoner"
+  },
+  "rebrand": {
+    "body": "Samme prosjekt, nytt navn, og nettleserutvidelsen heter nå Rayburst Connect. Installer Rayburst på nytt: innstillinger, oppgaver og historikk blir ikke med, og oppdatering fra den gamle appen kan la den eller snarveiene dens bli liggende.",
+    "chip": "Motrix Next heter nå Rayburst"
+  },
+  "hero": {
+    "tagline": "Vi redefinerer nedlastingsbehandleren med åpen kildekode",
+    "description": "En nedlastingsbehandler med åpen kildekode for filer, torrenter og direktesendinger, innebygd på macOS, Windows og Linux.",
+    "download": "Last ned",
+    "github": "GitHub",
+    "sponsor": "Sponsor",
+    "stars": "Stars",
+    "downloads": "Nedlastinger",
+    "version": "Stabil"
+  },
+  "ov": {
+    "title": "Én app for alt du laster ned",
+    "sub": "Filer, torrenter og direktesendinger i ett raskt, innebygd vindu",
+    "p1": {
+      "t": "Sidepanel",
+      "d": "Alle, pågår, mislykket og fullført, hver med teller i sanntid"
+    },
+    "p2": {
+      "t": "Oppgavekort",
+      "d": "Fremdrift, hastighet, gjenstående tid og tilkoblinger på hvert kort"
+    },
+    "p3": {
+      "t": "Verktøylinje",
+      "d": "Sorter, gjenoppta, sett på pause eller fjern med ett klikk"
+    },
+    "p4": {
+      "t": "Speedometer",
+      "d": "Samlet opp- og nedlastingshastighet, med gjeldende grenser ved siden av"
+    }
+  },
+  "theme": {
+    "system": "System",
+    "light": "Lys",
+    "dark": "Mørk"
+  },
+  "a11y": {
+    "language": "Språk",
+    "theme": "System / Lys / Mørk"
+  },
+  "proto": {
+    "title": "Alle protokoller, én liste",
+    "sub": "Lim inn hva som helst, fra HTTPS til magnet til en direktesendt HLS-strøm, og se den lande",
+    "magnet": "Magnet",
+    "k": {
+      "files": "Filer",
+      "p2p": "Node til node",
+      "streams": "Strømmer"
+    }
+  },
+  "ctl": {
+    "replay": "Spill av igjen"
+  },
+  "details": {
+    "title": "Ingenting skjer i det skjulte",
+    "sub": "Tilkoblinger, deler og direktesegmenter, tegnet i det de kommer"
+  },
+  "d1": {
+    "title": "64 tilkoblinger samtidig",
+    "sub": "Hver nedlasting deles som standard over opptil 64 tilkoblinger og fortsetter nøyaktig der den stoppet"
+  },
+  "d2": {
+    "title": "Hver del, idet den lander",
+    "sub": "Et direkte delkart, med DHT, utveksling av peers og kryptering"
+  },
+  "d3": {
+    "title": "Ta opp direkte",
+    "sub": "Velg spor og lagre HLS eller DASH rett som MP4 eller MKV"
+  },
+  "connect": {
+    "tagline": "Vi redefinerer den tilhørende nettleserutvidelsen",
+    "preview": "Forhåndsvis før du laster ned, og behold bare video-, lyd- og tekstingssporene du vil ha. Fungerer sammen med Rayburst-appen for datamaskin.",
+    "pageTitle": "Nordlys over fjorden · 4K",
+    "channel": "Nordlysarkivet",
+    "add": "Legg til i {browser}",
+    "store": {
+      "chrome": "Chrome Nettmarked",
+      "edge": "Microsoft Edge-tillegg",
+      "firefox": "Firefox-utvidelser"
+    },
+    "offline": "Frakoblede pakker på GitHub"
+  },
+  "engine": {
+    "description": "{aria2Next} er motoren med åpen kildekode som driver Rayburst: aria2, aktivt vedlikeholdt, med en lang liste rettede feil fra oppstrøms og ED2K-støtte for første gang. HTTP, HTTPS, SFTP, Metalink, ED2K og BitTorrent, fra kommandolinjen eller via JSON-RPC.",
+    "media": "Innebygd HLS og DASH også: velg spor, ta opp direktesendinger og lagre som MP4 eller MKV uten omkoding.",
+    "over": "Motoren innenfor",
+    "tag": "Vi redefinerer neste generasjon av aria2",
+    "getAny": "Last ned Aria2 Next",
+    "more": "Andre bygg",
+    "checksums": "Sjekksummer",
+    "copy": "Kopier kommando",
+    "copied": "Kopiert",
+    "source": "Kildekode"
+  },
+  "craft": {
+    "title": "Gjør den til din",
+    "sub": "Ti fargeoppsett, lyst og mørkt, 27 språk. Prøv dem på det ekte vinduet",
+    "appearance": "Utseende",
+    "scheme": "Fargeoppsett",
+    "native": "Bor i systemstatusfeltet",
+    "nativeSub": "Lukk vinduet, og nedlastingene fortsetter, med hastighet i sanntid i menylinjen.",
+    "open": "Åpen til siste linje",
+    "openSub": "MIT-lisensiert. Hver linje ligger på GitHub.",
+    "pick": "Akkurat det du trenger",
+    "pickSub": "Velg filene i en torrent eller magnetlenke, eller sporene i en strøm, før den starter. Ingenting annet lastes ned."
+  },
+  "dl": {
+    "title": "Skaff deg Rayburst",
+    "primary": {
+      "fallback": "Last ned Rayburst"
+    },
+    "note": "Eldre utgivelser kan fortsatt bære navnet Motrix Next.",
+    "releases": "Alle utgivelser",
+    "sub": "Gratis og med åpen kildekode for macOS, Windows og Linux",
+    "yours": "Ditt system",
+    "notes": "Utgivelsesnotater",
+    "installer": "Installasjonsprogram",
+    "appimage": "Bærbar, alle distribusjoner",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "Usikker på hvilken?",
+      "macOS": "Apple-menyen → Om denne Macen → Brikke",
+      "windows": "Innstillinger → System → Om → Systemtype",
+      "linux": "Kjør {cmd} i terminalen"
+    },
+    "family": "Resten av familien",
+    "connectSub": "Sender det du finner i nettleseren rett til Rayburst.",
+    "engineSub": "Motoren alene: et CLI, JSON-RPC og et Docker-bilde.",
+    "sponsor": "Hold lyset tent",
+    "sponsorSub": "Rayburst er gratis og har åpen kildekode. Din støtte holder det i gang."
+  },
+  "footer": {
+    "built": "Bygget med",
+    "contributing": "Bidra",
+    "coc": "Atferdskodeks",
+    "privacy": "Personvernerklæring",
+    "signing": "Signeringspolicy",
+    "license": "MIT — Copyright © 2025-nåværende AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "Oppgaver",
+    "all": "Alle",
+    "progress": "Pågår",
+    "failed": "Mislyktes",
+    "completed": "Fullført",
+    "about": "Om",
+    "settings": "Innstillinger",
+    "remaining": "Gjenstående",
+    "h": "t",
+    "m": "m",
+    "s": "s",
+    "complete": "Fullført",
+    "seeding": "Deler",
+    "fetching": "Henter torrent",
+    "probing": "Undersøker medier",
+    "mediaDownloading": "Laster ned medier",
+    "recording": "Tar opp",
+    "live": "Direkte",
+    "saved": "Lagret: {name}",
+    "seedingToast": "Deler: {name}",
+    "openFile": "Åpne fil",
+    "showInFolder": "Vis i mappe",
+    "detail": "Oppgavedetaljer",
+    "tab": {
+      "general": "Generelt",
+      "activity": "Aktivitet",
+      "files": "Filer",
+      "peers": "Noder",
+      "trackers": "Trackere"
+    },
+    "d": {
+      "progress": "Fremdrift",
+      "size": "Filstørrelse",
+      "down": "Nedlastingshastighet",
+      "up": "Opplastingshastighet",
+      "uploaded": "Lastet opp",
+      "ratio": "Forhold",
+      "seeders": "Delere"
+    },
+    "conns": "Tilkoblinger",
+    "selectFiles": "Velg filer",
+    "fileNo": "Nr.",
+    "fileName": "Navn",
+    "fileSize": "Størrelse",
+    "chooseLater": "Velg senere",
+    "startDownload": "Start nedlasting"
+  },
+  "tray": {
+    "show": "Vis Rayburst",
+    "new": "Ny oppgave",
+    "resume": "Gjenoppta alle",
+    "pause": "Pause alle",
+    "quit": "Avslutt Rayburst"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Ravgull",
+    "space": "Dypt rom",
+    "mint": "Myntebris",
+    "rose": "Rosenkvarts",
+    "coral": "Korallsolnedgang",
+    "glacier": "Isbre",
+    "evergreen": "Eviggrønn",
+    "graphite": "Grafitt",
+    "sakura": "Sakura"
+  },
+  "cx": {
+    "connected": "Tilkoblet",
+    "intercepting": "Avskjæring aktiv",
+    "downloads": "Nedlastinger",
+    "sniffer": "Oppdaging",
+    "current": "Gjeldende side",
+    "filter": "Filtrer kilder",
+    "all": "Alle",
+    "time": "Tid",
+    "fileKind": "Originalfil",
+    "subsKind": "Undertekster",
+    "back": "Tilbake til kilder",
+    "sizeUnknown": "Ukjent størrelse",
+    "loading": "Undersøker medier…",
+    "confirming": "Bekrefter nedlasting…",
+    "video": "Videokvalitet",
+    "audio": "Lyd",
+    "subs": "Undertekster",
+    "format": "Utdataformat",
+    "start": "Start (sekunder)",
+    "end": "Slutt (0: kildens slutt)",
+    "cancel": "Avbryt",
+    "download": "Last ned",
+    "submitted": "Nedlasting opprettet i Rayburst."
+  },
+  "film": {
+    "watch": "Se videoen",
+    "language": "Engelsk",
+    "close": "Lukk videoen",
+    "help": "Spilles ikke videoen av? Sjekk tilkoblingen din.",
+    "youtube": "Se på YouTube"
+  },
+  "error": {
+    "description": "Denne siden finnes ikke.",
+    "title": "Fant ikke siden"
+  }
+}

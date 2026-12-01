@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "डाउनलोड",
+    "features": "सुविधाएँ"
+  },
+  "rebrand": {
+    "body": "वही प्रोजेक्ट, नया नाम, और इसका ब्राउज़र एक्सटेंशन अब Rayburst Connect कहलाता है। Rayburst नए सिरे से इंस्टॉल करें: सेटिंग्स, कार्य और इतिहास साथ नहीं आते, और पुराने ऐप के अंदर से अपडेट करने पर वह ऐप या उसके शॉर्टकट पीछे रह सकते हैं।",
+    "chip": "Motrix Next अब Rayburst है"
+  },
+  "hero": {
+    "tagline": "ओपन-सोर्स डाउनलोड मैनेजर को नया रूप",
+    "description": "फ़ाइलों, टॉरेंट और लाइव स्ट्रीम के लिए एक ओपन-सोर्स डाउनलोड मैनेजर, macOS, Windows और Linux पर नेटिव।",
+    "download": "डाउनलोड",
+    "github": "GitHub",
+    "sponsor": "Sponsor",
+    "stars": "Stars",
+    "downloads": "Downloads",
+    "version": "Stable"
+  },
+  "ov": {
+    "title": "जो कुछ भी आप डाउनलोड करें, सबके लिए एक ऐप",
+    "sub": "फ़ाइलें, टॉरेंट और लाइव स्ट्रीम, एक तेज़ नेटिव विंडो में",
+    "p1": {
+      "t": "साइडबार",
+      "d": "सभी, जारी, विफल और पूरे, हर एक की लाइव गिनती के साथ"
+    },
+    "p2": {
+      "t": "टास्क कार्ड",
+      "d": "हर कार्ड पर प्रगति, स्पीड, बचा समय और कनेक्शन"
+    },
+    "p3": {
+      "t": "टूलबार",
+      "d": "एक क्लिक में सॉर्ट करें, फिर शुरू करें, रोकें या हटाएँ"
+    },
+    "p4": {
+      "t": "स्पीडोमीटर",
+      "d": "कुल अपलोड और डाउनलोड स्पीड, साथ में मौजूदा सीमाएँ"
+    }
+  },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "a11y": {
+    "language": "भाषा",
+    "theme": "System / Light / Dark"
+  },
+  "proto": {
+    "title": "हर प्रोटोकॉल, एक सूची",
+    "sub": "HTTPS से मैग्नेट और लाइव HLS स्ट्रीम तक, कुछ भी पेस्ट करें और उसे पहुँचते देखें",
+    "magnet": "मैग्नेट",
+    "k": {
+      "files": "फ़ाइलें",
+      "p2p": "पीयर-टू-पीयर",
+      "streams": "स्ट्रीम"
+    }
+  },
+  "ctl": {
+    "replay": "फिर से चलाएँ"
+  },
+  "details": {
+    "title": "कुछ भी नज़रों से ओझल नहीं",
+    "sub": "कनेक्शन, पीस और लाइव सेगमेंट, पहुँचते ही खींचे जाते हैं"
+  },
+  "d1": {
+    "title": "एक साथ 64 कनेक्शन",
+    "sub": "हर डाउनलोड डिफ़ॉल्ट रूप से 64 तक कनेक्शनों में बँटता है और ठीक वहीं से फिर शुरू होता है जहाँ रुका था"
+  },
+  "d2": {
+    "title": "हर पीस, पहुँचते ही",
+    "sub": "लाइव पीस मैप, DHT, पीयर एक्सचेंज और एन्क्रिप्शन के साथ"
+  },
+  "d3": {
+    "title": "लाइव रिकॉर्ड करें",
+    "sub": "ट्रैक चुनें और HLS या DASH को सीधे MP4 या MKV में सहेजें"
+  },
+  "connect": {
+    "tagline": "सहायक ब्राउज़र एक्सटेंशन को नया रूप",
+    "preview": "डाउनलोड से पहले प्रीव्यू देखें, फिर सिर्फ़ वही वीडियो, ऑडियो और सबटाइटल ट्रैक रखें जो आपको चाहिए। Rayburst डेस्कटॉप ऐप के साथ काम करता है।",
+    "pageTitle": "फ़्योर्ड पर ऑरोरा · 4K",
+    "channel": "नॉर्दर्न लाइट्स आर्काइव",
+    "add": "{browser} में जोड़ें",
+    "store": {
+      "chrome": "Chrome वेब स्टोर",
+      "edge": "Microsoft Edge ऐड-ऑन",
+      "firefox": "Firefox ऐड-ऑन"
+    },
+    "offline": "GitHub पर ऑफ़लाइन पैकेज"
+  },
+  "engine": {
+    "description": "{aria2Next} वह ओपन-सोर्स इंजन है जो Rayburst को चलाता है: सक्रिय रूप से मेंटेन किया गया aria2, जिसमें अपस्ट्रीम की लंबी बग-सूची ठीक की गई है और पहली बार ED2K सपोर्ट जोड़ा गया है। HTTP, HTTPS, SFTP, Metalink, ED2K और BitTorrent, कमांड लाइन से या JSON-RPC के ज़रिए।",
+    "media": "नेटिव HLS और DASH भी: ट्रैक चुनें, लाइव प्रसारण रिकॉर्ड करें, और बिना री-एन्कोड किए MP4 या MKV में सहेजें।",
+    "over": "अंदर का इंजन",
+    "tag": "aria2 की अगली पीढ़ी को नया रूप",
+    "getAny": "Aria2 Next डाउनलोड करें",
+    "more": "अन्य बिल्ड",
+    "checksums": "चेकसम",
+    "copy": "कमांड कॉपी करें",
+    "copied": "कॉपी हो गया",
+    "source": "सोर्स कोड"
+  },
+  "craft": {
+    "title": "इसे अपना बनाइए",
+    "sub": "दस कलर स्कीम, लाइट और डार्क, 27 भाषाएँ। असली विंडो पर आज़माकर देखें",
+    "appearance": "रूप",
+    "scheme": "कलर स्कीम",
+    "native": "ट्रे में रहता है",
+    "nativeSub": "विंडो बंद करें, डाउनलोड चलते रहेंगे, और मेन्यू बार में लाइव स्पीड दिखेगी।",
+    "open": "आख़िरी लाइन तक ओपन",
+    "openSub": "MIT लाइसेंस। हर लाइन GitHub पर है।",
+    "pick": "ठीक वही जो आपको चाहिए",
+    "pickSub": "शुरू होने से पहले टॉरेंट या मैग्नेट लिंक की फ़ाइलें, या स्ट्रीम के ट्रैक चुनें। बाक़ी कुछ डाउनलोड नहीं होता।"
+  },
+  "dl": {
+    "title": "Rayburst पाएँ",
+    "primary": {
+      "fallback": "Rayburst डाउनलोड करें"
+    },
+    "note": "पुराने रिलीज़ में अब भी Motrix Next नाम हो सकता है।",
+    "releases": "सभी रिलीज़",
+    "sub": "macOS, Windows और Linux के लिए मुफ़्त और ओपन-सोर्स",
+    "yours": "आपका सिस्टम",
+    "notes": "रिलीज़ नोट्स",
+    "installer": "इंस्टॉलर",
+    "appimage": "पोर्टेबल, कोई भी डिस्ट्रीब्यूशन",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "पक्का नहीं कि कौन-सा?",
+      "macOS": "Apple मेन्यू → About This Mac → Chip",
+      "windows": "Settings → System → About → System type",
+      "linux": "Terminal में {cmd} चलाएं"
+    },
+    "family": "परिवार के बाक़ी सदस्य",
+    "connectSub": "ब्राउज़र में जो मिले, उसे सीधे Rayburst तक भेजता है।",
+    "engineSub": "अकेला इंजन: CLI, JSON-RPC और एक Docker इमेज।",
+    "sponsor": "यह रोशनी जलती रहे",
+    "sponsorSub": "Rayburst मुफ़्त और ओपन-सोर्स है। आपका समर्थन इसे आगे बढ़ाता है।"
+  },
+  "footer": {
+    "built": "Built with",
+    "contributing": "योगदान",
+    "coc": "Code of Conduct",
+    "privacy": "Privacy Policy",
+    "signing": "Code signing",
+    "license": "MIT — Copyright © 2025-present AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "कार्य",
+    "all": "सभी",
+    "progress": "प्रगति में",
+    "failed": "विफल",
+    "completed": "पूर्ण",
+    "about": "परिचय",
+    "settings": "सेटिंग्स",
+    "remaining": "बाकी",
+    "h": "घं",
+    "m": "मि",
+    "s": "से",
+    "complete": "पूरा",
+    "seeding": "Seeding",
+    "fetching": "Torrent fetch हो रहा है",
+    "probing": "मीडिया की जाँच जारी",
+    "mediaDownloading": "मीडिया डाउनलोड जारी",
+    "recording": "रिकॉर्डिंग जारी",
+    "live": "लाइव",
+    "saved": "सहेजा गया: {name}",
+    "seedingToast": "Seeding: {name}",
+    "openFile": "फ़ाइल खोलें",
+    "showInFolder": "Folder में दिखाएं",
+    "detail": "Task details",
+    "tab": {
+      "general": "सामान्य",
+      "activity": "गतिविधि",
+      "files": "Files",
+      "peers": "Peers",
+      "trackers": "Trackers"
+    },
+    "d": {
+      "progress": "Progress",
+      "size": "आकार",
+      "down": "Download speed",
+      "up": "Upload speed",
+      "uploaded": "Uploaded",
+      "ratio": "Ratio",
+      "seeders": "Seeders"
+    },
+    "conns": "Connections",
+    "selectFiles": "Files चुनें",
+    "fileNo": "क्रमांक",
+    "fileName": "नाम",
+    "fileSize": "आकार",
+    "chooseLater": "बाद में चुनें",
+    "startDownload": "Download शुरू करें"
+  },
+  "tray": {
+    "show": "Rayburst दिखाएं",
+    "new": "नया कार्य",
+    "resume": "सब फिर शुरू करें",
+    "pause": "सब रोकें",
+    "quit": "Rayburst छोड़ें"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Amber Gold",
+    "space": "Deep Space",
+    "mint": "Mint Breeze",
+    "rose": "Rose Quartz",
+    "coral": "Coral Sunset",
+    "glacier": "Glacier",
+    "evergreen": "Evergreen",
+    "graphite": "Graphite",
+    "sakura": "Sakura"
+  },
+  "cx": {
+    "connected": "कनेक्टेड",
+    "intercepting": "इंटरसेप्ट चालू",
+    "downloads": "डाउनलोड",
+    "sniffer": "खोज",
+    "current": "वर्तमान पेज",
+    "filter": "स्रोत फ़िल्टर करें",
+    "all": "सभी",
+    "time": "समय",
+    "fileKind": "मूल फ़ाइल",
+    "subsKind": "उपशीर्षक",
+    "back": "स्रोतों पर वापस जाएँ",
+    "sizeUnknown": "आकार अज्ञात",
+    "loading": "मीडिया जाँचा जा रहा है…",
+    "confirming": "डाउनलोड की पुष्टि हो रही है…",
+    "video": "वीडियो गुणवत्ता",
+    "audio": "ऑडियो",
+    "subs": "उपशीर्षक",
+    "format": "आउटपुट फ़ॉर्मैट",
+    "start": "शुरुआत (सेकंड)",
+    "end": "अंत (0: स्रोत का अंत)",
+    "cancel": "रद्द करें",
+    "download": "डाउनलोड करें",
+    "submitted": "Rayburst में डाउनलोड बनाया गया।"
+  },
+  "film": {
+    "watch": "वीडियो देखें",
+    "language": "अंग्रेज़ी",
+    "close": "वीडियो बंद करें",
+    "help": "वीडियो नहीं चल रहा? अपना कनेक्शन जाँचें।",
+    "youtube": "YouTube पर देखें"
+  },
+  "error": {
+    "description": "यह पृष्ठ मौजूद नहीं है।",
+    "title": "पृष्ठ नहीं मिला"
+  }
+}

@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "Descarcă",
+    "features": "Funcții"
+  },
+  "rebrand": {
+    "body": "Același proiect, nume nou, iar extensia de browser se numește acum Rayburst Connect. Instalați Rayburst de la zero: setările, sarcinile și istoricul nu se transferă, iar actualizarea din aplicația veche o poate lăsa instalată sau îi poate păstra scurtăturile.",
+    "chip": "Motrix Next este acum Rayburst"
+  },
+  "hero": {
+    "tagline": "Redefinim managerul de descărcări cu sursă deschisă",
+    "description": "Un manager de descărcări open source pentru fișiere, torrente și transmisiuni live, nativ pe macOS, Windows și Linux.",
+    "download": "Descarcă",
+    "github": "GitHub",
+    "sponsor": "Sponsorizare",
+    "stars": "Stars",
+    "downloads": "Descărcări",
+    "version": "Stabil"
+  },
+  "ov": {
+    "title": "O singură aplicație pentru tot ce descărcați",
+    "sub": "Fișiere, torrente și transmisiuni live într-o singură fereastră nativă și rapidă",
+    "p1": {
+      "t": "Bara laterală",
+      "d": "Toate, în curs, eșuate și finalizate, fiecare cu contor în timp real"
+    },
+    "p2": {
+      "t": "Carduri de sarcină",
+      "d": "Progres, viteză, timp rămas și conexiuni pe fiecare card"
+    },
+    "p3": {
+      "t": "Bara de instrumente",
+      "d": "Sortați, reluați, întrerupeți sau eliminați sarcini cu un clic"
+    },
+    "p4": {
+      "t": "Vitezometru",
+      "d": "Viteza totală de încărcare și descărcare, cu limitele curente alături"
+    }
+  },
+  "theme": {
+    "system": "Sistem",
+    "light": "Deschis",
+    "dark": "Întunecat"
+  },
+  "a11y": {
+    "language": "Limbă",
+    "theme": "Sistem / Deschis / Întunecat"
+  },
+  "proto": {
+    "title": "Fiecare protocol, o singură listă",
+    "sub": "Lipiți orice, de la HTTPS la magnet sau la o transmisiune HLS live, și priviți-l cum ajunge",
+    "magnet": "Magnet",
+    "k": {
+      "files": "Fișiere",
+      "p2p": "Peer-to-peer",
+      "streams": "Fluxuri"
+    }
+  },
+  "ctl": {
+    "replay": "Redă din nou"
+  },
+  "details": {
+    "title": "Nimic nu se întâmplă pe ascuns",
+    "sub": "Conexiuni, bucăți și segmente live, desenate în clipa în care sosesc"
+  },
+  "d1": {
+    "title": "64 de conexiuni deodată",
+    "sub": "Fiecare descărcare se împarte implicit pe până la 64 de conexiuni și se reia exact de unde s-a oprit"
+  },
+  "d2": {
+    "title": "Fiecare bucată, cum sosește",
+    "sub": "O hartă a bucăților în timp real, cu DHT, schimb de peeri și criptare"
+  },
+  "d3": {
+    "title": "Înregistrați live",
+    "sub": "Alegeți pistele și salvați HLS sau DASH direct în MP4 sau MKV"
+  },
+  "connect": {
+    "tagline": "Redefinim extensia de browser complementară",
+    "preview": "Previzualizați înainte de descărcare și păstrați doar pistele video, audio și de subtitrare dorite. Funcționează împreună cu aplicația desktop Rayburst.",
+    "pageTitle": "Aurora deasupra fiordului · 4K",
+    "channel": "Arhiva aurorei boreale",
+    "add": "Adăugați în {browser}",
+    "store": {
+      "chrome": "Magazinul Chrome Web",
+      "edge": "Suplimente Microsoft Edge",
+      "firefox": "Suplimente Firefox"
+    },
+    "offline": "Pachete offline pe GitHub"
+  },
+  "engine": {
+    "description": "{aria2Next} este motorul open source care pune în mișcare Rayburst: aria2, întreținut activ, cu o listă lungă de erori din upstream remediate și, pentru prima dată, suport ED2K. HTTP, HTTPS, SFTP, Metalink, ED2K și BitTorrent, din linia de comandă sau prin JSON-RPC.",
+    "media": "Și HLS și DASH nativ: alegeți pistele, înregistrați transmisiuni live și salvați în MP4 sau MKV fără recodare.",
+    "over": "Motorul din interior",
+    "tag": "Redefinim noua generație aria2",
+    "getAny": "Descărcați Aria2 Next",
+    "more": "Alte versiuni",
+    "checksums": "Sume de control",
+    "copy": "Copiați comanda",
+    "copied": "Copiat",
+    "source": "Cod sursă"
+  },
+  "craft": {
+    "title": "Pe gustul dumneavoastră",
+    "sub": "Zece scheme de culori, luminos și întunecat, 27 de limbi. Încercați-le pe fereastra reală",
+    "appearance": "Aspect",
+    "scheme": "Schemă de culori",
+    "native": "Stă în zona de notificări",
+    "nativeSub": "Închideți fereastra, iar descărcările continuă, cu viteza live în bara de meniu.",
+    "open": "Deschis până la ultima linie",
+    "openSub": "Licență MIT. Fiecare linie e pe GitHub.",
+    "pick": "Exact ce vă trebuie",
+    "pickSub": "Alegeți înainte de pornire fișierele unui torrent sau link magnet, ori pistele unui flux. Nimic altceva nu se descarcă."
+  },
+  "dl": {
+    "title": "Obțineți Rayburst",
+    "primary": {
+      "fallback": "Descărcați Rayburst"
+    },
+    "note": "Versiunile mai vechi pot purta încă numele Motrix Next.",
+    "releases": "Toate versiunile",
+    "sub": "Gratuit și open source pentru macOS, Windows și Linux",
+    "yours": "Sistemul dumneavoastră",
+    "notes": "Note de versiune",
+    "installer": "Program de instalare",
+    "appimage": "Portabil, orice distribuție",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "Nu știți sigur care?",
+      "macOS": "Meniul Apple → Despre acest Mac → Cip",
+      "windows": "Setări → Sistem → Despre → Tipul sistemului",
+      "linux": "Rulați {cmd} în terminal"
+    },
+    "family": "Restul familiei",
+    "connectSub": "Trimite ce găsiți în browser direct în Rayburst.",
+    "engineSub": "Motorul singur: un CLI, JSON-RPC și o imagine Docker.",
+    "sponsor": "Să rămână lumina aprinsă",
+    "sponsorSub": "Rayburst este gratuit și open source. Sprijinul dumneavoastră îl duce mai departe."
+  },
+  "footer": {
+    "built": "Construit cu",
+    "contributing": "Contribuie",
+    "coc": "Cod de conduită",
+    "privacy": "Politica de confidențialitate",
+    "signing": "Politica de semnare",
+    "license": "MIT — Copyright © 2025-prezent AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "Sarcini",
+    "all": "Toate",
+    "progress": "În desfășurare",
+    "failed": "Eșuate",
+    "completed": "Finalizate",
+    "about": "Despre",
+    "settings": "Setări",
+    "remaining": "Rămas",
+    "h": "h",
+    "m": "m",
+    "s": "s",
+    "complete": "Finalizat",
+    "seeding": "Distribuire în curs",
+    "fetching": "Se preia torrentul",
+    "probing": "Analizare conținut",
+    "mediaDownloading": "Descărcare conținut",
+    "recording": "Înregistrare",
+    "live": "În direct",
+    "saved": "Salvat: {name}",
+    "seedingToast": "Se distribuie: {name}",
+    "openFile": "Deschide fișierul",
+    "showInFolder": "Arată în dosar",
+    "detail": "Detalii sarcină",
+    "tab": {
+      "general": "General",
+      "activity": "Activitate",
+      "files": "Fișiere",
+      "peers": "Parteneri",
+      "trackers": "Trackere"
+    },
+    "d": {
+      "progress": "Progres",
+      "size": "Dimensiune fișier",
+      "down": "Viteză descărcare",
+      "up": "Viteză încărcare",
+      "uploaded": "Încărcat",
+      "ratio": "Raport",
+      "seeders": "Distribuitori"
+    },
+    "conns": "Conexiuni",
+    "selectFiles": "Selectare fișiere",
+    "fileNo": "Nr.",
+    "fileName": "Nume",
+    "fileSize": "Dimensiune",
+    "chooseLater": "Alege mai târziu",
+    "startDownload": "Începe descărcarea"
+  },
+  "tray": {
+    "show": "Afișează Rayburst",
+    "new": "Sarcină nouă",
+    "resume": "Reia toate",
+    "pause": "Pune pe pauză toate",
+    "quit": "Închide Rayburst"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Auriu chihlimbar",
+    "space": "Spațiu profund",
+    "mint": "Briză de mentă",
+    "rose": "Cuarț roz",
+    "coral": "Apus de coral",
+    "glacier": "Ghețar",
+    "evergreen": "Veșnic verde",
+    "graphite": "Grafit",
+    "sakura": "Sakura"
+  },
+  "cx": {
+    "connected": "Conectat",
+    "intercepting": "Interceptare activă",
+    "downloads": "Descărcări",
+    "sniffer": "Detectare",
+    "current": "Pagina curentă",
+    "filter": "Filtrează sursele",
+    "all": "Toate",
+    "time": "Oră",
+    "fileKind": "Fișier original",
+    "subsKind": "Subtitrări",
+    "back": "Înapoi la surse",
+    "sizeUnknown": "Dimensiune necunoscută",
+    "loading": "Se verifică media…",
+    "confirming": "Se confirmă descărcarea…",
+    "video": "Calitate video",
+    "audio": "Audio",
+    "subs": "Subtitrări",
+    "format": "Format de ieșire",
+    "start": "Început (secunde)",
+    "end": "Sfârșit (0: sfârșitul sursei)",
+    "cancel": "Anulează",
+    "download": "Descarcă",
+    "submitted": "Descărcare creată în Rayburst."
+  },
+  "film": {
+    "watch": "Urmărește videoclipul",
+    "language": "Engleză",
+    "close": "Închide videoclipul",
+    "help": "Videoclipul nu pornește? Verifică conexiunea.",
+    "youtube": "Urmărește pe YouTube"
+  },
+  "error": {
+    "description": "Această pagină nu există.",
+    "title": "Pagina nu a fost găsită"
+  }
+}

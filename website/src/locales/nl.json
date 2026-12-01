@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "Downloaden",
+    "features": "Functies"
+  },
+  "rebrand": {
+    "body": "Hetzelfde project, een nieuwe naam, en de browserextensie heet nu Rayburst Connect. Installeer Rayburst opnieuw: instellingen, taken en geschiedenis gaan niet mee, en bijwerken vanuit de oude app kan die app of haar snelkoppelingen laten staan.",
+    "chip": "Motrix Next heet nu Rayburst"
+  },
+  "hero": {
+    "tagline": "We geven de opensource-downloadmanager een nieuwe betekenis",
+    "description": "Een opensource downloadmanager voor bestanden, torrents en livestreams, native op macOS, Windows en Linux.",
+    "download": "Downloaden",
+    "github": "GitHub",
+    "sponsor": "Sponsoren",
+    "stars": "Stars",
+    "downloads": "Downloads",
+    "version": "Stabiel"
+  },
+  "ov": {
+    "title": "Eén app voor alles wat je downloadt",
+    "sub": "Bestanden, torrents en livestreams in één snel, native venster",
+    "p1": {
+      "t": "Zijbalk",
+      "d": "Alle, bezig, mislukt en voltooid, elk met een live teller"
+    },
+    "p2": {
+      "t": "Taakkaarten",
+      "d": "Voortgang, snelheid, resterende tijd en verbindingen op elke kaart"
+    },
+    "p3": {
+      "t": "Werkbalk",
+      "d": "Sorteer, hervat, pauzeer of verwijder taken met één klik"
+    },
+    "p4": {
+      "t": "Snelheidsmeter",
+      "d": "Totale upload- en downloadsnelheid, met de huidige limieten ernaast"
+    }
+  },
+  "theme": {
+    "system": "Systeem",
+    "light": "Licht",
+    "dark": "Donker"
+  },
+  "a11y": {
+    "language": "Taal",
+    "theme": "Systeem / Licht / Donker"
+  },
+  "proto": {
+    "title": "Elk protocol, één lijst",
+    "sub": "Plak van alles, van HTTPS tot magnet tot een live HLS-stream, en zie het binnenkomen",
+    "magnet": "Magnet",
+    "k": {
+      "files": "Bestanden",
+      "p2p": "Peer-to-peer",
+      "streams": "Streams"
+    }
+  },
+  "ctl": {
+    "replay": "Opnieuw afspelen"
+  },
+  "details": {
+    "title": "Niets gebeurt ongezien",
+    "sub": "Verbindingen, stukken en livesegmenten, getekend op het moment dat ze binnenkomen"
+  },
+  "d1": {
+    "title": "64 verbindingen tegelijk",
+    "sub": "Elke download wordt standaard over maximaal 64 verbindingen verdeeld en hervat precies waar hij stopte"
+  },
+  "d2": {
+    "title": "Elk stuk, zodra het binnen is",
+    "sub": "Een live stukkenkaart, met DHT, peer-uitwisseling en versleuteling"
+  },
+  "d3": {
+    "title": "Neem het live op",
+    "sub": "Kies je sporen en sla HLS of DASH direct op als MP4 of MKV"
+  },
+  "connect": {
+    "tagline": "We geven de bijbehorende browserextensie een nieuwe betekenis",
+    "preview": "Bekijk vooraf en houd alleen de video-, audio- en ondertitelsporen die je wilt. Werkt samen met de Rayburst-desktopapp.",
+    "pageTitle": "Noorderlicht boven het fjord · 4K",
+    "channel": "Noorderlichtarchief",
+    "add": "Toevoegen aan {browser}",
+    "store": {
+      "chrome": "Chrome Web Store",
+      "edge": "Microsoft Edge-invoegtoepassingen",
+      "firefox": "Firefox-add-ons"
+    },
+    "offline": "Offline pakketten op GitHub"
+  },
+  "engine": {
+    "description": "{aria2Next} is de opensource motor achter Rayburst: aria2, actief onderhouden, met een lange lijst opgeloste upstream-bugs en voor het eerst ondersteuning voor ED2K. HTTP, HTTPS, SFTP, Metalink, ED2K en BitTorrent, via de opdrachtregel of JSON-RPC.",
+    "media": "Ook native HLS en DASH: kies sporen, neem liveuitzendingen op en sla op als MP4 of MKV zonder hercodering.",
+    "over": "De motor binnenin",
+    "tag": "We geven de volgende generatie van aria2 een nieuwe betekenis",
+    "getAny": "Aria2 Next downloaden",
+    "more": "Andere builds",
+    "checksums": "Controlesommen",
+    "copy": "Opdracht kopiëren",
+    "copied": "Gekopieerd",
+    "source": "Broncode"
+  },
+  "craft": {
+    "title": "Helemaal van jou",
+    "sub": "Tien kleurenschema’s, licht en donker, 27 talen. Probeer ze op het echte venster",
+    "appearance": "Weergave",
+    "scheme": "Kleurenschema",
+    "native": "Woont in het systeemvak",
+    "nativeSub": "Sluit het venster en downloads gaan door, met live snelheid in de menubalk.",
+    "open": "Open tot de laatste regel",
+    "openSub": "MIT-licentie. Elke regel staat op GitHub.",
+    "pick": "Precies wat je nodig hebt",
+    "pickSub": "Kies vóór de start de bestanden in een torrent of magnetlink, of de sporen van een stream. Verder wordt niets gedownload."
+  },
+  "dl": {
+    "title": "Download Rayburst",
+    "primary": {
+      "fallback": "Rayburst downloaden"
+    },
+    "note": "Oudere releases kunnen nog de naam Motrix Next dragen.",
+    "releases": "Alle releases",
+    "sub": "Gratis en opensource voor macOS, Windows en Linux",
+    "yours": "Jouw systeem",
+    "notes": "Releaseopmerkingen",
+    "installer": "Installatieprogramma",
+    "appimage": "Draagbaar, elke distributie",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "Twijfel je welke?",
+      "macOS": "Apple-menu → Over deze Mac → Chip",
+      "windows": "Instellingen → Systeem → Info → Systeemtype",
+      "linux": "Voer {cmd} uit in de terminal"
+    },
+    "family": "De rest van de familie",
+    "connectSub": "Stuurt wat je in de browser vindt rechtstreeks naar Rayburst.",
+    "engineSub": "De motor op zich: een CLI, JSON-RPC en een Docker-image.",
+    "sponsor": "Houd het licht aan",
+    "sponsorSub": "Rayburst is gratis en opensource. Jouw steun houdt het in beweging."
+  },
+  "footer": {
+    "built": "Gebouwd met",
+    "contributing": "Bijdragen",
+    "coc": "Gedragscode",
+    "privacy": "Privacybeleid",
+    "signing": "Ondertekeningsbeleid",
+    "license": "MIT — Copyright © 2025-heden AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "Taken",
+    "all": "Alle",
+    "progress": "Bezig",
+    "failed": "Mislukt",
+    "completed": "Voltooid",
+    "about": "Over",
+    "settings": "Instellingen",
+    "remaining": "Resterend",
+    "h": "u",
+    "m": "m",
+    "s": "s",
+    "complete": "Voltooid",
+    "seeding": "Seeding",
+    "fetching": "Torrent ophalen",
+    "probing": "Media onderzoeken",
+    "mediaDownloading": "Media downloaden",
+    "recording": "Opnemen",
+    "live": "Live",
+    "saved": "Opgeslagen: {name}",
+    "seedingToast": "Seeden: {name}",
+    "openFile": "Bestand openen",
+    "showInFolder": "Tonen in map",
+    "detail": "Taakdetails",
+    "tab": {
+      "general": "Algemeen",
+      "activity": "Activiteit",
+      "files": "Bestanden",
+      "peers": "Peers",
+      "trackers": "Trackers"
+    },
+    "d": {
+      "progress": "Voortgang",
+      "size": "Bestandsgrootte",
+      "down": "Downloadsnelheid",
+      "up": "Uploadsnelheid",
+      "uploaded": "Geüpload",
+      "ratio": "Verhouding",
+      "seeders": "Seeders"
+    },
+    "conns": "Verbindingen",
+    "selectFiles": "Bestanden selecteren",
+    "fileNo": "Nr.",
+    "fileName": "Naam",
+    "fileSize": "Grootte",
+    "chooseLater": "Later kiezen",
+    "startDownload": "Download starten"
+  },
+  "tray": {
+    "show": "Rayburst tonen",
+    "new": "Nieuwe taak",
+    "resume": "Alles hervatten",
+    "pause": "Alles pauzeren",
+    "quit": "Rayburst afsluiten"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Barnsteengoud",
+    "space": "Diepe ruimte",
+    "mint": "Muntbries",
+    "rose": "Rozenkwarts",
+    "coral": "Koraalzonsondergang",
+    "glacier": "Gletsjer",
+    "evergreen": "Immergroen",
+    "graphite": "Grafiet",
+    "sakura": "Sakura"
+  },
+  "cx": {
+    "connected": "Verbonden",
+    "intercepting": "Onderschepping actief",
+    "downloads": "Downloads",
+    "sniffer": "Detectie",
+    "current": "Huidige pagina",
+    "filter": "Bronnen filteren",
+    "all": "Alle",
+    "time": "Tijd",
+    "fileKind": "Origineel bestand",
+    "subsKind": "Ondertitels",
+    "back": "Terug naar bronnen",
+    "sizeUnknown": "Grootte onbekend",
+    "loading": "Media onderzoeken…",
+    "confirming": "Download bevestigen…",
+    "video": "Videokwaliteit",
+    "audio": "Audio",
+    "subs": "Ondertitels",
+    "format": "Uitvoerformaat",
+    "start": "Begin (seconden)",
+    "end": "Einde (0: broneinde)",
+    "cancel": "Annuleren",
+    "download": "Downloaden",
+    "submitted": "Download aangemaakt in Rayburst."
+  },
+  "film": {
+    "watch": "Bekijk de video",
+    "language": "Engels",
+    "close": "Video sluiten",
+    "help": "Wordt de video niet afgespeeld? Controleer je verbinding.",
+    "youtube": "Bekijken op YouTube"
+  },
+  "error": {
+    "description": "Deze pagina bestaat niet.",
+    "title": "Pagina niet gevonden"
+  }
+}

@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "Download",
+    "features": "Features"
+  },
+  "rebrand": {
+    "body": "Same project, new name, and its browser extension is now Rayburst Connect. Install Rayburst fresh: settings, tasks and history don't carry over, and updating from inside the old app may leave it or its shortcuts behind.",
+    "chip": "Motrix Next is now Rayburst"
+  },
+  "hero": {
+    "tagline": "Redefining the open-source download manager",
+    "description": "An open-source download manager for files, torrents and live streams, native on macOS, Windows and Linux.",
+    "download": "Download",
+    "github": "GitHub",
+    "sponsor": "Sponsor",
+    "stars": "stars",
+    "downloads": "downloads",
+    "version": "stable"
+  },
+  "ov": {
+    "title": "One app for everything you download",
+    "sub": "Files, torrents and live streams in one fast, native window",
+    "p1": {
+      "t": "Sidebar",
+      "d": "All, in progress, failed and completed, each with a live count"
+    },
+    "p2": {
+      "t": "Task cards",
+      "d": "Progress, speed, time left and connections on every card"
+    },
+    "p3": {
+      "t": "Toolbar",
+      "d": "Sort, resume, pause or remove tasks in one click"
+    },
+    "p4": {
+      "t": "Speedometer",
+      "d": "Total upload and download speed, with the current limits beside it"
+    }
+  },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "a11y": {
+    "language": "Language",
+    "theme": "System / Light / Dark"
+  },
+  "proto": {
+    "title": "Every protocol, one list",
+    "sub": "Paste anything from HTTPS to magnet to a live HLS feed, and watch it land",
+    "magnet": "Magnet",
+    "k": {
+      "files": "Files",
+      "p2p": "Peer to peer",
+      "streams": "Streams"
+    }
+  },
+  "ctl": {
+    "replay": "Replay"
+  },
+  "details": {
+    "title": "Nothing happens out of sight",
+    "sub": "Connections, pieces and live segments, drawn as they arrive"
+  },
+  "d1": {
+    "title": "64 connections at once",
+    "sub": "Each download splits across up to 64 connections by default, and resumes right where it stopped"
+  },
+  "d2": {
+    "title": "Every piece, as it lands",
+    "sub": "A live piece map, with DHT, peer exchange and encryption built in"
+  },
+  "d3": {
+    "title": "Record it live",
+    "sub": "Pick your tracks and save HLS or DASH straight to MP4 or MKV"
+  },
+  "connect": {
+    "tagline": "Redefining the companion browser extension",
+    "preview": "Preview before you download, then keep only the video, audio and subtitle tracks you want. Works together with the Rayburst desktop app.",
+    "pageTitle": "Aurora over the fjord · 4K",
+    "channel": "Northern Lights Archive",
+    "add": "Add to {browser}",
+    "store": {
+      "chrome": "Chrome Web Store",
+      "edge": "Microsoft Edge Add-ons",
+      "firefox": "Firefox Add-ons"
+    },
+    "offline": "Offline packages on GitHub"
+  },
+  "engine": {
+    "description": "{aria2Next} is the open-source engine that powers Rayburst: aria2, actively maintained, with a long backlog of upstream bugs fixed and ED2K support added for the first time. HTTP, HTTPS, SFTP, Metalink, ED2K and BitTorrent, from the command line or over JSON-RPC.",
+    "media": "Native HLS and DASH as well: choose tracks, record live broadcasts, and save to MP4 or MKV without re-encoding.",
+    "over": "The engine inside",
+    "tag": "Redefining the next generation of aria2",
+    "getAny": "Download Aria2 Next",
+    "more": "Other builds",
+    "checksums": "Checksums",
+    "copy": "Copy command",
+    "copied": "Copied",
+    "source": "Source code"
+  },
+  "craft": {
+    "title": "Make it yours",
+    "sub": "Ten color schemes, light and dark, 27 languages. Try them on the real window",
+    "appearance": "Appearance",
+    "scheme": "Color scheme",
+    "native": "Lives in your tray",
+    "nativeSub": "Close the window and downloads carry on, with live speed in the menu bar.",
+    "open": "Open to the last line",
+    "openSub": "MIT licensed. Every line is on GitHub.",
+    "pick": "Pick exactly what you need",
+    "pickSub": "Choose the files in a torrent or magnet link, or the tracks of a stream, before it starts. Nothing else downloads."
+  },
+  "dl": {
+    "title": "Get Rayburst",
+    "primary": {
+      "fallback": "Download Rayburst"
+    },
+    "note": "Older releases may still carry the Motrix Next name.",
+    "releases": "All releases",
+    "sub": "Free and open source for macOS, Windows and Linux",
+    "yours": "Your system",
+    "notes": "Release notes",
+    "installer": "Installer",
+    "appimage": "Portable, any distribution",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "Not sure which one?",
+      "macOS": "Apple menu → About This Mac → Chip",
+      "windows": "Settings → System → About → System type",
+      "linux": "Run {cmd} in a terminal"
+    },
+    "family": "The rest of the family",
+    "connectSub": "Sends what you find in the browser straight to Rayburst.",
+    "engineSub": "The engine on its own: a CLI, JSON-RPC and a Docker image.",
+    "sponsor": "Keep the light on",
+    "sponsorSub": "Rayburst is free and open source. Your support keeps it moving forward."
+  },
+  "footer": {
+    "built": "Built with",
+    "contributing": "Contributing",
+    "coc": "Code of Conduct",
+    "privacy": "Privacy Policy",
+    "signing": "Code Signing",
+    "license": "MIT — Copyright © 2025-present AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "Tasks",
+    "all": "All",
+    "progress": "In Progress",
+    "failed": "Failed",
+    "completed": "Completed",
+    "about": "About",
+    "settings": "Settings",
+    "remaining": "Remaining",
+    "h": "h",
+    "m": "m",
+    "s": "s",
+    "complete": "Completed",
+    "seeding": "Seeding",
+    "fetching": "Fetching torrent",
+    "probing": "Inspecting media",
+    "mediaDownloading": "Downloading media",
+    "recording": "Recording",
+    "live": "Live",
+    "saved": "Saved: {name}",
+    "seedingToast": "Seeding: {name}",
+    "openFile": "Open File",
+    "showInFolder": "Show in Folder",
+    "detail": "Task Details",
+    "tab": {
+      "general": "General",
+      "activity": "Activity",
+      "files": "Files",
+      "peers": "Peers",
+      "trackers": "Trackers"
+    },
+    "d": {
+      "progress": "Progress",
+      "size": "Size",
+      "down": "Download Speed",
+      "up": "Upload Speed",
+      "uploaded": "Uploaded",
+      "ratio": "Ratio",
+      "seeders": "Seeders"
+    },
+    "conns": "Connections",
+    "selectFiles": "Select Files",
+    "fileNo": "No.",
+    "fileName": "Name",
+    "fileSize": "Size",
+    "chooseLater": "Choose Later",
+    "startDownload": "Start Download"
+  },
+  "tray": {
+    "show": "Show Rayburst",
+    "new": "New Task",
+    "resume": "Resume All",
+    "pause": "Pause All",
+    "quit": "Quit Rayburst"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Amber Gold",
+    "space": "Deep Space",
+    "mint": "Mint Breeze",
+    "rose": "Rose Quartz",
+    "coral": "Coral Sunset",
+    "glacier": "Glacier",
+    "evergreen": "Evergreen",
+    "graphite": "Graphite",
+    "sakura": "Sakura"
+  },
+  "cx": {
+    "connected": "Connected",
+    "intercepting": "Intercepting",
+    "downloads": "Downloads",
+    "sniffer": "Sniffer",
+    "current": "Current page",
+    "filter": "Filter sources",
+    "all": "All",
+    "time": "Time",
+    "fileKind": "Original file",
+    "subsKind": "Subtitles",
+    "back": "Back to sources",
+    "sizeUnknown": "Size unknown",
+    "loading": "Inspecting media…",
+    "confirming": "Confirming download…",
+    "video": "Video quality",
+    "audio": "Audio",
+    "subs": "Subtitles",
+    "format": "Output format",
+    "start": "Start (seconds)",
+    "end": "End (0: source end)",
+    "cancel": "Cancel",
+    "download": "Download",
+    "submitted": "Download created in Rayburst."
+  },
+  "film": {
+    "watch": "Watch the film",
+    "language": "English",
+    "close": "Close video",
+    "help": "Video not playing? Check your connection.",
+    "youtube": "Watch on YouTube"
+  },
+  "error": {
+    "description": "This page does not exist.",
+    "title": "Page not found"
+  }
+}

@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "Tải xuống",
+    "features": "Tính năng"
+  },
+  "rebrand": {
+    "body": "Vẫn là dự án đó, chỉ đổi tên, và tiện ích trình duyệt giờ là Rayburst Connect. Hãy cài Rayburst mới hoàn toàn: cài đặt, tác vụ và lịch sử không được chuyển sang, và cập nhật từ trong ứng dụng cũ có thể để lại ứng dụng đó hoặc các lối tắt của nó.",
+    "chip": "Motrix Next nay là Rayburst"
+  },
+  "hero": {
+    "tagline": "Định nghĩa lại trình quản lý tải xuống mã nguồn mở",
+    "description": "Trình quản lý tải xuống mã nguồn mở cho tệp, torrent và luồng trực tiếp, chạy gốc trên macOS, Windows và Linux.",
+    "download": "Tải xuống",
+    "github": "GitHub",
+    "sponsor": "Tài trợ",
+    "stars": "Stars",
+    "downloads": "Lượt tải",
+    "version": "Ổn định"
+  },
+  "ov": {
+    "title": "Một ứng dụng cho mọi thứ bạn tải về",
+    "sub": "Tệp, torrent và luồng trực tiếp trong một cửa sổ gốc nhanh gọn",
+    "p1": {
+      "t": "Thanh bên",
+      "d": "Tất cả, đang tải, thất bại và hoàn tất, mỗi mục có bộ đếm trực tiếp"
+    },
+    "p2": {
+      "t": "Thẻ tác vụ",
+      "d": "Tiến độ, tốc độ, thời gian còn lại và số kết nối trên mỗi thẻ"
+    },
+    "p3": {
+      "t": "Thanh công cụ",
+      "d": "Sắp xếp, tiếp tục, tạm dừng hoặc xóa tác vụ chỉ với một cú nhấp"
+    },
+    "p4": {
+      "t": "Đồng hồ tốc độ",
+      "d": "Tổng tốc độ tải lên và tải xuống, kèm giới hạn hiện tại bên cạnh"
+    }
+  },
+  "theme": {
+    "system": "Hệ thống",
+    "light": "Sáng",
+    "dark": "Tối"
+  },
+  "a11y": {
+    "language": "Ngôn ngữ",
+    "theme": "Hệ thống / Sáng / Tối"
+  },
+  "proto": {
+    "title": "Mọi giao thức, một danh sách",
+    "sub": "Dán bất cứ thứ gì, từ HTTPS đến magnet hay một luồng HLS trực tiếp, và xem nó đến nơi",
+    "magnet": "Magnet",
+    "k": {
+      "files": "Tệp",
+      "p2p": "Ngang hàng",
+      "streams": "Luồng"
+    }
+  },
+  "ctl": {
+    "replay": "Phát lại"
+  },
+  "details": {
+    "title": "Không có gì diễn ra khuất mắt",
+    "sub": "Kết nối, mảnh và phân đoạn trực tiếp, được vẽ ngay khi chúng đến"
+  },
+  "d1": {
+    "title": "64 kết nối cùng lúc",
+    "sub": "Mỗi lượt tải mặc định chia ra tối đa 64 kết nối và tiếp tục đúng chỗ đã dừng"
+  },
+  "d2": {
+    "title": "Từng mảnh, ngay khi đến",
+    "sub": "Bản đồ mảnh trực tiếp, kèm DHT, trao đổi ngang hàng và mã hóa"
+  },
+  "d3": {
+    "title": "Ghi lại trực tiếp",
+    "sub": "Chọn rãnh và lưu HLS hoặc DASH thẳng thành MP4 hay MKV"
+  },
+  "connect": {
+    "tagline": "Định nghĩa lại tiện ích trình duyệt đồng hành",
+    "preview": "Xem trước khi tải, rồi chỉ giữ lại rãnh video, âm thanh và phụ đề bạn muốn. Hoạt động cùng ứng dụng Rayburst trên máy tính.",
+    "pageTitle": "Cực quang trên vịnh hẹp · 4K",
+    "channel": "Kho lưu trữ Bắc cực quang",
+    "add": "Thêm vào {browser}",
+    "store": {
+      "chrome": "Cửa hàng Chrome trực tuyến",
+      "edge": "Tiện ích bổ sung Microsoft Edge",
+      "firefox": "Tiện ích Firefox"
+    },
+    "offline": "Gói ngoại tuyến trên GitHub"
+  },
+  "engine": {
+    "description": "{aria2Next} là bộ máy mã nguồn mở vận hành Rayburst: aria2 được bảo trì tích cực, sửa một danh sách dài lỗi tồn đọng từ thượng nguồn và lần đầu hỗ trợ ED2K. HTTP, HTTPS, SFTP, Metalink, ED2K và BitTorrent, qua dòng lệnh hoặc JSON-RPC.",
+    "media": "Hỗ trợ gốc cả HLS và DASH: chọn rãnh, ghi lại phát sóng trực tiếp và lưu thành MP4 hay MKV mà không mã hóa lại.",
+    "over": "Bộ máy bên trong",
+    "tag": "Định nghĩa lại thế hệ mới của aria2",
+    "getAny": "Tải Aria2 Next",
+    "more": "Bản dựng khác",
+    "checksums": "Mã kiểm tra",
+    "copy": "Sao chép lệnh",
+    "copied": "Đã sao chép",
+    "source": "Mã nguồn"
+  },
+  "craft": {
+    "title": "Theo cách của bạn",
+    "sub": "Mười bảng màu, sáng và tối, 27 ngôn ngữ. Thử ngay trên cửa sổ thật",
+    "appearance": "Giao diện",
+    "scheme": "Bảng màu",
+    "native": "Sống trên khay hệ thống",
+    "nativeSub": "Đóng cửa sổ, việc tải vẫn tiếp tục, tốc độ trực tiếp hiện trên thanh menu.",
+    "open": "Mở đến dòng cuối cùng",
+    "openSub": "Giấy phép MIT. Mọi dòng mã đều trên GitHub.",
+    "pick": "Đúng thứ bạn cần",
+    "pickSub": "Chọn tệp trong torrent hay liên kết magnet, hoặc rãnh của luồng trước khi bắt đầu. Không tải thêm gì khác."
+  },
+  "dl": {
+    "title": "Tải Rayburst",
+    "primary": {
+      "fallback": "Tải Rayburst"
+    },
+    "note": "Các phiên bản cũ có thể vẫn mang tên Motrix Next.",
+    "releases": "Mọi phiên bản",
+    "sub": "Miễn phí và mã nguồn mở cho macOS, Windows và Linux",
+    "yours": "Hệ thống của bạn",
+    "notes": "Ghi chú phát hành",
+    "installer": "Trình cài đặt",
+    "appimage": "Di động, mọi bản phân phối",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "Chưa chắc chọn bản nào?",
+      "macOS": "Menu Apple → Giới thiệu về máy Mac này → Chip",
+      "windows": "Cài đặt → Hệ thống → Giới thiệu → Loại hệ thống",
+      "linux": "Chạy {cmd} trong terminal"
+    },
+    "family": "Cả gia đình",
+    "connectSub": "Gửi thứ bạn tìm thấy trong trình duyệt thẳng tới Rayburst.",
+    "engineSub": "Bộ máy độc lập: CLI, JSON-RPC và một image Docker.",
+    "sponsor": "Giữ cho ánh sáng luôn sáng",
+    "sponsorSub": "Rayburst miễn phí và mã nguồn mở. Sự ủng hộ của bạn giúp nó tiến về phía trước."
+  },
+  "footer": {
+    "built": "Xây dựng với",
+    "contributing": "Đóng góp",
+    "coc": "Quy tắc ứng xử",
+    "privacy": "Chính sách bảo mật",
+    "signing": "Chính sách ký mã",
+    "license": "MIT — Bản quyền © 2025-hiện tại AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "Tác vụ",
+    "all": "Tất cả",
+    "progress": "Đang thực hiện",
+    "failed": "Thất bại",
+    "completed": "Hoàn tất",
+    "about": "Giới thiệu",
+    "settings": "Cài đặt",
+    "remaining": "Còn lại",
+    "h": "giờ",
+    "m": "phút",
+    "s": "giây",
+    "complete": "Hoàn thành",
+    "seeding": "Đang chia sẻ",
+    "fetching": "Đang lấy torrent",
+    "probing": "Đang phân tích nội dung",
+    "mediaDownloading": "Đang tải nội dung",
+    "recording": "Đang ghi",
+    "live": "Trực tiếp",
+    "saved": "Đã lưu: {name}",
+    "seedingToast": "Đang seeding: {name}",
+    "openFile": "Mở tệp",
+    "showInFolder": "Hiện trong thư mục",
+    "detail": "Chi tiết tác vụ",
+    "tab": {
+      "general": "Chung",
+      "activity": "Hoạt động",
+      "files": "Tệp",
+      "peers": "Đồng đẳng",
+      "trackers": "Bộ theo dõi"
+    },
+    "d": {
+      "progress": "Tiến trình",
+      "size": "Kích thước tệp",
+      "down": "Tốc độ tải xuống",
+      "up": "Tốc độ tải lên",
+      "uploaded": "Đã tải lên",
+      "ratio": "Tỷ lệ",
+      "seeders": "Người chia sẻ"
+    },
+    "conns": "Kết nối",
+    "selectFiles": "Chọn tệp",
+    "fileNo": "STT",
+    "fileName": "Tên",
+    "fileSize": "Kích thước",
+    "chooseLater": "Chọn sau",
+    "startDownload": "Bắt đầu tải xuống"
+  },
+  "tray": {
+    "show": "Hiện Rayburst",
+    "new": "Tác vụ mới",
+    "resume": "Tiếp tục tất cả",
+    "pause": "Tạm dừng tất cả",
+    "quit": "Thoát Rayburst"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Vàng hổ phách",
+    "space": "Vũ trụ sâu",
+    "mint": "Bạc hà",
+    "rose": "Thạch anh hồng",
+    "coral": "Hoàng hôn san hô",
+    "glacier": "Sông băng",
+    "evergreen": "Thường xanh",
+    "graphite": "Than chì",
+    "sakura": "Hoa anh đào"
+  },
+  "cx": {
+    "connected": "Đã kết nối",
+    "intercepting": "Đang chặn",
+    "downloads": "Tải xuống",
+    "sniffer": "Phát hiện",
+    "current": "Trang hiện tại",
+    "filter": "Lọc nguồn",
+    "all": "Tất cả",
+    "time": "Thời gian",
+    "fileKind": "Tệp gốc",
+    "subsKind": "Phụ đề",
+    "back": "Quay lại nguồn",
+    "sizeUnknown": "Chưa rõ kích thước",
+    "loading": "Đang kiểm tra phương tiện…",
+    "confirming": "Đang xác nhận tải xuống…",
+    "video": "Chất lượng video",
+    "audio": "Âm thanh",
+    "subs": "Phụ đề",
+    "format": "Định dạng đầu ra",
+    "start": "Bắt đầu (giây)",
+    "end": "Kết thúc (0: cuối nguồn)",
+    "cancel": "Hủy",
+    "download": "Tải xuống",
+    "submitted": "Đã tạo lượt tải trong Rayburst."
+  },
+  "film": {
+    "watch": "Xem video",
+    "language": "Tiếng Anh",
+    "close": "Đóng video",
+    "help": "Video không phát? Hãy kiểm tra kết nối.",
+    "youtube": "Xem trên YouTube"
+  },
+  "error": {
+    "description": "Trang này không tồn tại.",
+    "title": "Không tìm thấy trang"
+  }
+}

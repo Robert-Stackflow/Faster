@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "Descarregar",
+    "features": "Funcions"
+  },
+  "rebrand": {
+    "body": "El mateix projecte amb un nom nou, i l’extensió del navegador ara es diu Rayburst Connect. Instal·leu Rayburst de nou: la configuració, les tasques i l’historial no es traspassen, i actualitzar des de l’aplicació antiga pot deixar-la instal·lada o conservar-ne les dreceres.",
+    "chip": "Motrix Next ara és Rayburst"
+  },
+  "hero": {
+    "tagline": "Redefinim el gestor de baixades de codi obert",
+    "description": "Un gestor de descàrregues de codi obert per a fitxers, torrents i emissions en directe, natiu a macOS, Windows i Linux.",
+    "download": "Descarregar",
+    "github": "GitHub",
+    "sponsor": "Patrocinar",
+    "stars": "Stars",
+    "downloads": "Descàrregues",
+    "version": "Estable"
+  },
+  "ov": {
+    "title": "Una sola aplicació per a tot el que baixeu",
+    "sub": "Fitxers, torrents i emissions en directe en una finestra nativa i ràpida",
+    "p1": {
+      "t": "Barra lateral",
+      "d": "Totes, en curs, fallides i completades, cadascuna amb el seu comptador en directe"
+    },
+    "p2": {
+      "t": "Targetes de tasca",
+      "d": "Progrés, velocitat, temps restant i connexions a cada targeta"
+    },
+    "p3": {
+      "t": "Barra d’eines",
+      "d": "Ordeneu, repreneu, poseu en pausa o elimineu tasques amb un clic"
+    },
+    "p4": {
+      "t": "Velocímetre",
+      "d": "Velocitat total de pujada i baixada, amb els límits actuals al costat"
+    }
+  },
+  "theme": {
+    "system": "Sistema",
+    "light": "Clar",
+    "dark": "Fosc"
+  },
+  "a11y": {
+    "language": "Idioma",
+    "theme": "Sistema / Clar / Fosc"
+  },
+  "proto": {
+    "title": "Tots els protocols, una sola llista",
+    "sub": "Enganxeu el que sigui, d’HTTPS a magnet o a una emissió HLS en directe, i mireu com arriba",
+    "magnet": "Magnet",
+    "k": {
+      "files": "Fitxers",
+      "p2p": "D’igual a igual",
+      "streams": "Fluxos"
+    }
+  },
+  "ctl": {
+    "replay": "Torna a reproduir"
+  },
+  "details": {
+    "title": "Res no passa d’amagat",
+    "sub": "Connexions, peces i segments en directe, dibuixats en el moment en què arriben"
+  },
+  "d1": {
+    "title": "64 connexions alhora",
+    "sub": "Cada descàrrega es reparteix per defecte en fins a 64 connexions i es reprèn just on s’havia aturat"
+  },
+  "d2": {
+    "title": "Cada peça, tan bon punt arriba",
+    "sub": "Un mapa de peces en directe, amb DHT, intercanvi de parells i xifratge"
+  },
+  "d3": {
+    "title": "Enregistreu-ho en directe",
+    "sub": "Trieu les pistes i deseu HLS o DASH directament en MP4 o MKV"
+  },
+  "connect": {
+    "tagline": "Redefinim l’extensió complementària del navegador",
+    "preview": "Previsualitzeu abans de baixar i quedeu-vos només amb les pistes de vídeo, àudio i subtítols que vulgueu. Funciona juntament amb l’aplicació d’escriptori de Rayburst.",
+    "pageTitle": "Aurora sobre el fiord · 4K",
+    "channel": "Arxiu de les aurores boreals",
+    "add": "Afegeix a {browser}",
+    "store": {
+      "chrome": "Chrome Web Store",
+      "edge": "Complements del Microsoft Edge",
+      "firefox": "Complements del Firefox"
+    },
+    "offline": "Paquets fora de línia a GitHub"
+  },
+  "engine": {
+    "description": "{aria2Next} és el motor de codi obert que fa funcionar Rayburst: aria2, mantingut activament, amb una llarga llista d’errors originals corregits i, per primera vegada, compatibilitat amb ED2K. HTTP, HTTPS, SFTP, Metalink, ED2K i BitTorrent, des de la línia d’ordres o per JSON-RPC.",
+    "media": "També HLS i DASH natius: trieu pistes, enregistreu emissions en directe i deseu en MP4 o MKV sense recodificar.",
+    "over": "El motor per dins",
+    "tag": "Redefinim la nova generació d’aria2",
+    "getAny": "Baixa Aria2 Next",
+    "more": "Altres compilacions",
+    "checksums": "Sumes de verificació",
+    "copy": "Copia l’ordre",
+    "copied": "Copiat",
+    "source": "Codi font"
+  },
+  "craft": {
+    "title": "Al vostre gust",
+    "sub": "Deu esquemes de color, clar i fosc, 27 llengües. Proveu-los a la finestra real",
+    "appearance": "Aparença",
+    "scheme": "Esquema de color",
+    "native": "Viu a la safata",
+    "nativeSub": "Tanqueu la finestra i les descàrregues continuen, amb la velocitat en directe a la barra de menús.",
+    "open": "Obert fins a l’última línia",
+    "openSub": "Llicència MIT. Cada línia és a GitHub.",
+    "pick": "Just el que necessiteu",
+    "pickSub": "Trieu abans de començar els fitxers d’un torrent o enllaç magnet, o les pistes d’una emissió. No es baixa res més."
+  },
+  "dl": {
+    "title": "Obteniu Rayburst",
+    "primary": {
+      "fallback": "Baixa Rayburst"
+    },
+    "note": "Les versions més antigues encara poden dur el nom Motrix Next.",
+    "releases": "Totes les versions",
+    "sub": "Gratuït i de codi obert per a macOS, Windows i Linux",
+    "yours": "El vostre sistema",
+    "notes": "Notes de la versió",
+    "installer": "Instal·lador",
+    "appimage": "Portàtil, qualsevol distribució",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "No sabeu quin?",
+      "macOS": "Menú Apple → Sobre aquest Mac → Xip",
+      "windows": "Configuració → Sistema → Quant a → Tipus de sistema",
+      "linux": "Executeu {cmd} al terminal"
+    },
+    "family": "La resta de la família",
+    "connectSub": "Envia el que trobeu al navegador directament a Rayburst.",
+    "engineSub": "El motor tot sol: una CLI, JSON-RPC i una imatge Docker.",
+    "sponsor": "Que la llum no s’apagui",
+    "sponsorSub": "Rayburst és gratuït i de codi obert. El vostre suport el fa avançar."
+  },
+  "footer": {
+    "built": "Creat amb",
+    "contributing": "Contribuir",
+    "coc": "Codi de conducta",
+    "privacy": "Política de privacitat",
+    "signing": "Política de signatura",
+    "license": "MIT — Drets d'autor © 2025-ara AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "Tasques",
+    "all": "Totes",
+    "progress": "En curs",
+    "failed": "Fallides",
+    "completed": "Completades",
+    "about": "Quant a",
+    "settings": "Configuració",
+    "remaining": "Restant",
+    "h": "h",
+    "m": "m",
+    "s": "s",
+    "complete": "Completat",
+    "seeding": "Compartint",
+    "fetching": "Obtenint torrent",
+    "probing": "Analitzant el contingut",
+    "mediaDownloading": "Baixant contingut",
+    "recording": "Enregistrant",
+    "live": "En directe",
+    "saved": "Desat: {name}",
+    "seedingToast": "Compartint: {name}",
+    "openFile": "Obrir fitxer",
+    "showInFolder": "Mostra a la carpeta",
+    "detail": "Detalls de la tasca",
+    "tab": {
+      "general": "General",
+      "activity": "Activitat",
+      "files": "Fitxers",
+      "peers": "Parells",
+      "trackers": "Rastrejadors"
+    },
+    "d": {
+      "progress": "Progrés",
+      "size": "Mida",
+      "down": "Velocitat de descàrrega",
+      "up": "Velocitat de pujada",
+      "uploaded": "Pujat",
+      "ratio": "Proporció",
+      "seeders": "Llavors"
+    },
+    "conns": "Connexions",
+    "selectFiles": "Seleccionar fitxers",
+    "fileNo": "Núm.",
+    "fileName": "Nom",
+    "fileSize": "Mida",
+    "chooseLater": "Tria més tard",
+    "startDownload": "Iniciar descàrrega"
+  },
+  "tray": {
+    "show": "Mostrar Rayburst",
+    "new": "Nova tasca",
+    "resume": "Reprendre tot",
+    "pause": "Pausar tot",
+    "quit": "Sortir de Rayburst"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Or ambre",
+    "space": "Espai profund",
+    "mint": "Brisa de menta",
+    "rose": "Quars rosa",
+    "coral": "Posta de corall",
+    "glacier": "Glacera",
+    "evergreen": "Perenne",
+    "graphite": "Grafit",
+    "sakura": "Sakura"
+  },
+  "cx": {
+    "connected": "Connectat",
+    "intercepting": "Interceptant",
+    "downloads": "Baixades",
+    "sniffer": "Detecció",
+    "current": "Pàgina actual",
+    "filter": "Filtra les fonts",
+    "all": "Tot",
+    "time": "Hora",
+    "fileKind": "Fitxer original",
+    "subsKind": "Subtítols",
+    "back": "Torna a les fonts",
+    "sizeUnknown": "Mida desconeguda",
+    "loading": "S’estan inspeccionant els continguts…",
+    "confirming": "S’està confirmant la baixada…",
+    "video": "Qualitat del vídeo",
+    "audio": "Àudio",
+    "subs": "Subtítols",
+    "format": "Format de sortida",
+    "start": "Inici (segons)",
+    "end": "Final (0: final de la font)",
+    "cancel": "Cancel·la",
+    "download": "Baixa",
+    "submitted": "Baixada creada a Rayburst."
+  },
+  "film": {
+    "watch": "Mira el vídeo",
+    "language": "Anglès",
+    "close": "Tanca el vídeo",
+    "help": "El vídeo no es reprodueix? Comprova la connexió.",
+    "youtube": "Mira’l a YouTube"
+  },
+  "error": {
+    "description": "Aquesta pàgina no existeix.",
+    "title": "Pàgina no trobada"
+  }
+}

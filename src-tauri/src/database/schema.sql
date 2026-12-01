@@ -1,0 +1,72 @@
+-- Download history persistence: stores completed/errored task records
+-- independently from the aria2 session file (which only keeps active tasks).
+CREATE TABLE IF NOT EXISTS download_history (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  gid           TEXT    NOT NULL UNIQUE,
+  name          TEXT    NOT NULL,
+  uri           TEXT,
+  dir           TEXT,
+  total_length  INTEGER DEFAULT 0,
+  status        TEXT    NOT NULL,
+  task_type     TEXT    DEFAULT 'uri',
+  added_at      DATETIME,
+  created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+  completed_at  DATETIME,
+  meta          TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_dh_status    ON download_history(status);
+CREATE INDEX IF NOT EXISTS idx_dh_completed ON download_history(completed_at);
+
+-- Default database browsing reads in index order without a temporary sort.
+CREATE INDEX IF NOT EXISTS idx_dh_order
+  ON download_history(COALESCE(added_at, completed_at) DESC, id DESC);
+CREATE TABLE IF NOT EXISTS task_birth (gid TEXT PRIMARY KEY, added_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS bt_selection (
+    gid TEXT PRIMARY KEY,
+    policy TEXT NOT NULL,
+    deferred INTEGER NOT NULL DEFAULT 0 CHECK(deferred IN (0, 1))
+);
+-- HTTP Basic Auth credentials scoped by normalized URL origin.
+CREATE TABLE IF NOT EXISTS http_auth_credentials (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  origin        TEXT     NOT NULL,
+  username      TEXT     NOT NULL,
+  password      TEXT     NOT NULL,
+  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_used_at  DATETIME,
+  UNIQUE(origin, username)
+);
+
+CREATE INDEX IF NOT EXISTS idx_http_auth_credentials_origin
+  ON http_auth_credentials(origin);
+
+-- Version 6 kept browser handoff receipts; handoffs no longer persist.
+DROP TABLE IF EXISTS download_submissions;
+
+CREATE TABLE IF NOT EXISTS file_renames (
+    gid TEXT PRIMARY KEY REFERENCES download_history(gid) ON DELETE CASCADE,
+    old_path TEXT NOT NULL,
+    new_path TEXT NOT NULL,
+    name TEXT NOT NULL
+);
+
+-- Independent of history retention: removing a task never subtracts transferred bytes.
+CREATE TABLE IF NOT EXISTS transfer_counters (
+ gid TEXT PRIMARY KEY, downloaded INTEGER NOT NULL, uploaded INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transfer_summary (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1), downloaded INTEGER NOT NULL, uploaded INTEGER NOT NULL
+);
+INSERT OR IGNORE INTO transfer_summary SELECT 1,coalesce(sum(downloaded),0),coalesce(sum(uploaded),0) FROM transfer_counters;
+CREATE TRIGGER IF NOT EXISTS transfer_insert AFTER INSERT ON transfer_counters BEGIN
+ UPDATE transfer_summary SET downloaded=downloaded+new.downloaded,uploaded=uploaded+new.uploaded WHERE singleton=1;
+END;
+CREATE TRIGGER IF NOT EXISTS transfer_update AFTER UPDATE ON transfer_counters BEGIN
+ UPDATE transfer_summary SET downloaded=downloaded+new.downloaded-old.downloaded,uploaded=uploaded+new.uploaded-old.uploaded WHERE singleton=1;
+END;
+-- Older history retains the completed payload size, but not lifetime upload traffic.
+INSERT OR IGNORE INTO transfer_counters(gid,downloaded,uploaded)
+ SELECT gid,total_length,0 FROM download_history WHERE status='complete' AND total_length>0;

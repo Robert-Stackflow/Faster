@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "Pobierz",
+    "features": "Funkcje"
+  },
+  "rebrand": {
+    "body": "Ten sam projekt, nowa nazwa, a rozszerzenie przeglądarki nazywa się teraz Rayburst Connect. Zainstaluj Rayburst od nowa: ustawienia, zadania i historia nie są przenoszone, a aktualizacja z poziomu starej aplikacji może zostawić ją lub jej skróty.",
+    "chip": "Motrix Next to teraz Rayburst"
+  },
+  "hero": {
+    "tagline": "Definiujemy na nowo menedżer pobierania o otwartym kodzie",
+    "description": "Menedżer pobierania o otwartym kodzie dla plików, torrentów i transmisji na żywo, natywny na macOS, Windows i Linuksie.",
+    "download": "Pobierz",
+    "github": "GitHub",
+    "sponsor": "Sponsoruj",
+    "stars": "Stars",
+    "downloads": "Pobrania",
+    "version": "Stabilny"
+  },
+  "ov": {
+    "title": "Jedna aplikacja do wszystkiego, co pobierasz",
+    "sub": "Pliki, torrenty i transmisje na żywo w jednym szybkim, natywnym oknie",
+    "p1": {
+      "t": "Pasek boczny",
+      "d": "Wszystkie, w toku, nieudane i ukończone, każde z licznikiem na żywo"
+    },
+    "p2": {
+      "t": "Karty zadań",
+      "d": "Postęp, prędkość, pozostały czas i połączenia na każdej karcie"
+    },
+    "p3": {
+      "t": "Pasek narzędzi",
+      "d": "Sortuj, wznawiaj, wstrzymuj lub usuwaj jednym kliknięciem"
+    },
+    "p4": {
+      "t": "Prędkościomierz",
+      "d": "Łączna prędkość wysyłania i pobierania, obok bieżące limity"
+    }
+  },
+  "theme": {
+    "system": "Systemowy",
+    "light": "Jasny",
+    "dark": "Ciemny"
+  },
+  "a11y": {
+    "language": "Język",
+    "theme": "Systemowy / Jasny / Ciemny"
+  },
+  "proto": {
+    "title": "Każdy protokół, jedna lista",
+    "sub": "Wklej cokolwiek, od HTTPS przez magnet po transmisję HLS na żywo, i patrz, jak dociera",
+    "magnet": "Magnet",
+    "k": {
+      "files": "Pliki",
+      "p2p": "P2P",
+      "streams": "Strumienie"
+    }
+  },
+  "ctl": {
+    "replay": "Odtwórz ponownie"
+  },
+  "details": {
+    "title": "Nic nie dzieje się po cichu",
+    "sub": "Połączenia, części i segmenty na żywo, rysowane w chwili, gdy docierają"
+  },
+  "d1": {
+    "title": "64 połączenia naraz",
+    "sub": "Każde pobieranie domyślnie dzieli się na maksymalnie 64 połączenia i wznawia się dokładnie tam, gdzie stanęło"
+  },
+  "d2": {
+    "title": "Każda część, gdy tylko dotrze",
+    "sub": "Mapa części na żywo, z DHT, wymianą peerów i szyfrowaniem"
+  },
+  "d3": {
+    "title": "Nagrywaj na żywo",
+    "sub": "Wybierz ścieżki i zapisz HLS lub DASH prosto do MP4 albo MKV"
+  },
+  "connect": {
+    "tagline": "Definiujemy na nowo towarzyszące rozszerzenie przeglądarki",
+    "preview": "Obejrzyj przed pobraniem i zostaw tylko te ścieżki wideo, audio i napisów, których chcesz. Działa razem z aplikacją Rayburst na komputer.",
+    "pageTitle": "Zorza nad fiordem · 4K",
+    "channel": "Archiwum zorzy polarnej",
+    "add": "Dodaj do {browser}",
+    "store": {
+      "chrome": "Chrome Web Store",
+      "edge": "Dodatki Microsoft Edge",
+      "firefox": "Dodatki do Firefoksa"
+    },
+    "offline": "Pakiety offline na GitHubie"
+  },
+  "engine": {
+    "description": "{aria2Next} to otwarty silnik, który napędza Rayburst: aktywnie rozwijana aria2, z długą listą naprawionych błędów z upstreamu i, po raz pierwszy, obsługą ED2K. HTTP, HTTPS, SFTP, Metalink, ED2K i BitTorrent, z wiersza poleceń lub przez JSON-RPC.",
+    "media": "Do tego natywne HLS i DASH: wybieraj ścieżki, nagrywaj transmisje na żywo i zapisuj do MP4 lub MKV bez ponownego kodowania.",
+    "over": "Silnik w środku",
+    "tag": "Definiujemy na nowo następną generację aria2",
+    "getAny": "Pobierz Aria2 Next",
+    "more": "Inne kompilacje",
+    "checksums": "Sumy kontrolne",
+    "copy": "Kopiuj polecenie",
+    "copied": "Skopiowano",
+    "source": "Kod źródłowy"
+  },
+  "craft": {
+    "title": "Po twojemu",
+    "sub": "Dziesięć schematów kolorów, jasny i ciemny motyw, 27 języków. Wypróbuj je na prawdziwym oknie",
+    "appearance": "Wygląd",
+    "scheme": "Schemat kolorów",
+    "native": "Mieszka w zasobniku",
+    "nativeSub": "Zamknij okno, a pobieranie trwa dalej, z prędkością na żywo na pasku menu.",
+    "open": "Otwarty do ostatniej linijki",
+    "openSub": "Licencja MIT. Każda linijka jest na GitHubie.",
+    "pick": "Dokładnie to, czego potrzebujesz",
+    "pickSub": "Przed startem wybierz pliki z torrenta lub linku magnet albo ścieżki strumienia. Nic więcej się nie pobierze."
+  },
+  "dl": {
+    "title": "Pobierz Rayburst",
+    "primary": {
+      "fallback": "Pobierz Rayburst"
+    },
+    "note": "Starsze wydania mogą nadal nosić nazwę Motrix Next.",
+    "releases": "Wszystkie wydania",
+    "sub": "Darmowy i otwarty, dla macOS, Windows i Linuksa",
+    "yours": "Twój system",
+    "notes": "Informacje o wydaniu",
+    "installer": "Instalator",
+    "appimage": "Przenośny, dowolna dystrybucja",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "Nie wiesz, który wybrać?",
+      "macOS": "Menu Apple → Ten Mac — informacje → Układ",
+      "windows": "Ustawienia → System → Informacje → Typ systemu",
+      "linux": "Uruchom {cmd} w terminalu"
+    },
+    "family": "Reszta rodziny",
+    "connectSub": "Wysyła to, co znajdziesz w przeglądarce, prosto do Rayburst.",
+    "engineSub": "Sam silnik: CLI, JSON-RPC i obraz Dockera.",
+    "sponsor": "Niech światło nie gaśnie",
+    "sponsorSub": "Rayburst jest darmowy i otwarty. Twoje wsparcie popycha go naprzód."
+  },
+  "footer": {
+    "built": "Zbudowano z",
+    "contributing": "Współtworzenie",
+    "coc": "Kodeks postępowania",
+    "privacy": "Polityka prywatności",
+    "signing": "Polityka podpisywania",
+    "license": "MIT — Copyright © 2025-obecnie AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "Zadania",
+    "all": "Wszystkie",
+    "progress": "W toku",
+    "failed": "Nieudane",
+    "completed": "Ukończone",
+    "about": "O programie",
+    "settings": "Ustawienia",
+    "remaining": "Pozostało",
+    "h": "godz",
+    "m": "min",
+    "s": "sek",
+    "complete": "Ukończone",
+    "seeding": "Udostępnianie",
+    "fetching": "Pobieranie torrentu",
+    "probing": "Analizowanie multimediów",
+    "mediaDownloading": "Pobieranie multimediów",
+    "recording": "Nagrywanie",
+    "live": "Na żywo",
+    "saved": "Zapisano: {name}",
+    "seedingToast": "Udostępnianie: {name}",
+    "openFile": "Otwórz plik",
+    "showInFolder": "Pokaż w folderze",
+    "detail": "Szczegóły zadania",
+    "tab": {
+      "general": "Ogólne",
+      "activity": "Aktywność",
+      "files": "Pliki",
+      "peers": "Peery",
+      "trackers": "Trackery"
+    },
+    "d": {
+      "progress": "Postęp",
+      "size": "Rozmiar pliku",
+      "down": "Prędkość pobierania",
+      "up": "Prędkość wysyłania",
+      "uploaded": "Wysłano",
+      "ratio": "Proporcja",
+      "seeders": "Seedujący"
+    },
+    "conns": "Połączenia",
+    "selectFiles": "Wybierz pliki",
+    "fileNo": "Nr",
+    "fileName": "Nazwa",
+    "fileSize": "Rozmiar",
+    "chooseLater": "Wybierz później",
+    "startDownload": "Rozpocznij pobieranie"
+  },
+  "tray": {
+    "show": "Pokaż Rayburst",
+    "new": "Nowe zadanie",
+    "resume": "Wznów wszystko",
+    "pause": "Wstrzymaj wszystko",
+    "quit": "Zakończ Rayburst"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Bursztynowe złoto",
+    "space": "Głęboki kosmos",
+    "mint": "Miętowa bryza",
+    "rose": "Kwarc różowy",
+    "coral": "Koralowy zachód",
+    "glacier": "Lodowiec",
+    "evergreen": "Wiecznie zielony",
+    "graphite": "Grafit",
+    "sakura": "Sakura"
+  },
+  "cx": {
+    "connected": "Połączony",
+    "intercepting": "Przechwytywanie aktywne",
+    "downloads": "Pobieranie",
+    "sniffer": "Wykrywanie",
+    "current": "Bieżąca strona",
+    "filter": "Filtruj źródła",
+    "all": "Wszystkie",
+    "time": "Czas",
+    "fileKind": "Oryginalny plik",
+    "subsKind": "Napisy",
+    "back": "Powrót do źródeł",
+    "sizeUnknown": "Nieznany rozmiar",
+    "loading": "Sprawdzanie multimediów…",
+    "confirming": "Potwierdzanie pobierania…",
+    "video": "Jakość wideo",
+    "audio": "Dźwięk",
+    "subs": "Napisy",
+    "format": "Format wyjściowy",
+    "start": "Początek (sekundy)",
+    "end": "Koniec (0: koniec źródła)",
+    "cancel": "Anuluj",
+    "download": "Pobierz",
+    "submitted": "Utworzono pobieranie w Rayburst."
+  },
+  "film": {
+    "watch": "Obejrzyj film",
+    "language": "Angielski",
+    "close": "Zamknij film",
+    "help": "Film się nie odtwarza? Sprawdź połączenie.",
+    "youtube": "Obejrzyj w YouTube"
+  },
+  "error": {
+    "description": "Ta strona nie istnieje.",
+    "title": "Nie znaleziono strony"
+  }
+}

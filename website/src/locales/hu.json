@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "Letöltés",
+    "features": "Funkciók"
+  },
+  "rebrand": {
+    "body": "Ugyanaz a projekt, új névvel, és a böngészőbővítmény neve mostantól Rayburst Connect. Telepítse a Rayburstöt tisztán: a beállítások, feladatok és előzmények nem kerülnek át, és a régi alkalmazáson belüli frissítés otthagyhatja azt vagy a parancsikonjait.",
+    "chip": "A Motrix Next mostantól Rayburst"
+  },
+  "hero": {
+    "tagline": "Újradefiniáljuk a nyílt forráskódú letöltéskezelőt",
+    "description": "Nyílt forráskódú letöltéskezelő fájlokhoz, torrentekhez és élő közvetítésekhez, natívan macOS-en, Windowson és Linuxon.",
+    "download": "Letöltés",
+    "github": "GitHub",
+    "sponsor": "Támogatás",
+    "stars": "Stars",
+    "downloads": "Letöltések",
+    "version": "Stabil"
+  },
+  "ov": {
+    "title": "Egy alkalmazás mindenhez, amit letölt",
+    "sub": "Fájlok, torrentek és élő közvetítések egyetlen gyors, natív ablakban",
+    "p1": {
+      "t": "Oldalsáv",
+      "d": "Összes, folyamatban, sikertelen és kész, mindegyik élő számlálóval"
+    },
+    "p2": {
+      "t": "Feladatkártyák",
+      "d": "Folyamat, sebesség, hátralévő idő és kapcsolatok minden kártyán"
+    },
+    "p3": {
+      "t": "Eszköztár",
+      "d": "Rendezés, folytatás, szüneteltetés vagy törlés egy kattintással"
+    },
+    "p4": {
+      "t": "Sebességmérő",
+      "d": "Teljes feltöltési és letöltési sebesség, mellette az aktuális korlátok"
+    }
+  },
+  "theme": {
+    "system": "Rendszer",
+    "light": "Világos",
+    "dark": "Sötét"
+  },
+  "a11y": {
+    "language": "Nyelv",
+    "theme": "Rendszer / Világos / Sötét"
+  },
+  "proto": {
+    "title": "Minden protokoll, egy listában",
+    "sub": "Illesszen be bármit HTTPS-től magnetig vagy egy élő HLS-adásig, és nézze, ahogy megérkezik",
+    "magnet": "Magnet",
+    "k": {
+      "files": "Fájlok",
+      "p2p": "P2P",
+      "streams": "Streamek"
+    }
+  },
+  "ctl": {
+    "replay": "Újrajátszás"
+  },
+  "details": {
+    "title": "Semmi sem történik titokban",
+    "sub": "Kapcsolatok, darabok és élő szegmensek, abban a pillanatban kirajzolva, ahogy megérkeznek"
+  },
+  "d1": {
+    "title": "64 kapcsolat egyszerre",
+    "sub": "Minden letöltés alapértelmezésben legfeljebb 64 kapcsolatra oszlik, és pontosan ott folytatódik, ahol megállt"
+  },
+  "d2": {
+    "title": "Minden darab, ahogy megérkezik",
+    "sub": "Élő darabtérkép DHT-vel, peercserével és titkosítással"
+  },
+  "d3": {
+    "title": "Rögzítse élőben",
+    "sub": "Válassza ki a sávokat, és mentse a HLS-t vagy DASH-t közvetlenül MP4-be vagy MKV-be"
+  },
+  "connect": {
+    "tagline": "Újradefiniáljuk a kiegészítő böngészőbővítményt",
+    "preview": "Nézze meg letöltés előtt, és csak a kívánt videó-, hang- és feliratsávokat tartsa meg. A Rayburst asztali alkalmazással együtt működik.",
+    "pageTitle": "Sarki fény a fjord felett · 4K",
+    "channel": "Sarkifény-archívum",
+    "add": "Hozzáadás: {browser}",
+    "store": {
+      "chrome": "Chrome Internetes áruház",
+      "edge": "Microsoft Edge-bővítmények",
+      "firefox": "Firefox kiegészítők"
+    },
+    "offline": "Offline csomagok a GitHubon"
+  },
+  "engine": {
+    "description": "A(z) {aria2Next} a Rayburstöt hajtó nyílt forráskódú motor: aktívan karbantartott aria2, hosszú listányi javított upstream hibával, és először ED2K-támogatással. HTTP, HTTPS, SFTP, Metalink, ED2K és BitTorrent, parancssorból vagy JSON-RPC-n keresztül.",
+    "media": "Natív HLS és DASH is: válasszon sávokat, rögzítsen élő adásokat, és mentse MP4-be vagy MKV-be újrakódolás nélkül.",
+    "over": "A motor belül",
+    "tag": "Újradefiniáljuk az aria2 következő generációját",
+    "getAny": "Aria2 Next letöltése",
+    "more": "További buildek",
+    "checksums": "Ellenőrzőösszegek",
+    "copy": "Parancs másolása",
+    "copied": "Kimásolva",
+    "source": "Forráskód"
+  },
+  "craft": {
+    "title": "Tegye a sajátjává",
+    "sub": "Tíz színséma, világos és sötét, 27 nyelv. Próbálja ki a valódi ablakon",
+    "appearance": "Megjelenés",
+    "scheme": "Színséma",
+    "native": "A tálcán él",
+    "nativeSub": "Zárja be az ablakot, a letöltések folytatódnak, élő sebességgel a menüsorban.",
+    "open": "Nyílt az utolsó sorig",
+    "openSub": "MIT-licenc. Minden sor a GitHubon van.",
+    "pick": "Pontosan, ami kell",
+    "pickSub": "Indítás előtt válassza ki egy torrent vagy magnet link fájljait, vagy egy stream sávjait. Semmi más nem töltődik le."
+  },
+  "dl": {
+    "title": "Szerezze be a Rayburstöt",
+    "primary": {
+      "fallback": "Rayburst letöltése"
+    },
+    "note": "A régebbi kiadások még a Motrix Next nevet viselhetik.",
+    "releases": "Összes kiadás",
+    "sub": "Ingyenes és nyílt forráskódú, macOS-re, Windowsra és Linuxra",
+    "yours": "Az Ön rendszere",
+    "notes": "Kiadási megjegyzések",
+    "installer": "Telepítő",
+    "appimage": "Hordozható, bármely disztribúcióhoz",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "Nem biztos benne, melyik?",
+      "macOS": "Apple menü → A Macről → Chip",
+      "windows": "Beállítások → Rendszer → Névjegy → Rendszer típusa",
+      "linux": "Futtassa a {cmd} parancsot a terminálban"
+    },
+    "family": "A család többi tagja",
+    "connectSub": "Amit a böngészőben talál, egyenesen a Rayburstbe küldi.",
+    "engineSub": "A motor önmagában: CLI, JSON-RPC és egy Docker-image.",
+    "sponsor": "Hogy a fény égve maradjon",
+    "sponsorSub": "A Rayburst ingyenes és nyílt forráskódú. A támogatása viszi előre."
+  },
+  "footer": {
+    "built": "Készült a következőkkel",
+    "contributing": "Közreműködés",
+    "coc": "Magatartási kódex",
+    "privacy": "Adatvédelmi irányelvek",
+    "signing": "Aláírási szabályzat",
+    "license": "MIT — Copyright © 2025-jelen AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "Feladatok",
+    "all": "Összes",
+    "progress": "Folyamatban",
+    "failed": "Sikertelen",
+    "completed": "Befejezett",
+    "about": "Névjegy",
+    "settings": "Beállítások",
+    "remaining": "Hátralévő",
+    "h": "ó",
+    "m": "p",
+    "s": "mp",
+    "complete": "Befejezve",
+    "seeding": "Megosztás folyamatban",
+    "fetching": "Torrent lekérése",
+    "probing": "Média vizsgálata",
+    "mediaDownloading": "Média letöltése",
+    "recording": "Felvétel",
+    "live": "Élő",
+    "saved": "Mentve: {name}",
+    "seedingToast": "Megosztás: {name}",
+    "openFile": "Fájl megnyitása",
+    "showInFolder": "Megjelenítés a mappában",
+    "detail": "Feladat részletei",
+    "tab": {
+      "general": "Általános",
+      "activity": "Tevékenység",
+      "files": "Fájlok",
+      "peers": "Társak",
+      "trackers": "Trackerek"
+    },
+    "d": {
+      "progress": "Folyamat",
+      "size": "Fájlméret",
+      "down": "Letöltési sebesség",
+      "up": "Feltöltési sebesség",
+      "uploaded": "Feltöltve",
+      "ratio": "Arány",
+      "seeders": "Megosztók"
+    },
+    "conns": "Kapcsolatok",
+    "selectFiles": "Fájlok kiválasztása",
+    "fileNo": "Ssz.",
+    "fileName": "Név",
+    "fileSize": "Méret",
+    "chooseLater": "Kiválasztás később",
+    "startDownload": "Letöltés indítása"
+  },
+  "tray": {
+    "show": "Rayburst megjelenítése",
+    "new": "Új feladat",
+    "resume": "Összes folytatása",
+    "pause": "Összes szüneteltetése",
+    "quit": "Kilépés a Rayburst-ből"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Borostyánarany",
+    "space": "Mély űr",
+    "mint": "Mentaszellő",
+    "rose": "Rózsakvarc",
+    "coral": "Korallnaplemente",
+    "glacier": "Gleccser",
+    "evergreen": "Örökzöld",
+    "graphite": "Grafit",
+    "sakura": "Szakura"
+  },
+  "cx": {
+    "connected": "Csatlakozva",
+    "intercepting": "Elfogás aktív",
+    "downloads": "Letöltések",
+    "sniffer": "Felderítés",
+    "current": "Jelenlegi oldal",
+    "filter": "Források szűrése",
+    "all": "Összes",
+    "time": "Idő",
+    "fileKind": "Eredeti fájl",
+    "subsKind": "Feliratok",
+    "back": "Vissza a forrásokhoz",
+    "sizeUnknown": "Ismeretlen méret",
+    "loading": "Média vizsgálata…",
+    "confirming": "Letöltés megerősítése…",
+    "video": "Videóminőség",
+    "audio": "Hang",
+    "subs": "Feliratok",
+    "format": "Kimeneti formátum",
+    "start": "Kezdet (másodperc)",
+    "end": "Vég (0: forrás vége)",
+    "cancel": "Mégse",
+    "download": "Letöltés",
+    "submitted": "A letöltés létrejött a Rayburstben."
+  },
+  "film": {
+    "watch": "Videó megtekintése",
+    "language": "Angol",
+    "close": "Videó bezárása",
+    "help": "Nem indul a videó? Ellenőrizze a kapcsolatot.",
+    "youtube": "Megtekintés a YouTube-on"
+  },
+  "error": {
+    "description": "Ez az oldal nem létezik.",
+    "title": "Az oldal nem található"
+  }
+}

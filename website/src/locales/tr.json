@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "İndir",
+    "features": "Özellikler"
+  },
+  "rebrand": {
+    "body": "Aynı proje, yeni isim; tarayıcı eklentisinin adı da artık Rayburst Connect. Rayburst’ü temiz kurun: ayarlar, görevler ve geçmiş aktarılmaz, eski uygulamanın içinden güncellemek eski uygulamayı ya da kısayollarını geride bırakabilir.",
+    "chip": "Motrix Next artık Rayburst"
+  },
+  "hero": {
+    "tagline": "Açık kaynaklı indirme yöneticisini yeniden tanımlıyoruz",
+    "description": "Dosyalar, torrentler ve canlı yayınlar için açık kaynaklı bir indirme yöneticisi; macOS, Windows ve Linux’ta yerel olarak çalışır.",
+    "download": "İndir",
+    "github": "GitHub",
+    "sponsor": "Sponsor",
+    "stars": "Stars",
+    "downloads": "İndirmeler",
+    "version": "Kararlı"
+  },
+  "ov": {
+    "title": "İndirdiğiniz her şey için tek uygulama",
+    "sub": "Dosyalar, torrentler ve canlı yayınlar tek bir hızlı, yerel pencerede",
+    "p1": {
+      "t": "Kenar çubuğu",
+      "d": "Tümü, devam eden, başarısız ve tamamlanan; her biri canlı sayaçlı"
+    },
+    "p2": {
+      "t": "Görev kartları",
+      "d": "İlerleme, hız, kalan süre ve bağlantılar her kartta"
+    },
+    "p3": {
+      "t": "Araç çubuğu",
+      "d": "Tek tıkla sıralayın, sürdürün, duraklatın veya kaldırın"
+    },
+    "p4": {
+      "t": "Hız göstergesi",
+      "d": "Toplam yükleme ve indirme hızı, yanında güncel sınırlar"
+    }
+  },
+  "theme": {
+    "system": "Sistem",
+    "light": "Açık",
+    "dark": "Koyu"
+  },
+  "a11y": {
+    "language": "Dil",
+    "theme": "Sistem / Açık / Koyu"
+  },
+  "proto": {
+    "title": "Her protokol, tek liste",
+    "sub": "HTTPS’ten magnete, canlı bir HLS yayınına kadar ne olursa yapıştırın ve gelişini izleyin",
+    "magnet": "Magnet",
+    "k": {
+      "files": "Dosyalar",
+      "p2p": "Eşler arası",
+      "streams": "Akışlar"
+    }
+  },
+  "ctl": {
+    "replay": "Yeniden oynat"
+  },
+  "details": {
+    "title": "Hiçbir şey gözden kaçmıyor",
+    "sub": "Bağlantılar, parçalar ve canlı bölümler, geldikleri anda çiziliyor"
+  },
+  "d1": {
+    "title": "Aynı anda 64 bağlantı",
+    "sub": "Her indirme varsayılan olarak en fazla 64 bağlantıya bölünür ve tam kaldığı yerden devam eder"
+  },
+  "d2": {
+    "title": "Her parça, geldiği anda",
+    "sub": "Canlı parça haritası; DHT, eş değişimi ve şifreleme dahil"
+  },
+  "d3": {
+    "title": "Canlı kaydedin",
+    "sub": "Parçaları seçin, HLS veya DASH’i doğrudan MP4 ya da MKV olarak kaydedin"
+  },
+  "connect": {
+    "tagline": "Tamamlayıcı tarayıcı uzantısını yeniden tanımlıyoruz",
+    "preview": "İndirmeden önce önizleyin, yalnızca istediğiniz video, ses ve altyazı parçalarını tutun. Rayburst masaüstü uygulamasıyla birlikte çalışır.",
+    "pageTitle": "Fiyort üzerinde kutup ışıkları · 4K",
+    "channel": "Kuzey Işıkları Arşivi",
+    "add": "{browser} tarayıcısına ekle",
+    "store": {
+      "chrome": "Chrome Web Mağazası",
+      "edge": "Microsoft Edge Eklentileri",
+      "firefox": "Firefox Eklentileri"
+    },
+    "offline": "GitHub’daki çevrimdışı paketler"
+  },
+  "engine": {
+    "description": "{aria2Next}, Rayburst’ü çalıştıran açık kaynaklı motordur: etkin olarak bakımı yapılan aria2; üst kaynaktan birikmiş uzun bir hata listesi düzeltildi ve ilk kez ED2K desteği eklendi. HTTP, HTTPS, SFTP, Metalink, ED2K ve BitTorrent; komut satırından ya da JSON-RPC ile.",
+    "media": "Yerel HLS ve DASH da var: parçaları seçin, canlı yayınları kaydedin, yeniden kodlamadan MP4 ya da MKV olarak saklayın.",
+    "over": "İçindeki motor",
+    "tag": "aria2’nin yeni neslini yeniden tanımlıyoruz",
+    "getAny": "Aria2 Next’i indir",
+    "more": "Diğer derlemeler",
+    "checksums": "Sağlama toplamları",
+    "copy": "Komutu kopyala",
+    "copied": "Kopyalandı",
+    "source": "Kaynak kodu"
+  },
+  "craft": {
+    "title": "Size göre",
+    "sub": "On renk şeması, açık ve koyu tema, 27 dil. Gerçek pencerede deneyin",
+    "appearance": "Görünüm",
+    "scheme": "Renk şeması",
+    "native": "Tepside yaşar",
+    "nativeSub": "Pencereyi kapatın, indirmeler sürsün; canlı hız menü çubuğunda.",
+    "open": "Son satırına kadar açık",
+    "openSub": "MIT lisanslı. Her satırı GitHub’da.",
+    "pick": "Tam ihtiyacınız olan",
+    "pickSub": "Başlamadan önce bir torrentin ya da magnet bağlantısının dosyalarını veya bir yayının parçalarını seçin. Başka hiçbir şey inmez."
+  },
+  "dl": {
+    "title": "Rayburst’ü edinin",
+    "primary": {
+      "fallback": "Rayburst’ü indir"
+    },
+    "note": "Eski sürümler hâlâ Motrix Next adını taşıyor olabilir.",
+    "releases": "Tüm sürümler",
+    "sub": "macOS, Windows ve Linux için ücretsiz ve açık kaynaklı",
+    "yours": "Sisteminiz",
+    "notes": "Sürüm notları",
+    "installer": "Yükleyici",
+    "appimage": "Taşınabilir, her dağıtım",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "Hangisi olduğundan emin değil misiniz?",
+      "macOS": "Apple menüsü → Bu Mac Hakkında → Çip",
+      "windows": "Ayarlar → Sistem → Hakkında → Sistem türü",
+      "linux": "Terminalde {cmd} komutunu çalıştırın"
+    },
+    "family": "Ailenin geri kalanı",
+    "connectSub": "Tarayıcıda bulduğunuzu doğrudan Rayburst’e gönderir.",
+    "engineSub": "Motorun kendisi: bir CLI, JSON-RPC ve bir Docker imajı.",
+    "sponsor": "Işık yanık kalsın",
+    "sponsorSub": "Rayburst ücretsiz ve açık kaynaklıdır. Desteğiniz onu ileriye taşır."
+  },
+  "footer": {
+    "built": "Yapım teknolojileri",
+    "contributing": "Katkıda Bulun",
+    "coc": "Davranış Kuralları",
+    "privacy": "Gizlilik Politikası",
+    "signing": "İmzalama Politikası",
+    "license": "MIT — Telif Hakkı © 2025-günümüz AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "Görevler",
+    "all": "Tümü",
+    "progress": "Devam ediyor",
+    "failed": "Başarısız",
+    "completed": "Tamamlandı",
+    "about": "Hakkında",
+    "settings": "Ayarlar",
+    "remaining": "Kalan",
+    "h": "sa",
+    "m": "dk",
+    "s": "sn",
+    "complete": "Tamamlandı",
+    "seeding": "Paylaşılıyor",
+    "fetching": "Torrent alınıyor",
+    "probing": "Medya inceleniyor",
+    "mediaDownloading": "Medya indiriliyor",
+    "recording": "Kaydediliyor",
+    "live": "Canlı",
+    "saved": "Kaydedildi: {name}",
+    "seedingToast": "Paylaşılıyor: {name}",
+    "openFile": "Dosyayı aç",
+    "showInFolder": "Klasörde göster",
+    "detail": "Görev ayrıntıları",
+    "tab": {
+      "general": "Genel",
+      "activity": "Etkinlik",
+      "files": "Dosyalar",
+      "peers": "Eşler",
+      "trackers": "İzleyiciler"
+    },
+    "d": {
+      "progress": "İlerleme",
+      "size": "Dosya boyutu",
+      "down": "İndirme hızı",
+      "up": "Yükleme hızı",
+      "uploaded": "Yüklendi",
+      "ratio": "Oran",
+      "seeders": "Paylaşanlar"
+    },
+    "conns": "Bağlantılar",
+    "selectFiles": "Dosyaları seç",
+    "fileNo": "No.",
+    "fileName": "Ad",
+    "fileSize": "Boyut",
+    "chooseLater": "Daha sonra seç",
+    "startDownload": "İndirmeyi Başlat"
+  },
+  "tray": {
+    "show": "Rayburst'i göster",
+    "new": "Yeni görev",
+    "resume": "Tümünü sürdür",
+    "pause": "Tümünü duraklat",
+    "quit": "Rayburst'ten çık"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Kehribar altın",
+    "space": "Derin uzay",
+    "mint": "Nane esintisi",
+    "rose": "Gül kuvarsı",
+    "coral": "Mercan günbatımı",
+    "glacier": "Buzul",
+    "evergreen": "Her daim yeşil",
+    "graphite": "Grafit",
+    "sakura": "Sakura"
+  },
+  "cx": {
+    "connected": "Bağlı",
+    "intercepting": "Yakalama etkin",
+    "downloads": "İndirmeler",
+    "sniffer": "Algılama",
+    "current": "Geçerli sayfa",
+    "filter": "Kaynakları filtrele",
+    "all": "Tümü",
+    "time": "Zaman",
+    "fileKind": "Özgün dosya",
+    "subsKind": "Altyazılar",
+    "back": "Kaynaklara dön",
+    "sizeUnknown": "Boyut bilinmiyor",
+    "loading": "Medya inceleniyor…",
+    "confirming": "İndirme onaylanıyor…",
+    "video": "Video kalitesi",
+    "audio": "Ses",
+    "subs": "Altyazılar",
+    "format": "Çıktı biçimi",
+    "start": "Başlangıç (saniye)",
+    "end": "Bitiş (0: kaynağın sonu)",
+    "cancel": "İptal",
+    "download": "İndir",
+    "submitted": "Rayburst içinde indirme oluşturuldu."
+  },
+  "film": {
+    "watch": "Videoyu izle",
+    "language": "İngilizce",
+    "close": "Videoyu kapat",
+    "help": "Video oynatılmıyor mu? Bağlantınızı kontrol edin.",
+    "youtube": "YouTube’da izle"
+  },
+  "error": {
+    "description": "Bu sayfa mevcut değil.",
+    "title": "Sayfa bulunamadı"
+  }
+}

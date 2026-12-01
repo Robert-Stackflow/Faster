@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "下載",
+    "features": "功能"
+  },
+  "rebrand": {
+    "body": "還是同一個專案，只是換了名字；瀏覽器擴充功能也改叫 Rayburst Connect。建議全新安裝 Rayburst：設定、任務和歷史紀錄不會移轉過來，在舊版裡直接更新可能會留下舊應用程式或舊捷徑。",
+    "chip": "Motrix Next 現已更名為 Rayburst"
+  },
+  "hero": {
+    "tagline": "重新定義開源下載器",
+    "description": "開源下載管理器，檔案、種子、直播串流一應俱全，原生支援 macOS、Windows 和 Linux。",
+    "download": "下載",
+    "github": "GitHub",
+    "sponsor": "贊助",
+    "stars": "星標",
+    "downloads": "次下載",
+    "version": "穩定版"
+  },
+  "ov": {
+    "title": "一個應用程式，下載一切",
+    "sub": "檔案、種子、直播串流，都在一個快速的原生視窗裡",
+    "p1": {
+      "t": "側邊欄",
+      "d": "全部、下載中、失敗、已完成，數量即時更新"
+    },
+    "p2": {
+      "t": "任務卡片",
+      "d": "進度、速度、剩餘時間和連線數，每張卡片一目了然"
+    },
+    "p3": {
+      "t": "工具列",
+      "d": "排序、繼續、暫停、刪除，一鍵搞定"
+    },
+    "p4": {
+      "t": "速度表",
+      "d": "總上傳與下載速度，旁邊就是目前限速"
+    }
+  },
+  "theme": {
+    "system": "跟隨系統",
+    "light": "淺色",
+    "dark": "深色"
+  },
+  "a11y": {
+    "language": "語言",
+    "theme": "跟隨系統 / 淺色 / 深色"
+  },
+  "proto": {
+    "title": "所有協定，一個清單",
+    "sub": "從 HTTPS 到磁力連結再到 HLS 直播，貼上來，看它落地",
+    "magnet": "磁力連結",
+    "k": {
+      "files": "檔案",
+      "p2p": "點對點",
+      "streams": "串流媒體"
+    }
+  },
+  "ctl": {
+    "replay": "重播"
+  },
+  "details": {
+    "title": "每一步，都看得見",
+    "sub": "連線、區塊、直播片段，抵達的那一刻就畫出來"
+  },
+  "d1": {
+    "title": "64 條連線齊發",
+    "sub": "每個下載預設最多拆成 64 條連線並行，中斷了也從原處接著下"
+  },
+  "d2": {
+    "title": "每一塊，落地可見",
+    "sub": "即時區塊圖，內建 DHT、Peer 交換與加密"
+  },
+  "d3": {
+    "title": "直播，現場錄",
+    "sub": "挑好音訊與視訊軌，HLS、DASH 直接存成 MP4 或 MKV"
+  },
+  "connect": {
+    "tagline": "重新定義瀏覽器配套擴充功能",
+    "preview": "下載前先預覽，只留下你要的視訊、音訊和字幕軌。需搭配 Rayburst 桌面應用程式使用。",
+    "pageTitle": "峽灣極光 · 4K",
+    "channel": "北境極光檔案",
+    "add": "新增至 {browser}",
+    "store": {
+      "chrome": "Chrome 線上應用程式商店",
+      "edge": "Microsoft Edge 附加元件",
+      "firefox": "Firefox 附加元件"
+    },
+    "offline": "GitHub 上的離線安裝套件"
+  },
+  "engine": {
+    "description": "{aria2Next} 是驅動 Rayburst 的開源引擎：持續維護的 aria2，修掉了一長串上游積壓的問題，還第一次加入了 ED2K。HTTP、HTTPS、SFTP、Metalink、ED2K、BitTorrent，命令列或 JSON-RPC 隨你呼叫。",
+    "media": "還原生支援 HLS 和 DASH：選軌、錄直播，不轉碼直接存成 MP4 或 MKV。",
+    "over": "核心",
+    "tag": "重新定義新一代 aria2",
+    "getAny": "下載 Aria2 Next",
+    "more": "其他版本",
+    "checksums": "檢查碼",
+    "copy": "複製指令",
+    "copied": "已複製",
+    "source": "原始碼"
+  },
+  "craft": {
+    "title": "隨你訂製",
+    "sub": "十套配色、淺色深色、27 種語言，直接在真實視窗上試試",
+    "appearance": "外觀",
+    "scheme": "配色方案",
+    "native": "常駐系統匣",
+    "nativeSub": "關掉視窗，下載照常進行，選單列裡即時顯示速度。",
+    "open": "開源到最後一行",
+    "openSub": "MIT 授權，每一行程式碼都在 GitHub 上。",
+    "pick": "想要什麼，就下什麼",
+    "pickSub": "種子和磁力連結可以挑檔案，直播串流可以挑音訊與視訊軌，開始前選好，其餘一概不下。"
+  },
+  "dl": {
+    "title": "取得 Rayburst",
+    "primary": {
+      "fallback": "下載 Rayburst"
+    },
+    "note": "較早的版本可能仍叫 Motrix Next。",
+    "releases": "所有版本",
+    "sub": "免費開源，支援 macOS、Windows 和 Linux",
+    "yours": "你的系統",
+    "notes": "更新說明",
+    "installer": "安裝程式",
+    "appimage": "可攜版，通用各發行版",
+    "deb": "Debian、Ubuntu",
+    "rpm": "Fedora、openSUSE",
+    "help": {
+      "prompt": "不確定選哪個？",
+      "macOS": "蘋果選單 → 關於這台 Mac → 晶片",
+      "windows": "設定 → 系統 → 關於 → 系統類型",
+      "linux": "在終端機執行 {cmd}"
+    },
+    "family": "Rayburst 家族",
+    "connectSub": "把你在瀏覽器裡發現的內容，直接送進 Rayburst。",
+    "engineSub": "獨立使用的引擎：命令列、JSON-RPC 和 Docker 映像檔。",
+    "sponsor": "讓這束光一直亮著",
+    "sponsorSub": "Rayburst 免費且開源，你的支持讓它不斷向前。"
+  },
+  "footer": {
+    "built": "建構技術",
+    "contributing": "參與貢獻",
+    "coc": "行為準則",
+    "privacy": "隱私權政策",
+    "signing": "簽章政策",
+    "license": "MIT — 版權所有 © 2025-至今 AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "任務列表",
+    "all": "全部",
+    "progress": "進行中",
+    "failed": "失敗",
+    "completed": "已完成",
+    "about": "關於",
+    "settings": "設定",
+    "remaining": "剩餘",
+    "h": "時",
+    "m": "分",
+    "s": "秒",
+    "complete": "已完成",
+    "seeding": "做種中",
+    "fetching": "取得種子中",
+    "probing": "正在探測媒體",
+    "mediaDownloading": "正在下載媒體",
+    "recording": "正在錄製",
+    "live": "直播",
+    "saved": "已儲存：{name}",
+    "seedingToast": "做種中：{name}",
+    "openFile": "開啟檔案",
+    "showInFolder": "在資料夾中顯示",
+    "detail": "任務詳情",
+    "tab": {
+      "general": "概要",
+      "activity": "活動",
+      "files": "檔案",
+      "peers": "節點",
+      "trackers": "追蹤器"
+    },
+    "d": {
+      "progress": "任務進度",
+      "size": "檔案大小",
+      "down": "下載速度",
+      "up": "上傳速度",
+      "uploaded": "已上傳",
+      "ratio": "分享率",
+      "seeders": "種子數"
+    },
+    "conns": "連線數",
+    "selectFiles": "選擇檔案",
+    "fileNo": "序號",
+    "fileName": "檔名",
+    "fileSize": "大小",
+    "chooseLater": "稍後選擇",
+    "startDownload": "開始下載"
+  },
+  "tray": {
+    "show": "顯示 Rayburst",
+    "new": "新增任務",
+    "resume": "全部恢復",
+    "pause": "全部暫停",
+    "quit": "結束 Rayburst"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "琥珀金",
+    "space": "深空藍",
+    "mint": "薄荷翠",
+    "rose": "玫瑰粉",
+    "coral": "珊瑚橙",
+    "glacier": "冰川藍",
+    "evergreen": "森林綠",
+    "graphite": "岩石灰",
+    "sakura": "櫻花粉"
+  },
+  "cx": {
+    "connected": "已連線",
+    "intercepting": "攔截中",
+    "downloads": "下載",
+    "sniffer": "嗅探",
+    "current": "目前頁面",
+    "filter": "篩選來源",
+    "all": "全部",
+    "time": "時間",
+    "fileKind": "原始檔案",
+    "subsKind": "字幕",
+    "back": "返回來源清單",
+    "sizeUnknown": "大小未知",
+    "loading": "正在探測媒體…",
+    "confirming": "正在確認下載…",
+    "video": "影片畫質",
+    "audio": "音軌",
+    "subs": "字幕",
+    "format": "輸出格式",
+    "start": "起點（秒）",
+    "end": "終點（0 表示結尾）",
+    "cancel": "取消",
+    "download": "下載",
+    "submitted": "已在 Rayburst 中建立下載。"
+  },
+  "film": {
+    "watch": "觀看影片",
+    "language": "英語",
+    "close": "關閉影片",
+    "help": "影片無法播放？請檢查網路連線。",
+    "youtube": "在 YouTube 上觀看"
+  },
+  "error": {
+    "description": "此頁面不存在。",
+    "title": "找不到頁面"
+  }
+}

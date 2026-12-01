@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "Scarica",
+    "features": "Funzionalità"
+  },
+  "rebrand": {
+    "body": "Stesso progetto, nuovo nome, e la sua estensione per browser ora si chiama Rayburst Connect. Installa Rayburst da zero: impostazioni, attività e cronologia non vengono trasferite, e aggiornare dalla vecchia app potrebbe lasciarla installata o conservarne le scorciatoie.",
+    "chip": "Motrix Next ora si chiama Rayburst"
+  },
+  "hero": {
+    "tagline": "Ridefiniamo il gestore di download open source",
+    "description": "Un download manager open source per file, torrent e dirette, nativo su macOS, Windows e Linux.",
+    "download": "Scarica",
+    "github": "GitHub",
+    "sponsor": "Sponsorizza",
+    "stars": "Stars",
+    "downloads": "Download",
+    "version": "Stabile"
+  },
+  "ov": {
+    "title": "Un’unica app per tutto ciò che scarichi",
+    "sub": "File, torrent e dirette in un’unica finestra nativa e veloce",
+    "p1": {
+      "t": "Barra laterale",
+      "d": "Tutte, in corso, non riuscite e completate, ognuna con il conteggio in tempo reale"
+    },
+    "p2": {
+      "t": "Schede attività",
+      "d": "Avanzamento, velocità, tempo rimanente e connessioni su ogni scheda"
+    },
+    "p3": {
+      "t": "Barra degli strumenti",
+      "d": "Ordina, riprendi, metti in pausa o rimuovi con un clic"
+    },
+    "p4": {
+      "t": "Tachimetro",
+      "d": "Velocità totale di upload e download, con i limiti attuali accanto"
+    }
+  },
+  "theme": {
+    "system": "Sistema",
+    "light": "Chiaro",
+    "dark": "Scuro"
+  },
+  "a11y": {
+    "language": "Lingua",
+    "theme": "Sistema / Chiaro / Scuro"
+  },
+  "proto": {
+    "title": "Ogni protocollo, un’unica lista",
+    "sub": "Incolla qualsiasi cosa, da HTTPS a magnet fino a una diretta HLS, e guardala arrivare",
+    "magnet": "Magnet",
+    "k": {
+      "files": "File",
+      "p2p": "Peer-to-peer",
+      "streams": "Stream"
+    }
+  },
+  "ctl": {
+    "replay": "Riproduci di nuovo"
+  },
+  "details": {
+    "title": "Niente succede di nascosto",
+    "sub": "Connessioni, parti e segmenti in diretta, disegnati nel momento in cui arrivano"
+  },
+  "d1": {
+    "title": "64 connessioni insieme",
+    "sub": "Ogni download si divide di default su fino a 64 connessioni e riprende esattamente da dove si era fermato"
+  },
+  "d2": {
+    "title": "Ogni parte, appena arriva",
+    "sub": "Una mappa delle parti in tempo reale, con DHT, scambio di peer e cifratura integrati"
+  },
+  "d3": {
+    "title": "Registra la diretta",
+    "sub": "Scegli le tracce e salva HLS o DASH direttamente in MP4 o MKV"
+  },
+  "connect": {
+    "tagline": "Ridefiniamo l’estensione complementare del browser",
+    "preview": "Guarda un’anteprima prima di scaricare e tieni solo le tracce video, audio e sottotitoli che vuoi. Funziona insieme all’app desktop di Rayburst.",
+    "pageTitle": "Aurora sul fiordo · 4K",
+    "channel": "Archivio delle aurore boreali",
+    "add": "Aggiungi a {browser}",
+    "store": {
+      "chrome": "Chrome Web Store",
+      "edge": "Componenti aggiuntivi di Microsoft Edge",
+      "firefox": "Componenti aggiuntivi di Firefox"
+    },
+    "offline": "Pacchetti offline su GitHub"
+  },
+  "engine": {
+    "description": "{aria2Next} è il motore open source che fa girare Rayburst: aria2, mantenuto attivamente, con una lunga lista di bug upstream risolti e, per la prima volta, il supporto a ED2K. HTTP, HTTPS, SFTP, Metalink, ED2K e BitTorrent, dalla riga di comando o via JSON-RPC.",
+    "media": "Anche HLS e DASH nativi: scegli le tracce, registra le dirette e salva in MP4 o MKV senza ricodifica.",
+    "over": "Il motore all’interno",
+    "tag": "Ridefiniamo la nuova generazione di aria2",
+    "getAny": "Scarica Aria2 Next",
+    "more": "Altre build",
+    "checksums": "Checksum",
+    "copy": "Copia comando",
+    "copied": "Copiato",
+    "source": "Codice sorgente"
+  },
+  "craft": {
+    "title": "Fallo tuo",
+    "sub": "Dieci schemi di colori, chiaro e scuro, 27 lingue. Provali sulla finestra vera",
+    "appearance": "Aspetto",
+    "scheme": "Schema di colori",
+    "native": "Sempre nella barra di sistema",
+    "nativeSub": "Chiudi la finestra e i download continuano, con la velocità in tempo reale nella barra dei menu.",
+    "open": "Aperto fino all’ultima riga",
+    "openSub": "Licenza MIT. Ogni riga è su GitHub.",
+    "pick": "Proprio ciò che ti serve",
+    "pickSub": "Scegli prima di iniziare i file di un torrent o di un link magnet, o le tracce di uno stream. Nient’altro viene scaricato."
+  },
+  "dl": {
+    "title": "Scarica Rayburst",
+    "primary": {
+      "fallback": "Scarica Rayburst"
+    },
+    "note": "Le versioni precedenti potrebbero riportare ancora il nome Motrix Next.",
+    "releases": "Tutte le versioni",
+    "sub": "Gratuito e open source per macOS, Windows e Linux",
+    "yours": "Il tuo sistema",
+    "notes": "Note di rilascio",
+    "installer": "Programma di installazione",
+    "appimage": "Portatile, qualsiasi distribuzione",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "Non sai quale?",
+      "macOS": "Menu Apple → Informazioni su questo Mac → Chip",
+      "windows": "Impostazioni → Sistema → Informazioni → Tipo di sistema",
+      "linux": "Esegui {cmd} nel terminale"
+    },
+    "family": "Il resto della famiglia",
+    "connectSub": "Invia ciò che trovi nel browser direttamente a Rayburst.",
+    "engineSub": "Il motore da solo: una CLI, JSON-RPC e un’immagine Docker.",
+    "sponsor": "Teniamo accesa la luce",
+    "sponsorSub": "Rayburst è gratuito e open source. Il tuo sostegno lo fa andare avanti."
+  },
+  "footer": {
+    "built": "Costruito con",
+    "contributing": "Contribuisci",
+    "coc": "Codice di condotta",
+    "privacy": "Informativa sulla privacy",
+    "signing": "Politica di firma",
+    "license": "MIT — Copyright © 2025-presente AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "Attività",
+    "all": "Tutte",
+    "progress": "In corso",
+    "failed": "Non riuscite",
+    "completed": "Completate",
+    "about": "Informazioni",
+    "settings": "Impostazioni",
+    "remaining": "Rimanente",
+    "h": "h",
+    "m": "m",
+    "s": "s",
+    "complete": "Completato",
+    "seeding": "Condivisione in corso",
+    "fetching": "Recupero torrent",
+    "probing": "Analisi del contenuto",
+    "mediaDownloading": "Download del contenuto",
+    "recording": "Registrazione",
+    "live": "Diretta",
+    "saved": "Salvato: {name}",
+    "seedingToast": "Condivisione: {name}",
+    "openFile": "Apri file",
+    "showInFolder": "Mostra nella cartella",
+    "detail": "Dettagli attività",
+    "tab": {
+      "general": "Generale",
+      "activity": "Attività",
+      "files": "File",
+      "peers": "Peer",
+      "trackers": "Tracker"
+    },
+    "d": {
+      "progress": "Progresso",
+      "size": "Dimensione",
+      "down": "Velocità di download",
+      "up": "Velocità di upload",
+      "uploaded": "Caricato",
+      "ratio": "Rapporto",
+      "seeders": "Seeder"
+    },
+    "conns": "Connessioni",
+    "selectFiles": "Seleziona file",
+    "fileNo": "N.",
+    "fileName": "Nome",
+    "fileSize": "Dimensione",
+    "chooseLater": "Scegli più tardi",
+    "startDownload": "Avvia download"
+  },
+  "tray": {
+    "show": "Mostra Rayburst",
+    "new": "Nuova attività",
+    "resume": "Riprendi tutto",
+    "pause": "Metti tutto in pausa",
+    "quit": "Esci da Rayburst"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Oro ambrato",
+    "space": "Spazio profondo",
+    "mint": "Brezza menta",
+    "rose": "Quarzo rosa",
+    "coral": "Tramonto corallo",
+    "glacier": "Ghiacciaio",
+    "evergreen": "Sempreverde",
+    "graphite": "Grafite",
+    "sakura": "Sakura"
+  },
+  "cx": {
+    "connected": "Connesso",
+    "intercepting": "Intercettazione attiva",
+    "downloads": "Download",
+    "sniffer": "Rilevamento",
+    "current": "Pagina corrente",
+    "filter": "Filtra sorgenti",
+    "all": "Tutti",
+    "time": "Ora",
+    "fileKind": "File originale",
+    "subsKind": "Sottotitoli",
+    "back": "Torna alle sorgenti",
+    "sizeUnknown": "Dimensione sconosciuta",
+    "loading": "Analisi dei media…",
+    "confirming": "Conferma del download…",
+    "video": "Qualità video",
+    "audio": "Audio",
+    "subs": "Sottotitoli",
+    "format": "Formato di uscita",
+    "start": "Inizio (secondi)",
+    "end": "Fine (0: fine della sorgente)",
+    "cancel": "Annulla",
+    "download": "Scarica",
+    "submitted": "Download creato in Rayburst."
+  },
+  "film": {
+    "watch": "Guarda il video",
+    "language": "Inglese",
+    "close": "Chiudi il video",
+    "help": "Il video non parte? Controlla la connessione.",
+    "youtube": "Guarda su YouTube"
+  },
+  "error": {
+    "description": "Questa pagina non esiste.",
+    "title": "Pagina non trovata"
+  }
+}

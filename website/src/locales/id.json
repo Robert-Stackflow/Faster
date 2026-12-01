@@ -1,0 +1,252 @@
+{
+  "nav": {
+    "download": "Unduh",
+    "features": "Fitur"
+  },
+  "rebrand": {
+    "body": "Proyek yang sama, nama baru, dan ekstensi peramban kini bernama Rayburst Connect. Pasang Rayburst dari awal: pengaturan, tugas, dan riwayat tidak ikut dipindahkan, dan memperbarui dari dalam aplikasi lama bisa meninggalkan aplikasi itu atau pintasannya.",
+    "chip": "Motrix Next kini menjadi Rayburst"
+  },
+  "hero": {
+    "tagline": "Mendefinisikan ulang pengelola unduhan sumber terbuka",
+    "description": "Pengelola unduhan sumber terbuka untuk file, torrent, dan siaran langsung, native di macOS, Windows, dan Linux.",
+    "download": "Unduh",
+    "github": "GitHub",
+    "sponsor": "Sponsor",
+    "stars": "Stars",
+    "downloads": "Unduhan",
+    "version": "Stabil"
+  },
+  "ov": {
+    "title": "Satu aplikasi untuk semua yang Anda unduh",
+    "sub": "File, torrent, dan siaran langsung dalam satu jendela native yang cepat",
+    "p1": {
+      "t": "Bilah samping",
+      "d": "Semua, berjalan, gagal, dan selesai, masing-masing dengan hitungan langsung"
+    },
+    "p2": {
+      "t": "Kartu tugas",
+      "d": "Progres, kecepatan, sisa waktu, dan koneksi di setiap kartu"
+    },
+    "p3": {
+      "t": "Bilah alat",
+      "d": "Urutkan, lanjutkan, jeda, atau hapus tugas dengan satu klik"
+    },
+    "p4": {
+      "t": "Spidometer",
+      "d": "Total kecepatan unggah dan unduh, dengan batas saat ini di sampingnya"
+    }
+  },
+  "theme": {
+    "system": "Sistem",
+    "light": "Terang",
+    "dark": "Gelap"
+  },
+  "a11y": {
+    "language": "Bahasa",
+    "theme": "Sistem / Terang / Gelap"
+  },
+  "proto": {
+    "title": "Semua protokol, satu daftar",
+    "sub": "Tempel apa saja, dari HTTPS ke magnet hingga siaran HLS langsung, dan lihat ia tiba",
+    "magnet": "Magnet",
+    "k": {
+      "files": "File",
+      "p2p": "Peer-to-peer",
+      "streams": "Stream"
+    }
+  },
+  "ctl": {
+    "replay": "Putar ulang"
+  },
+  "details": {
+    "title": "Tak ada yang terjadi diam-diam",
+    "sub": "Koneksi, bagian, dan segmen siaran langsung, digambar saat tiba"
+  },
+  "d1": {
+    "title": "64 koneksi sekaligus",
+    "sub": "Setiap unduhan secara bawaan dibagi hingga 64 koneksi dan dilanjutkan tepat dari titik berhentinya"
+  },
+  "d2": {
+    "title": "Setiap bagian, saat tiba",
+    "sub": "Peta bagian langsung, dengan DHT, pertukaran peer, dan enkripsi"
+  },
+  "d3": {
+    "title": "Rekam siaran langsung",
+    "sub": "Pilih trek lalu simpan HLS atau DASH langsung ke MP4 atau MKV"
+  },
+  "connect": {
+    "tagline": "Mendefinisikan ulang ekstensi peramban pendamping",
+    "preview": "Pratinjau sebelum mengunduh, lalu simpan hanya trek video, audio, dan subtitel yang Anda mau. Bekerja bersama aplikasi desktop Rayburst.",
+    "pageTitle": "Aurora di atas fjord · 4K",
+    "channel": "Arsip Cahaya Utara",
+    "add": "Tambahkan ke {browser}",
+    "store": {
+      "chrome": "Chrome Web Store",
+      "edge": "Add-on Microsoft Edge",
+      "firefox": "Pengaya Firefox"
+    },
+    "offline": "Paket luring di GitHub"
+  },
+  "engine": {
+    "description": "{aria2Next} adalah mesin sumber terbuka yang menggerakkan Rayburst: aria2 yang dirawat aktif, dengan daftar panjang bug upstream yang diperbaiki dan dukungan ED2K untuk pertama kalinya. HTTP, HTTPS, SFTP, Metalink, ED2K, dan BitTorrent, dari baris perintah atau lewat JSON-RPC.",
+    "media": "HLS dan DASH native juga: pilih trek, rekam siaran langsung, dan simpan ke MP4 atau MKV tanpa enkode ulang.",
+    "over": "Mesin di dalamnya",
+    "tag": "Mendefinisikan ulang generasi baru aria2",
+    "getAny": "Unduh Aria2 Next",
+    "more": "Build lainnya",
+    "checksums": "Checksum",
+    "copy": "Salin perintah",
+    "copied": "Tersalin",
+    "source": "Kode sumber"
+  },
+  "craft": {
+    "title": "Sesuai selera Anda",
+    "sub": "Sepuluh skema warna, terang dan gelap, 27 bahasa. Coba langsung di jendela aslinya",
+    "appearance": "Tampilan",
+    "scheme": "Skema warna",
+    "native": "Tinggal di baki sistem",
+    "nativeSub": "Tutup jendela dan unduhan tetap jalan, dengan kecepatan langsung di bilah menu.",
+    "open": "Terbuka sampai baris terakhir",
+    "openSub": "Lisensi MIT. Setiap baris ada di GitHub.",
+    "pick": "Tepat yang Anda perlukan",
+    "pickSub": "Pilih file dalam torrent atau tautan magnet, atau trek sebuah stream, sebelum dimulai. Selain itu tidak diunduh."
+  },
+  "dl": {
+    "title": "Dapatkan Rayburst",
+    "primary": {
+      "fallback": "Unduh Rayburst"
+    },
+    "note": "Rilis lama mungkin masih bernama Motrix Next.",
+    "releases": "Semua rilis",
+    "sub": "Gratis dan sumber terbuka untuk macOS, Windows, dan Linux",
+    "yours": "Sistem Anda",
+    "notes": "Catatan rilis",
+    "installer": "Penginstal",
+    "appimage": "Portabel, distribusi apa pun",
+    "deb": "Debian, Ubuntu",
+    "rpm": "Fedora, openSUSE",
+    "help": {
+      "prompt": "Tidak yakin yang mana?",
+      "macOS": "Menu Apple → Mengenai Mac Ini → Chip",
+      "windows": "Pengaturan → Sistem → Tentang → Tipe sistem",
+      "linux": "Jalankan {cmd} di terminal"
+    },
+    "family": "Keluarga lainnya",
+    "connectSub": "Mengirim temuan Anda di peramban langsung ke Rayburst.",
+    "engineSub": "Mesinnya saja: CLI, JSON-RPC, dan image Docker.",
+    "sponsor": "Agar cahaya tetap menyala",
+    "sponsorSub": "Rayburst gratis dan sumber terbuka. Dukungan Anda membuatnya terus melaju."
+  },
+  "footer": {
+    "built": "Dibuat dengan",
+    "contributing": "Kontribusi",
+    "coc": "Kode etik",
+    "privacy": "Kebijakan Privasi",
+    "signing": "Kebijakan Penandatanganan",
+    "license": "MIT — Hak Cipta © 2025-sekarang AnInsomniacy"
+  },
+  "ui": {
+    "tasks": "Tugas",
+    "all": "Semua",
+    "progress": "Sedang berjalan",
+    "failed": "Gagal",
+    "completed": "Selesai",
+    "about": "Tentang",
+    "settings": "Pengaturan",
+    "remaining": "Tersisa",
+    "h": "jam",
+    "m": "menit",
+    "s": "detik",
+    "complete": "Selesai",
+    "seeding": "Sedang seeding",
+    "fetching": "Mengambil torrent",
+    "probing": "Memeriksa media",
+    "mediaDownloading": "Mengunduh media",
+    "recording": "Merekam",
+    "live": "Langsung",
+    "saved": "Disimpan: {name}",
+    "seedingToast": "Seeding: {name}",
+    "openFile": "Buka File",
+    "showInFolder": "Tampilkan di folder",
+    "detail": "Detail tugas",
+    "tab": {
+      "general": "Umum",
+      "activity": "Aktivitas",
+      "files": "File",
+      "peers": "Peer",
+      "trackers": "Tracker"
+    },
+    "d": {
+      "progress": "Kemajuan",
+      "size": "Ukuran file",
+      "down": "Kecepatan unduh",
+      "up": "Kecepatan unggah",
+      "uploaded": "Terunggah",
+      "ratio": "Rasio",
+      "seeders": "Pembagi"
+    },
+    "conns": "Koneksi",
+    "selectFiles": "Pilih File",
+    "fileNo": "No.",
+    "fileName": "Nama",
+    "fileSize": "Ukuran",
+    "chooseLater": "Pilih nanti",
+    "startDownload": "Mulai Unduhan"
+  },
+  "tray": {
+    "show": "Tampilkan Rayburst",
+    "new": "Tugas baru",
+    "resume": "Lanjutkan semua",
+    "pause": "Jeda semua",
+    "quit": "Keluar dari Rayburst"
+  },
+  "scheme": {
+    "rayburst": "Rayburst",
+    "amber": "Emas Amber",
+    "space": "Luar Angkasa",
+    "mint": "Sejuk Mint",
+    "rose": "Kuarsa Mawar",
+    "coral": "Senja Koral",
+    "glacier": "Gletser",
+    "evergreen": "Hijau Abadi",
+    "graphite": "Grafit",
+    "sakura": "Sakura"
+  },
+  "cx": {
+    "connected": "Terhubung",
+    "intercepting": "Menginterepsi",
+    "downloads": "Unduhan",
+    "sniffer": "Deteksi",
+    "current": "Halaman saat ini",
+    "filter": "Filter sumber",
+    "all": "Semua",
+    "time": "Waktu",
+    "fileKind": "Berkas asli",
+    "subsKind": "Subtitel",
+    "back": "Kembali ke sumber",
+    "sizeUnknown": "Ukuran tidak diketahui",
+    "loading": "Memeriksa media…",
+    "confirming": "Mengonfirmasi unduhan…",
+    "video": "Kualitas video",
+    "audio": "Audio",
+    "subs": "Subtitel",
+    "format": "Format keluaran",
+    "start": "Awal (detik)",
+    "end": "Akhir (0: akhir sumber)",
+    "cancel": "Batal",
+    "download": "Unduh",
+    "submitted": "Unduhan dibuat di Rayburst."
+  },
+  "film": {
+    "watch": "Tonton video",
+    "language": "Bahasa Inggris",
+    "close": "Tutup video",
+    "help": "Video tidak diputar? Periksa koneksi Anda.",
+    "youtube": "Tonton di YouTube"
+  },
+  "error": {
+    "description": "Halaman ini tidak ada.",
+    "title": "Halaman tidak ditemukan"
+  }
+}

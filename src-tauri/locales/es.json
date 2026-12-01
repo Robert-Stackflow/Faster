@@ -1,0 +1,20 @@
+{
+  "_version": 1,
+  "notification.bt-complete-body": "Seeding: %{task_name}",
+  "notification.bt-complete-title": "Descarga BT completada",
+  "notification.download-batch-start-body": "Descargando: %{task_name} y %{count} tareas más",
+  "notification.download-complete-body": "Guardado: %{task_name}",
+  "notification.download-complete-title": "Descarga completada",
+  "notification.download-failed-body": "%{task_name}: %{reason}",
+  "notification.download-failed-title": "Descarga fallida",
+  "notification.download-start-body": "Descargando: %{task_name}",
+  "notification.download-start-title": "Descarga iniciada",
+  "notification.ed2k-complete-body": "Compartiendo: %{task_name}",
+  "notification.ed2k-complete-title": "Descarga ED2K completada",
+  "notification.error-unknown": "Unknown error",
+  "notification.selection-title": "Esperando selección de contenido",
+  "notification.selection-body": "%{task_name}",
+  "notification.browser-kept-title": "La descarga sigue en el navegador",
+  "notification.browser-kept-body": "Rayburst no pudo conectar con %{host}.",
+  "notification.browser-kept-proxy-body": "Rayburst no pudo conectar con %{host}. Si el navegador usa un proxy, actívalo en los ajustes de red de Rayburst."
+}
