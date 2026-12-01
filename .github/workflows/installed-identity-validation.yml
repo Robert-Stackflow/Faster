@@ -12,8 +12,6 @@ jobs:
   verify:
     runs-on: windows-2025-vs2026
     timeout-minutes: 20
-    env:
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9223'
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6
@@ -38,15 +36,8 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm e2e:install
           pnpm build
-      - name: Launch the desktop through Native Messaging
-        id: launch
-        working-directory: extension
-        env:
-          FASTER_E2E_COLD_START: '1'
-        run: pnpm exec playwright test -c e2e --grep 'launches Faster from the unpaired Connector'
-      - name: Start the installed desktop for the remaining checks
-        id: fallback
-        if: ${{ !cancelled() && steps.launch.outcome == 'failure' }}
+      - name: Start the installed desktop with WebView2 test access
+        id: desktop
         run: |
           $roots = @('HKCU:\Software', 'HKLM:\Software', 'HKLM:\Software\WOW6432Node')
           $keys = $roots | ForEach-Object { "$_\Microsoft\Edge\NativeMessagingHosts\com.cloudchewie.faster.browser" }
@@ -56,34 +47,45 @@ jobs:
           $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
           $launcher = [IO.Path]::GetFullPath($manifest.path, (Split-Path -Path $path -Parent))
           $exe = Join-Path (Split-Path -Path $launcher -Parent) 'Faster.exe'
-          if (-not (Get-Process -Name Faster -ErrorAction SilentlyContinue)) { Start-Process -FilePath $exe -WindowStyle Hidden }
+          # Elevated WebView2 hosts ignore environment flags and per-user policy.
+          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $policy -Force | Out-Null
+          foreach ($appId in @('com.cloudchewie.faster', 'Faster.exe')) {
+            New-ItemProperty -LiteralPath $policy -Name $appId -PropertyType String -Value '--remote-debugging-address=127.0.0.1 --remote-debugging-port=9223' -Force | Out-Null
+          }
+          Start-Process -FilePath $exe -WindowStyle Hidden
           $deadline = [DateTime]::UtcNow.AddSeconds(45)
           do {
             $ping = Invoke-RestMethod 'http://127.0.0.1:29111/ping' -TimeoutSec 2 -ErrorAction SilentlyContinue
-            if ($ping.product -eq 'faster') { exit 0 }
+            $webview = Invoke-RestMethod 'http://127.0.0.1:9223/json/list' -TimeoutSec 2 -ErrorAction SilentlyContinue
+            if ($ping.product -eq 'faster' -and @($webview | Where-Object { $_.type -eq 'page' }).Count -gt 0) { exit 0 }
             Start-Sleep -Milliseconds 500
           } while ([DateTime]::UtcNow -lt $deadline)
-          throw 'The installed Faster app did not respond.'
+          throw "Faster API: $($ping.product); WebView2 targets: $(@($webview | Where-Object { $_.type }).Count)."
       - name: Check the installed updater during an outage
-        if: ${{ !cancelled() && (steps.launch.outcome == 'success' || steps.fallback.outcome == 'success') }}
+        if: ${{ !cancelled() && steps.desktop.outcome == 'success' }}
         working-directory: extension
         env:
           FASTER_E2E_INSTALLED_CHECKS: '1'
         run: pnpm exec playwright test -c e2e --grep 'reports an unavailable GitHub update endpoint'
-      - name: Verify Connector recapture through the installed app
-        if: ${{ !cancelled() && (steps.launch.outcome == 'success' || steps.fallback.outcome == 'success') }}
+      - name: Verify Connector handoff and recapture through the installed app
+        if: ${{ !cancelled() && steps.desktop.outcome == 'success' }}
         working-directory: extension
-        run: pnpm exec playwright test -c e2e --grep 'captures a replacement'
+        run: |
+          $env:PLAYWRIGHT_JSON_OUTPUT_FILE = Join-Path $env:RUNNER_TEMP 'faster-connector-e2e.json'
+          pnpm exec playwright test -c e2e specs/downloads.e2e.ts --reporter=line,json
+          $status = (Get-Content -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE -Raw | ConvertFrom-Json).stats
+          if ($status.expected -ne 2 -or $status.unexpected -ne 0) { throw 'Both Connector download checks must pass.' }
       - name: Send an installed Faster notification
         id: toast
-        if: ${{ !cancelled() && (steps.launch.outcome == 'success' || steps.fallback.outcome == 'success') }}
+        if: ${{ !cancelled() && steps.desktop.outcome == 'success' }}
         working-directory: extension
         env:
           FASTER_E2E_INSTALLED_CHECKS: '1'
         run: |
-          $report = Join-Path $env:RUNNER_TEMP 'faster-toast-e2e.json'
-          pnpm exec playwright test -c e2e --grep 'submits a test notification' --reporter=json > $report
-          $status = (Get-Content -LiteralPath $report -Raw | ConvertFrom-Json).stats
+          $env:PLAYWRIGHT_JSON_OUTPUT_FILE = Join-Path $env:RUNNER_TEMP 'faster-toast-e2e.json'
+          pnpm exec playwright test -c e2e --grep 'submits a test notification' --reporter=line,json
+          $status = (Get-Content -LiteralPath $env:PLAYWRIGHT_JSON_OUTPUT_FILE -Raw | ConvertFrom-Json).stats
           if ($status.expected -eq 1 -and $status.unexpected -eq 0) {
             'submitted=true' >> $env:GITHUB_OUTPUT
           } elseif ($status.skipped -eq 1 -and $status.unexpected -eq 0) {
