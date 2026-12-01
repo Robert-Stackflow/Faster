@@ -103,8 +103,28 @@ jobs:
         run: |
           $exe = $env:FASTER_E2E_INSTALLED_EXE
           $expected = $env:FASTER_E2E_UPDATE_VERSION
-          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-          $root = [System.Windows.Automation.AutomationElement]::RootElement
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class FasterInstallerDialog {
+              [DllImport("user32.dll")]
+              private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+              [DllImport("user32.dll")]
+              private static extern IntPtr GetDlgItem(IntPtr window, int id);
+              [DllImport("user32.dll", SetLastError = true)]
+              [return: MarshalAs(UnmanagedType.Bool)]
+              private static extern bool PostMessageW(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+              public static bool Confirm(IntPtr window, uint expectedProcess) {
+                  uint processId;
+                  if (window == IntPtr.Zero || GetWindowThreadProcessId(window, out processId) == 0 || processId != expectedProcess)
+                      return false;
+                  const int idOk = 1;
+                  const uint wmCommand = 0x0111;
+                  IntPtr button = GetDlgItem(window, idOk);
+                  return button != IntPtr.Zero && PostMessageW(window, wmCommand, new IntPtr(idOk), button);
+              }
+          }
+          '@
           $seen = [System.Collections.Generic.HashSet[string]]::new()
           $confirmedLanguage = $false
           $installerPath = Join-Path $env:TEMP "Faster-$expected-updater-*\Faster-$expected-installer.exe"
@@ -116,21 +136,13 @@ jobs:
             if (-not $confirmedLanguage) {
               foreach ($installer in @(Get-Process -Name "Faster-$expected-installer" -ErrorAction SilentlyContinue)) {
                 if ($installer.Path -notlike $installerPath) { continue }
-                $byProcess = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$installer.Id)
-                $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $byProcess)
-                foreach ($window in $windows) {
-                  $caption = $window.Current.Name
-                  if ($caption -and $seen.Add($caption)) { Write-Output "Faster installer window: $caption" }
-                  if ($caption -ne 'Installer Language') { continue }
-                  $byName = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'OK')
-                  $button = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $byName)
-                  if (-not $button) { continue }
-                  $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $caption = $installer.MainWindowTitle
+                if ($caption -and $seen.Add($caption)) { Write-Output "Faster installer window: $caption" }
+                if ($caption -eq 'Installer Language' -and [FasterInstallerDialog]::Confirm($installer.MainWindowHandle, [uint32]$installer.Id)) {
                   $confirmedLanguage = $true
                   Write-Output 'Confirmed the Windows installer language on the disposable runner.'
                   break
                 }
-                if ($confirmedLanguage) { break }
               }
             }
             Start-Sleep -Milliseconds 500
