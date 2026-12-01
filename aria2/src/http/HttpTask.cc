@@ -1865,7 +1865,7 @@ void HttpTask::cancelWorker(int id)
 void HttpTask::changed(const std::string& why)
 {
   // Stored bytes are kept only while they provably belong to the same file.
-  if (!owned_ && !path_.empty()) {
+  if (verifiedRefresh_ || (!owned_ && !path_.empty())) {
     abort(ErrorCode::CannotResume,
           fmt::format("The remote file changed ({}); {} was left unchanged",
                       why, path_));

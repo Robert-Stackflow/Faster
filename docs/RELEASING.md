@@ -27,10 +27,10 @@ Choose a separate destination for any file still owned by a Rayburst task.
 ## Bundled engine
 
 Release builds use the six platform engine binaries committed under
-`src-tauri/binaries`. Update those files from a published aria2-next release before
-the desktop release, then review their SHA-256 values. The checkout is the single
-source used by local and release builds; CI does not download or replace the
-engine during packaging.
+`src-tauri/binaries`. When the vendored engine changes, rebuild all six from the
+same `aria2/` source revision with `aria2/packaging/scripts/build-release`. Verify
+the target architecture, runtime dependencies and SHA-256 of each binary before
+committing it. The desktop release workflow packages the committed binaries.
 
 ## Browser identities
 

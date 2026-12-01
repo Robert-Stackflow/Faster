@@ -9,6 +9,10 @@ permissions:
   checks: read
   contents: read
 
+concurrency:
+  group: faster-installed-windows
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: windows-2025-vs2026
@@ -30,10 +34,10 @@ jobs:
       - name: Wait for Windows engine validation
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run watch 46623239803 --repo ${{ github.repository }} --interval 30 --exit-status
+        run: gh run watch 46624805513 --repo ${{ github.repository }} --interval 30 --exit-status
       - uses: actions/download-artifact@v4
         with:
-          run-id: 46623239803
+          run-id: 46624805513
           github-token: ${{ github.token }}
           name: aria2-next-x86_64-pc-windows-msvc
           path: download-engine

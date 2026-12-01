@@ -109,8 +109,8 @@ def validate(run: RunDirectory, engine_path: Path | None) -> dict[str, object]:
         changed.set()
         engine.rpc.call("aria2.unpause", [gid])
         rejected = engine.rpc.wait_status(gid, "error")
-        assert int(rejected["completedLength"]) == before
-        assert sha256(partial) == original
+        assert int(rejected["completedLength"]) == before, rejected
+        assert sha256(partial) == original, "Revalidation changed the partial file"
         changed.clear()
         allow_bulk.set()
         separate = engine.add_uri(base + "/other", {
