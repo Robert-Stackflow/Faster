@@ -23,7 +23,7 @@ namespace aria2::http {
 
 class Worker;
 
-// An HTTP, HTTPS or SFTP download over one or more mirror URIs. See
+// An HTTP, HTTPS, FTP, FTPS or SFTP download over one or more mirror URIs. See
 // engine/DESIGN.md for the scheduling model.
 class HttpTask final : public Task {
 public:
@@ -67,10 +67,13 @@ private:
   friend class Worker;
 
   struct Source {
+    static Source from(std::string uri);
+
     std::string uri;
     std::string redirect;    // last validated redirect destination
     bool refreshing = false; // the destination expired; asking the URI again
     std::string host;
+    bool ftp = false;
     int active = 0;
     int notFound = 0;
     int failures = 0;            // consecutive, reset by a valid response

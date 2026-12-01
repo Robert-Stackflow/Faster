@@ -1,5 +1,5 @@
 /* Copyright (C) 2026 aria2-next contributors. GPL-2.0-or-later. */
-// Request settings shared by every HTTP, HTTPS and SFTP transfer.
+// Request settings for HTTP, HTTPS, FTP, FTPS and SFTP transfers.
 #include "base/Error.h"
 #include "base/Text.h"
 #include "base/Uri.h"
@@ -65,12 +65,30 @@ void configureRequest(CURL* easy, CURLSH* share, std::string& loadedCookies,
   const auto parts = uri::parse(url);
   const auto scheme = parts ? parts->scheme : std::string();
   const bool sameOrigin = uri::sameOrigin(url, originalUrl);
+  const bool ftp = uri::isFtpScheme(scheme);
+  const bool ftpTls = scheme == "ftps" || scheme == "ftpes";
+  const auto transportUrl = scheme == "ftpes" ? "ftp" + url.substr(5) : url;
+  if (ftp) {
+    const auto& path = parts->path;
+    const auto mode = path.size() >= 7 ? path.substr(path.size() - 7) : "";
+    if (mode == ";type=a" || mode == ";type=A") {
+      fail(ErrorCode::Option, "FTP downloads require binary transfer mode");
+    }
+    if (mode == ";type=d" || mode == ";type=D") {
+      fail(ErrorCode::Option, "FTP directory listings are not file downloads");
+    }
+  }
 
-  set(CURLOPT_URL, url.c_str());
+  set(CURLOPT_URL, transportUrl.c_str());
   set(CURLOPT_SHARE, share);
-  set(CURLOPT_PROTOCOLS_STR, "http,https,sftp");
+  set(CURLOPT_PROTOCOLS_STR, ftp ? "ftp,ftps" : "http,https,sftp");
   set(CURLOPT_REDIR_PROTOCOLS_STR, "http,https,sftp");
-  set(CURLOPT_FOLLOWLOCATION, 1L);
+  set(CURLOPT_FOLLOWLOCATION, ftp ? 0L : 1L);
+  if (ftp) {
+    set(CURLOPT_USE_SSL, static_cast<long>(ftpTls ? CURLUSESSL_ALL : CURLUSESSL_NONE));
+    set(CURLOPT_FTP_SKIP_PASV_IP, 1L);
+    set(CURLOPT_HTTPPROXYTUNNEL, 1L);
+  }
   set(CURLOPT_MAXREDIRS, 20L);
   set(CURLOPT_FAILONERROR, 1L);
   set(CURLOPT_SUPPRESS_CONNECT_HEADERS, 1L);
@@ -111,7 +129,7 @@ void configureRequest(CURL* easy, CURLSH* share, std::string& loadedCookies,
   }
 
   // TLS
-  const long verify = options.flag("check-certificate") ? 1L : 0L;
+  const long verify = (ftpTls || options.flag("check-certificate")) ? 1L : 0L;
   set(CURLOPT_SSL_VERIFYPEER, verify);
   set(CURLOPT_SSL_VERIFYHOST, verify ? 2L : 0L);
   set(CURLOPT_PROXY_SSL_VERIFYPEER, verify);
@@ -159,6 +177,12 @@ void configureRequest(CURL* easy, CURLSH* share, std::string& loadedCookies,
     if (!options.blank("ssh-host-key-sha256")) {
       set(CURLOPT_SSH_HOST_PUBLIC_KEY_SHA256,
           options.get("ssh-host-key-sha256").c_str());
+    }
+  }
+  else if (ftp) {
+    if (sameOrigin && parts->user.empty() && !options.blank("ftp-user")) {
+      set(CURLOPT_USERNAME, options.get("ftp-user").c_str());
+      set(CURLOPT_PASSWORD, options.get("ftp-passwd").c_str());
     }
   }
   else if (sameOrigin && !options.blank("http-user")) {

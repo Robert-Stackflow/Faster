@@ -71,6 +71,8 @@ constexpr std::array catalog{
   OptionSpec{"disable-ipv6", 0, Flag, "false", TG, "http", "Do not use IPv6."},
   OptionSpec{"netrc-path", 0, Path, "", TG, "http", "netrc file (default: ~/.netrc)."},
   OptionSpec{"no-netrc", 'n', Flag, "false", TG, "http", "Ignore netrc."},
+  OptionSpec{"ftp-user", 0, Text, "", TG | Secret, "ftp", "FTP and FTPS user name."},
+  OptionSpec{"ftp-passwd", 0, Text, "", TG | Secret, "ftp", "FTP and FTPS password."},
   OptionSpec{"sftp-user", 0, Text, "", TG | Secret, "http", "SFTP user name."},
   OptionSpec{"sftp-passwd", 0, Text, "", TG | Secret, "http", "SFTP password."},
   OptionSpec{"ssh-host-key-sha256", 0, Text, "", TG, "http", "Expected base64 SHA-256 fingerprint of the SFTP host key."},

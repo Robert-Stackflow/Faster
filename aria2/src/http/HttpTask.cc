@@ -350,7 +350,7 @@ void Worker::onHeader(std::string_view line)
 size_t Worker::onData(const char* data, size_t size)
 {
   if (!accepted) {
-    // SFTP has no header block; its first bytes stand for the response.
+    // FTP and SFTP have no HTTP header block.
     task_.accept(*this);
     if (!accepted) {
       return 0;
@@ -363,6 +363,14 @@ void Worker::onDone(CURLcode result) { task_.finished(*this, result); }
 
 // ---------------------------------------------------------------- HttpTask --
 
+HttpTask::Source HttpTask::Source::from(std::string url)
+{
+  const auto parts = uri::parse(url);
+  return Source{.uri = std::move(url),
+                .host = parts ? parts->host : "",
+                .ftp = parts && uri::isFtpScheme(parts->scheme)};
+}
+
 HttpTask::HttpTask(Engine& engine, Gid gid, std::shared_ptr<Options> options,
                    std::vector<std::string> uris)
     : Task(engine, gid, std::move(options)),
@@ -370,9 +378,7 @@ HttpTask::HttpTask(Engine& engine, Gid gid, std::shared_ptr<Options> options,
       ticker_(engine.io())
 {
   for (auto& uri : uris) {
-    const auto parts = uri::parse(uri);
-    sources_.push_back(
-        Source{.uri = std::move(uri), .host = parts ? parts->host : ""});
+    sources_.push_back(Source::from(std::move(uri)));
   }
 }
 
@@ -386,7 +392,10 @@ HttpTask::~HttpTask()
 
 bool HttpTask::parallel() const
 {
-  return ranged_ && !single_ && planner_.length() > 0;
+  return ranged_ && !single_ && planner_.length() > 0 &&
+         std::none_of(sources_.begin(), sources_.end(), [](const Source& source) {
+           return source.ftp;
+         });
 }
 
 int HttpTask::connectionTarget() const
@@ -852,6 +861,7 @@ void HttpTask::startWorker(int id, size_t slot, size_t sourceIndex,
   auto worker =
       std::make_shared<Worker>(*this, id, slot, sourceIndex, begin, requestEnd);
   const auto& url = source.redirect.empty() ? source.uri : source.redirect;
+  worker->ftp = source.ftp;
   worker->redirected = !source.redirect.empty();
   try {
     engine().http().configure(*worker, options(), url, source.uri);
@@ -878,7 +888,12 @@ void HttpTask::startWorker(int id, size_t slot, size_t sourceIndex,
   const bool bounded = requestEnd != unbounded;
   const auto range = std::to_string(begin) + '-' +
                      (bounded ? std::to_string(requestEnd - 1) : std::string());
-  if (ranged_) {
+  if (worker->ftp && begin > 0) {
+    // FTP REST starts at a byte offset. curl rejects a REST failure before
+    // streaming, so a server cannot overwrite the saved prefix.
+    curl_easy_setopt(easy, CURLOPT_RESUME_FROM_LARGE, static_cast<curl_off_t>(begin));
+  }
+  else if (ranged_ && !worker->ftp) {
     curl_easy_setopt(easy, CURLOPT_RANGE, range.c_str());
   }
   // Ranges address the stored representation; decoding is for one stream.
@@ -887,7 +902,7 @@ void HttpTask::startWorker(int id, size_t slot, size_t sourceIndex,
   curl_easy_setopt(easy, CURLOPT_HTTP_CONTENT_DECODING, decode ? 1L : 0L);
   const auto [etag, modified] = validators(source);
   const auto validator = etag.empty() ? modified : etag;
-  if (ranged_ && !validator.empty()) {
+  if (ranged_ && !worker->ftp && !validator.empty()) {
     worker->header("If-Range: " + validator);
     worker->ifRange = validator;
   }
@@ -1001,7 +1016,19 @@ void HttpTask::accept(Worker& worker)
     }
   }
   int64_t total = -1;
-  if (worker.status == 206) {
+  curl_off_t ftpTime = -1;
+  if (worker.ftp) {
+    curl_off_t remaining = -1;
+    curl_easy_getinfo(worker.easy(), CURLINFO_CONTENT_LENGTH_DOWNLOAD_T,
+                      &remaining);
+    if (remaining >= 0 && remaining <= unbounded - worker.begin) {
+      total = worker.begin + remaining;
+    }
+    curl_easy_getinfo(worker.easy(), CURLINFO_FILETIME_T, &ftpTime);
+    if (ftpTime >= 0) {
+      worker.lastModified = "ftp:" + std::to_string(ftpTime);
+    }
+  } else if (worker.status == 206) {
     // RFC 9110 15.3.7 requires Content-Range on a single-part 206. Servers
     // that leave it out still answered the one range asked for; the body is
     // placed when its length leaves no doubt, and If-Range guards the file.
@@ -1085,7 +1112,7 @@ void HttpTask::accept(Worker& worker)
   if (const auto family = worker.connectedFamily()) {
     source.families[family == 6].worked = true;
   }
-  if (!worker.redirected) {
+  if (!worker.ftp && !worker.redirected) {
     source.refreshing = false;
     if (auto effective = worker.effectiveUrl();
         !effective.empty() && effective != source.uri) {
@@ -1116,9 +1143,13 @@ void HttpTask::accept(Worker& worker)
   }
   etag_ = tagsRotate_ ? std::string() : tag;
   finalUrl_ = worker.effectiveUrl();
-  lastModified_ = strongDate(worker.lastModified, worker.date);
+  lastModified_ = worker.ftp ? worker.lastModified
+                             : strongDate(worker.lastModified, worker.date);
   contentType_ = worker.contentType;
-  if (!worker.lastModified.empty()) {
+  if (worker.ftp) {
+    remoteTime_ = ftpTime;
+  }
+  else if (!worker.lastModified.empty()) {
     remoteTime_ = curl_getdate(worker.lastModified.c_str(), nullptr);
   }
   if (options().flag("dry-run")) {
@@ -1541,6 +1572,10 @@ void HttpTask::written(int64_t offset, size_t size, std::error_code error)
 
 void HttpTask::finished(Worker& worker, int code)
 {
+  if (worker.ftp && !worker.accepted && code == CURLE_OK &&
+      phase_ == Phase::Probing) {
+    accept(worker); // an empty file has no body callback
+  }
   flush(worker);
   const auto* planned = planner_.worker(worker.id);
   if (phase_ == Phase::Stopping || phase_ == Phase::Done ||
@@ -1574,6 +1609,13 @@ void HttpTask::finished(Worker& worker, int code)
 
 void HttpTask::failedResponse(Worker& worker, int code)
 {
+  if (worker.ftp && worker.begin > 0 &&
+      (code == CURLE_FTP_COULDNT_USE_REST ||
+       code == CURLE_BAD_DOWNLOAD_RESUME)) {
+    abort(ErrorCode::CannotResume,
+          "The FTP server refused to resume the partial file");
+    return;
+  }
   const auto status = worker.responseCode();
   const auto slot = worker.slot;
   auto& source = sources_[worker.source];
@@ -2391,9 +2433,7 @@ bool HttpTask::changeUris(int fileIndex, const std::vector<std::string>& remove,
       position < 0 ? static_cast<int64_t>(sources_.size()) : position, 0,
       static_cast<int64_t>(sources_.size()));
   for (const auto& uri : add) {
-    const auto parts = uri::parse(uri);
-    sources_.insert(sources_.begin() + at++,
-                    Source{.uri = uri, .host = parts ? parts->host : ""});
+    sources_.insert(sources_.begin() + at++, Source::from(uri));
   }
   if (state() == TaskState::Active) {
     launch();

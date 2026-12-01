@@ -28,11 +28,27 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Build download engine
+        id: engine-build
         run: packaging/scripts/build-release linux
       - name: Verify HTTP link refresh
         run: python3 tools/transfer_validation/http/refresh.py --engine build/release/aria2-next
+      - name: Install FTP validation dependencies
+        id: ftp-deps
+        if: ${{ !cancelled() && steps.engine-build.conclusion == 'success' }}
+        run: python3 -m pip install pyftpdlib==2.1.0 pyOpenSSL==25.3.0
+      - name: Verify FTP and FTPS transfers
+        if: ${{ !cancelled() && steps.ftp-deps.conclusion == 'success' }}
+        run: python3 tools/transfer_validation/ftp/validate.py --engine build/release/aria2-next
 
+      - name: Upload validation diagnostics
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: download-engine-diagnostics
+          path: aria2/build/transfer-validation/runs/*/result.json
+          retention-days: 7
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.engine-build.conclusion == 'success' }}
         with:
           name: aria2-next-x86_64-unknown-linux-gnu
           path: aria2/build/release/aria2-next
