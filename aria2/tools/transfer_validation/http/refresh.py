@@ -110,6 +110,15 @@ def validate(run: RunDirectory, engine_path: Path | None) -> dict[str, object]:
         assert sha256(partial) == original
         changed.clear()
         allow_bulk.set()
+        separate = engine.add_uri(base + "/other", {
+            "out": "asset.bin",
+            "incomplete-suffix": ".partial",
+            "reuse-partial-file": "false",
+        })
+        separate_status = engine.rpc.wait_complete(separate)
+        separate_path = Path(separate_status["files"][0]["path"])
+        assert separate_path != engine.download_dir / "asset.bin"
+        assert sha256(partial) == original
         assert engine.rpc.call("aria2.refreshUri", [gid, base + "/fresh"]) is True
         engine.rpc.wait_complete(gid)
         expected = hashlib.sha256(payload).hexdigest()

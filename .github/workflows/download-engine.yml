@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     defaults:
       run:
         working-directory: aria2
@@ -31,3 +31,10 @@ jobs:
         run: packaging/scripts/build-release linux
       - name: Verify HTTP link refresh
         run: python3 tools/transfer_validation/http/refresh.py --engine build/release/aria2-next
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aria2-next-x86_64-unknown-linux-gnu
+          path: aria2/build/release/aria2-next
+          if-no-files-found: error
+          retention-days: 7
