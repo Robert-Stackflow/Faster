@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { appendDownloadLinks, prepareSources, validSource } from '../downloadSources'
-import type { AddSource } from '../native'
+import { appendDownloadLinks, downloadFileName, prepareSources, validSource } from '../downloadSources'
+import { fromInputs, type AddSource } from '../native'
 
 describe('download source planning', () => {
   it('prefills copied links and adds later links without overwriting an edited draft', () => {
@@ -45,6 +45,24 @@ describe('download source planning', () => {
     expect(prepareSources('', [item], [], new Set(), new Set()).invalidInitial).toEqual([item])
     expect(prepareSources('', [item], [], new Set(['uri:' + item.uri]), new Set()).invalidInitial).toEqual([])
     expect(validSource('ed2k://|file|a|10|' + 'a'.repeat(32) + '|/extra')).toBe(false)
+  })
+
+  it('keeps browser torrent handoffs separate even when the filenames match', () => {
+    const url = 'https://example.org/linux.torrent'
+    const inputs = ['one', 'two'].map((requestId) => ({ url, requestId, filename: 'linux.torrent', openTorrent: true }))
+    const plan = prepareSources('', fromInputs({ inputs }), [], new Set(), new Set())
+    expect([...plan.pending.keys()]).toEqual(['torrent-url:one', 'torrent-url:two'])
+    expect(fromInputs({ inputs: [{ url }] })).toEqual([{ kind: 'uri', uri: url, context: { url } }])
+  })
+
+  it('uses the edited name as the output and keeps a probe result as a suggestion', () => {
+    const uri = 'https://example.org/download?id=123'
+    const manual = { kind: 'uri', uri } as const
+    expect(downloadFileName(manual, undefined, 'sample.pdf')).toEqual({ suggested: 'sample.pdf', output: '' })
+    expect(downloadFileName(manual, ' receipt:2026.pdf ', 'sample.pdf').output).toBe('receipt_2026.pdf')
+    const captured = { ...manual, context: { url: uri, filename: 'original.pdf' } }
+    expect(downloadFileName(captured, 'renamed.pdf').output).toBe('renamed.pdf')
+    expect(downloadFileName(captured, '  ').output).toBe('original.pdf')
   })
 })
 

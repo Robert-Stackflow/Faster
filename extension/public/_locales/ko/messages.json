@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "복사하기"
   },
+  "clipboard_copied": {
+    "message": "링크를 복사했어요"
+  },
+  "clipboard_copy_failed": {
+    "message": "링크를 복사할 수 없어요"
+  },
   "popup_select_resources": {
     "message": "Velg ressurser",
     "description": "Toggle selection of media resources in the toolbar popup"

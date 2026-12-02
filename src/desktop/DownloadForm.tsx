@@ -1,13 +1,33 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
-import { Button, Checkbox, Dialog, IconButton, Input, Select, Textarea, Tooltip } from '@robert-stackflow/oneui'
-import { Check, Clipboard, Copy, FolderOpen, Plus, X } from 'lucide-react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type Ref,
+  type SetStateAction,
+} from 'react'
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  IconButton,
+  Input,
+  Select,
+  Textarea,
+  Tooltip,
+  useToast,
+} from '@robert-stackflow/oneui'
+import { Check, Clipboard, Copy, Ellipsis, FolderOpen, Link2, Plus, X } from 'lucide-react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open } from '@tauri-apps/plugin-dialog'
 import { readFile } from '@tauri-apps/plugin-fs'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
 import type { FileCategory } from '@shared/types'
-import { encodeBase64, extractDecodedFilename, normalizeUriLine, safeFilename } from '@shared/utils/batchHelpers'
-import { appendDownloadLinks, prepareSources, sourceId } from './downloadSources'
+import { encodeBase64, normalizeUriLine, safeFilename } from '@shared/utils/batchHelpers'
+import { buildProxyUrlWithCredentials, getDownloadProxy } from '@shared/utils/proxy'
+import { appendDownloadLinks, downloadFileName, prepareSources, sourceId } from './downloadSources'
 import { DownloadOptions } from './DownloadOptions'
 import { TorrentFiles } from './TorrentFiles'
 import { FileMark } from './TransferStrip'
@@ -17,31 +37,14 @@ import { bytes, copyTaskLink, errorText, invoke, type AddSource } from './native
 
 export type CreatedDownload = { gid: string; name: string }
 
-function CopyDownloadLink({ uri, t, onError }: { uri: string; t: Props['text']; onError: (message: string) => void }) {
-  const [copied, setCopied] = useState(false)
-  return (
-    <IconButton
-      type="button"
-      size="small"
-      label={copied ? t('Link copied', '已复制链接') : t('Copy download link', '复制下载链接')}
-      onClick={() =>
-        void copyTaskLink(uri).then(
-          () => setCopied(true),
-          (failure) => onError(errorText(failure)),
-        )
-      }
-    >
-      {copied ? <Check size={14} /> : <Copy size={14} />}
-    </IconButton>
-  )
-}
-
 type Props = {
   config: AppConfig
   text: (english: string, chinese: string) => string
   initial?: AddSource[]
   links: string
   setLinks: Dispatch<SetStateAction<string>>
+  contentRef: Ref<HTMLDivElement>
+  footerRef: Ref<HTMLElement>
   onClose: () => void
   onSubmitted: (tasks: CreatedDownload[], showProgress: boolean) => void
 }
@@ -53,11 +56,16 @@ export function DownloadForm({
   initial = emptySources,
   links,
   setLinks,
+  contentRef,
+  footerRef,
   text: t,
   onClose,
   onSubmitted,
 }: Props) {
+  const toast = useToast()
   const [addingLinks, setAddingLinks] = useState(false)
+  const linkInput = useRef<HTMLTextAreaElement>(null)
+  const form = useRef<HTMLFormElement>(null)
   const [overrideDir, setDirectory] = useState<string | null>(
     config.rememberSaveLocation && config.lastSaveLocation ? config.lastSaveLocation : null,
   )
@@ -94,7 +102,8 @@ export function DownloadForm({
       if (revision === categoryRevision.current) setChoosingCategory(false)
     }
   }
-  const [filename, setFilename] = useState('')
+  const [fileNames, setFileNames] = useState<Record<string, string | undefined>>({})
+  const filenameBeforeEdit = useRef<string | undefined>(undefined)
   const [start, setStart] = useState(!config.newTaskStartPaused)
   const [picked, setPicked] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
@@ -118,11 +127,39 @@ export function DownloadForm({
   const [pick, setPick] = useState<{ key: string; info: TorrentInspection; selected: number[] } | null>(null)
   const [choices, setChoices] = useState<Record<string, number[]>>({})
   const [inspecting, setInspecting] = useState(false)
+  const remoteTorrents = useRef(new Map<string, Promise<string>>())
+  async function torrentPayload(item: Extract<AddSource, { kind: 'torrent' }>) {
+    if (item.payload) return item.payload
+    const context = item.context
+    if (!context) return encodeBase64(await readFile(item.path))
+    const key = sourceId(item)
+    const pending = remoteTorrents.current.get(key)
+    if (pending) return pending
+    const downloadProxy = getDownloadProxy(config.proxy)
+    const fetch = invoke<number[]>('fetch_remote_bytes', {
+      url: context.finalUrl || context.url,
+      proxy:
+        downloadProxy && config.proxy.mode === 'manual'
+          ? buildProxyUrlWithCredentials(config.proxy)
+          : (downloadProxy ?? null),
+      referer: context.referer,
+      cookie: context.cookie,
+      userAgent: context.userAgent,
+      requestHeaders: context.requestHeaders ?? [],
+    }).then((data) => encodeBase64(Uint8Array.from(data)))
+    remoteTorrents.current.set(key, fetch)
+    try {
+      return await fetch
+    } catch (error) {
+      remoteTorrents.current.delete(key)
+      throw error
+    }
+  }
   async function inspectTorrent(key: string, item: Extract<AddSource, { kind: 'torrent' }>) {
     setInspecting(true)
     setError('')
     try {
-      const torrent = item.payload || encodeBase64(await readFile(item.path))
+      const torrent = await torrentPayload(item)
       const info = await invoke<TorrentInspection>('aria2_inspect_torrent', { torrent })
       setPick({ key, info, selected: choices[key] ?? info.files.map((f) => Number(f.index)) })
     } catch (e) {
@@ -149,32 +186,37 @@ export function DownloadForm({
   )
   const pending = [...unique.entries()],
     visibleCount = pending.length
+  const listedIds = new Set(listed.map(([id]) => id))
+  const fileRows = pending.filter(([id]) => listedIds.has(id) || fileNames[id] !== undefined)
   const single = pending.length === 1 && pending[0][1].kind === 'uri' ? pending[0][1] : undefined
+  const hasLinks = Boolean(links.trim())
+  const linkEditorVisible =
+    addingLinks || invalidLines.length > 0 || (hasLinks ? !single : !initial.length || !visibleCount)
+  const compact = Boolean(single && !linkEditorVisible)
   const previewUrl = single && !single.context && /^https?:/i.test(single.uri) ? single.uri : ''
   const observation = preview?.observation.source === previewUrl ? preview : null
   const candidates = useMemo(
     () =>
-      [...unique].flatMap(([key, item]) =>
-        item.kind === 'uri'
-          ? [
-              {
-                key,
-                path:
-                  (unique.size === 1 && filename.trim()) || item.context?.filename || observation?.filename || item.uri,
-                mime:
-                  item.context?.mime || item.context?.observation?.contentType || observation?.observation.contentType,
-                urls: [
-                  item.uri,
-                  item.context?.url,
-                  item.context?.finalUrl,
-                  item.context?.referer,
-                  observation?.observation.finalUrl,
-                ].filter((s): s is string => Boolean(s)),
-              },
-            ]
-          : [],
-      ),
-    [unique, filename, observation],
+      [...unique].flatMap(([key, item]) => {
+        if (item.kind !== 'uri') return []
+        const probe = item.uri === previewUrl ? observation : null
+        const { output } = downloadFileName(item, fileNames[key])
+        return [
+          {
+            key,
+            path: output || probe?.filename || item.uri,
+            mime: item.context?.mime || item.context?.observation?.contentType || probe?.observation.contentType,
+            urls: [
+              item.uri,
+              item.context?.url,
+              item.context?.finalUrl,
+              item.context?.referer,
+              probe?.observation.finalUrl,
+            ].filter((s): s is string => Boolean(s)),
+          },
+        ]
+      }),
+    [unique, fileNames, observation, previewUrl],
   )
   const [routing, setRouting] = useState<{
     inputs: typeof candidates
@@ -252,6 +294,7 @@ export function DownloadForm({
   }, [previewUrl, optionsDraft])
   function discard(key: string, item: AddSource) {
     setOmitted((old) => new Set([...old, key]))
+    if (fileNames[key] !== undefined) setFileNames((old) => ({ ...old, [key]: undefined }))
     if (item.kind !== 'uri') setPicked((old) => old.filter((p) => p !== item.path))
     else
       setLinks((old) =>
@@ -261,10 +304,17 @@ export function DownloadForm({
           .join('\n'),
       )
   }
+  function copyLink(uri: string) {
+    void copyTaskLink(uri).then(
+      () => toast(t('Link copied', '已复制链接'), { id: 'clipboard', tone: 'success' }),
+      (failure) => toast(errorText(failure), 'error'),
+    )
+  }
+
   async function paste() {
     const value = await readText().catch(() => null)
     if (!value?.trim()) {
-      setError(t('Clipboard has no text links.', '剪贴板中没有可粘贴的文本链接。'))
+      toast(t('Clipboard has no text links.', '剪贴板中没有可粘贴的文本链接。'), 'info')
       return
     }
     setError('')
@@ -316,9 +366,10 @@ export function DownloadForm({
           const gids = await invoke<string[]>('aria2_add_metalink', { metalink, options })
           for (const gid of gids) created.current.push({ gid, name: item.path.split(/[\\/]/).pop() || gid })
         } else if (item.kind === 'torrent') {
-          const torrent = item.payload || encodeBase64(await readFile(item.path))
+          const torrent = await torrentPayload(item)
           const gid = await invoke<string>('aria2_add_torrent', {
             torrent,
+            requestId: item.context?.requestId,
             options: {
               ...options,
               'bt-save-metadata': 'true',
@@ -329,8 +380,12 @@ export function DownloadForm({
         } else {
           const ctx = item.context
           const downloadOptions = { ...options }
-          const name = (unique.size === 1 && filename.trim()) || ctx?.filename
-          if (name) downloadOptions.out = safeFilename(name)
+          const { output, suggested } = downloadFileName(
+            item,
+            fileNames[key],
+            item.uri === previewUrl ? observation?.filename : undefined,
+          )
+          if (output) downloadOptions.out = output
           downloadOptions.dir = overrideDir?.trim() ?? matches?.get(key)?.directory ?? config.dir
           if (!downloadOptions['media-format']) downloadOptions['media-format'] = config.mediaDefaultFormat
           if (config.mediaSelectBeforeDownload && /\.(?:m3u8|mpd)(?:[?#]|$)/i.test(item.uri)) {
@@ -355,7 +410,7 @@ export function DownloadForm({
             observation:
               ctx?.observation ?? (preview?.observation?.source === item.uri ? preview.observation : undefined),
           })
-          created.current.push({ gid, name: downloadOptions.out || extractDecodedFilename(item.uri) || gid })
+          created.current.push({ gid, name: downloadOptions.out || suggested || gid })
         }
         succeeded.push(key)
       } catch (failure) {
@@ -387,9 +442,60 @@ export function DownloadForm({
     }
   }
 
+  function editLinks() {
+    setAddingLinks(true)
+    requestAnimationFrame(() => linkInput.current?.focus())
+  }
+
+  const canCollapseLinks = addingLinks && Boolean(single) && !invalidLines.length
+  function collapseLinks() {
+    setAddingLinks(false)
+    form.current?.focus({ preventScroll: true })
+  }
+
+  const sourceMenu = (
+    <QueueMenu
+      label={compact ? t('Download actions', '下载操作') : t('Add source', '添加来源')}
+      icon={compact ? <Ellipsis size={16} /> : <Plus size={16} />}
+      disabled={busy}
+      items={[
+        ...(!linkEditorVisible
+          ? [
+              {
+                label: hasLinks ? t('Edit link', '编辑链接') : t('Add link', '添加链接'),
+                icon: <Link2 size={15} />,
+                action: editLinks,
+              },
+            ]
+          : []),
+        ...(compact && single
+          ? [
+              {
+                label: t('Copy download link', '复制下载链接'),
+                icon: <Copy size={15} />,
+                action: () => copyLink(single.uri),
+              },
+            ]
+          : []),
+        { label: t('Paste links', '粘贴链接'), icon: <Clipboard size={15} />, action: () => void paste() },
+        {
+          label: t('Choose torrent or Metalink files', '添加种子或 Metalink 文件'),
+          icon: <FolderOpen size={15} />,
+          action: () => void pickMetadataFiles(),
+        },
+        ...(compact && single
+          ? [{ label: t('Remove', '移除'), icon: <X size={15} />, action: () => discard(pending[0][0], single) }]
+          : []),
+      ]}
+    />
+  )
+
   const body = (
     <form
+      ref={form}
       className="download-form"
+      tabIndex={-1}
+      aria-label={t('New download', '新建下载')}
       onKeyDown={(event) => {
         if (event.defaultPrevented || pick) return
         if (
@@ -407,42 +513,44 @@ export function DownloadForm({
       onSubmit={(event) => void submit(event)}
     >
       <div className="download-scroll">
-        <div className="download-fields">
+        <div ref={contentRef} className="download-fields" data-compact={compact || undefined}>
           <div className="form-stack">
-            <div className="download-source-heading">
-              <label htmlFor="download-links">
-                {visibleCount && initial.length && !addingLinks && !links
-                  ? t('Files', '下载文件')
-                  : t('Download links', '下载链接')}
-              </label>
-              <QueueMenu
-                label={t('Add source', '添加来源')}
-                icon={<Plus size={16} />}
-                items={[
-                  ...(!addingLinks && initial.length && visibleCount && !links
-                    ? [
-                        {
-                          label: t('Add link', '添加链接'),
-                          icon: <Plus size={15} />,
-                          action: () => setAddingLinks(true),
-                        },
-                      ]
-                    : []),
-                  { label: t('Paste links', '粘贴链接'), icon: <Clipboard size={15} />, action: () => void paste() },
-                  {
-                    label: t('Choose torrent or Metalink files', '添加种子或 Metalink 文件'),
-                    icon: <FolderOpen size={15} />,
-                    action: () => void pickMetadataFiles(),
-                  },
-                ]}
-              />
-            </div>
-            {(!initial.length || !visibleCount || addingLinks || links) && (
+            {!compact && (
+              <div className="download-source-heading">
+                {linkEditorVisible ? (
+                  <label htmlFor="download-links">{t('Download links', '下载链接')}</label>
+                ) : (
+                  <span>{t('Files', '下载文件')}</span>
+                )}
+                <div className="download-source-actions">
+                  {canCollapseLinks && (
+                    <IconButton
+                      type="button"
+                      size="small"
+                      label={t('Collapse links', '收起链接')}
+                      onClick={collapseLinks}
+                    >
+                      <Check size={15} />
+                    </IconButton>
+                  )}
+                  {sourceMenu}
+                </div>
+              </div>
+            )}
+            {linkEditorVisible && (
               <Textarea
                 id="download-links"
+                ref={linkInput}
                 placeholder={t('One link per line', '每行一个链接')}
                 rows={2}
                 value={links}
+                onFocus={() => setAddingLinks(true)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && canCollapseLinks && !event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                    collapseLinks()
+                  }
+                }}
                 onChange={(e) => setLinks(e.target.value)}
               />
             )}
@@ -461,36 +569,86 @@ export function DownloadForm({
                 </Button>
               </div>
             ))}
-            {!!listed.length && (
+            {!!fileRows.length && (
               <ul className="picked-files" aria-label={t('Pending downloads', '待创建清单')}>
-                {listed.map(([key, item]) => {
+                {fileRows.map(([key, item]) => {
                   const source = item.kind !== 'uri' ? item.path : item.uri
                   const sourcePreview = source.length > 180 ? source.slice(0, 177) + '…' : source
+                  const probe = source === previewUrl ? observation : null
+                  const editable = item.kind === 'uri' && !/^magnet:/i.test(source)
+                  const edited = fileNames[key]
+                  const file = item.kind === 'uri' ? downloadFileName(item, edited, probe?.filename) : undefined
                   const name =
                     item.kind !== 'uri'
                       ? item.path.split(/[\\/]/).pop() || item.path
-                      : preview?.filename || item.context?.filename || extractDecodedFilename(item.uri) || item.uri
+                      : file?.output || file?.suggested || item.uri
+                  const detail =
+                    item.kind !== 'uri'
+                      ? item.kind === 'torrent'
+                        ? 'BitTorrent'
+                        : 'Metalink'
+                      : [
+                          item.uri.split(':')[0].toUpperCase(),
+                          probe?.size != null && bytes(probe.size, config.iecSizeUnits),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')
                   return (
                     <li key={key}>
                       <FileMark name={name} />
                       <div className="download-source-anchor">
-                        <Tooltip content={sourcePreview}>
-                          <div className="download-source-name" tabIndex={0}>
-                            <strong>{name}</strong>
-                            <small>
-                              {item.kind !== 'uri'
-                                ? item.kind === 'torrent'
-                                  ? 'BitTorrent'
-                                  : 'Metalink'
-                                : [
-                                    item.uri.split(':')[0].toUpperCase(),
-                                    preview?.size != null && bytes(preview.size, config.iecSizeUnits),
-                                  ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                            </small>
+                        {editable ? (
+                          <div className="download-source-name">
+                            <div className="download-filename">
+                              <Input
+                                className="download-filename-input"
+                                aria-label={t('File name', '文件名')}
+                                title={name}
+                                placeholder={t('Original file name', '使用原文件名')}
+                                autoComplete="off"
+                                spellCheck={false}
+                                disabled={busy}
+                                value={edited ?? file?.suggested ?? ''}
+                                onFocus={() => {
+                                  filenameBeforeEdit.current = edited
+                                }}
+                                onChange={(event) => {
+                                  const value = event.currentTarget.value
+                                  const next = value === file?.suggested ? undefined : value
+                                  setFileNames((old) => (old[key] === next ? old : { ...old, [key]: next }))
+                                }}
+                                onBlur={() => {
+                                  setFileNames((old) => {
+                                    const value = old[key]
+                                    if (value === undefined) return old
+                                    const normalized = safeFilename(value.trim()) || undefined
+                                    return normalized === value ? old : { ...old, [key]: normalized }
+                                  })
+                                }}
+                                onKeyDown={(event) => {
+                                  const composing = event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229
+                                  if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) {
+                                    event.preventDefault()
+                                    if (!composing) event.currentTarget.blur()
+                                  } else if (event.key === 'Escape' && !composing) {
+                                    event.preventDefault()
+                                    const previous = filenameBeforeEdit.current
+                                    setFileNames((old) => (old[key] === previous ? old : { ...old, [key]: previous }))
+                                    event.currentTarget.blur()
+                                  }
+                                }}
+                              />
+                            </div>
+                            <small>{detail}</small>
                           </div>
-                        </Tooltip>
+                        ) : (
+                          <Tooltip content={sourcePreview}>
+                            <div className="download-source-name" tabIndex={0}>
+                              <strong>{name}</strong>
+                              <small>{detail}</small>
+                            </div>
+                          </Tooltip>
+                        )}
                       </div>
                       {item.kind === 'torrent' && (
                         <Button
@@ -504,15 +662,27 @@ export function DownloadForm({
                           {choices[key] ? ' · ' + choices[key].length : ''}
                         </Button>
                       )}
-                      {item.kind === 'uri' && <CopyDownloadLink uri={item.uri} t={t} onError={setError} />}
-                      <IconButton
-                        size="small"
-                        type="button"
-                        label={t('Remove', '移除')}
-                        onClick={() => discard(key, item)}
-                      >
-                        <X size={14} />
-                      </IconButton>
+                      {!compact && item.kind === 'uri' && (
+                        <IconButton
+                          size="small"
+                          label={t('Copy download link', '复制下载链接')}
+                          onClick={() => copyLink(item.uri)}
+                        >
+                          <Copy size={14} />
+                        </IconButton>
+                      )}
+                      {compact ? (
+                        sourceMenu
+                      ) : (
+                        <IconButton
+                          size="small"
+                          type="button"
+                          label={t('Remove', '移除')}
+                          onClick={() => discard(key, item)}
+                        >
+                          <X size={14} />
+                        </IconButton>
+                      )}
                     </li>
                   )
                 })}
@@ -575,9 +745,6 @@ export function DownloadForm({
             </div>
           </section>
           <DownloadOptions
-            single={!!single}
-            filename={filename}
-            onFilename={setFilename}
             options={optionsDraft}
             onOption={(key, value) => setOptionsDraft((prev) => ({ ...prev, [key]: value }))}
             defaultFormat={config.mediaDefaultFormat}
@@ -590,7 +757,7 @@ export function DownloadForm({
           )}
         </div>
       </div>
-      <footer className="form-actions">
+      <footer ref={footerRef} className="form-actions">
         <div className="button-row">
           <Checkbox label={t('Start now', '立即开始')} checked={start} onChange={setStart} />
           <Checkbox

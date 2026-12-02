@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "Kopyala"
   },
+  "clipboard_copied": {
+    "message": "Bağlantı kopyalandı"
+  },
+  "clipboard_copy_failed": {
+    "message": "Bağlantı kopyalanamadı"
+  },
   "popup_select_resources": {
     "message": "Kaynakları seç",
     "description": "Toggle selection of media resources in the toolbar popup"

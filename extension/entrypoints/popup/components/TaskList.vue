@@ -2,7 +2,7 @@
 /** Popup task list: progress of each download with pause, resume and show-in-folder. */
 import { computed } from 'vue';
 import { createElement as el } from 'react';
-import { EmptyState, IconButton, Progress } from '@robert-stackflow/oneui';
+import { EmptyState, IconButton } from '@robert-stackflow/oneui';
 import {
   Archive,
   AppWindow,
@@ -37,6 +37,7 @@ const rows = computed(() =>
     mark: fileMark(task.name),
     detail: detail(task),
     percent: percent(task),
+    transferring: ['active', 'waiting', 'paused'].includes(task.status),
     action: action(task),
   })),
 );
@@ -83,7 +84,7 @@ function progress(task: DesktopTask): string {
 function detail(task: DesktopTask): string {
   switch (task.status) {
     case 'active':
-      return `${progress(task)} · ${formatSpeed(task.downloadSpeed)}`;
+      return progress(task);
     case 'waiting':
       return `${i18n('popup_task_waiting', 'Waiting')} · ${progress(task)}`;
     case 'paused':
@@ -115,19 +116,43 @@ function fileMark(name: string) {
       />
       <div class="task-copy">
         <strong :title="row.task.name">{{ row.task.name }}</strong>
-        <div class="task-meta">
-          <template v-if="row.task.status === 'complete'"
-            ><OneControl class="done-icon" :render="() => el(CircleCheck, { size: 12 })" /><span>{{
-              i18n('popup_stat_stopped')
-            }}</span
-            ><span aria-hidden="true">·</span></template
-          >
-          <span :title="row.detail">{{ row.detail }}</span>
+        <div class="task-detail">
+          <div class="task-meta">
+            <template v-if="row.task.status === 'complete'"
+              ><OneControl
+                class="done-icon"
+                :render="() => el(CircleCheck, { size: 12 })"
+              /><span>{{ i18n('popup_stat_stopped') }}</span
+              ><span aria-hidden="true">·</span></template
+            >
+            <span :title="row.detail">{{ row.detail }}</span>
+          </div>
+          <span v-if="row.task.status === 'active'" class="task-rate">{{
+            formatSpeed(row.task.downloadSpeed)
+          }}</span>
         </div>
-        <OneControl
-          v-if="row.task.status === 'active'"
-          :render="() => el(Progress, { value: row.percent, label: row.task.name })"
-        />
+        <div
+          class="task-progress"
+          :data-status="row.task.status"
+          :class="{ 'task-progress--reserved': !row.transferring }"
+          :role="row.transferring ? 'progressbar' : undefined"
+          :aria-label="row.transferring ? row.task.name : undefined"
+          :aria-valuenow="row.transferring ? Math.round(row.percent) : undefined"
+        >
+          <template v-if="row.transferring">
+            <span
+              v-for="(piece, index) in row.task.pieceProgress"
+              :key="index"
+              class="progress-piece"
+              :style="{ '--piece-fill': piece + '%' }"
+            />
+            <span
+              v-if="!row.task.pieceProgress?.length"
+              class="progress-piece"
+              :style="{ '--piece-fill': row.percent + '%' }"
+            />
+          </template>
+        </div>
       </div>
       <OneControl
         v-if="row.action"
@@ -161,7 +186,7 @@ function fileMark(name: string) {
 }
 .task-row {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr) 32px;
   align-items: center;
   column-gap: 10px;
   margin-inline: var(--popup-inset);
@@ -193,7 +218,15 @@ function fileMark(name: string) {
 }
 .task-copy {
   display: grid;
+  grid-template-rows: 19px 16px 5px;
   gap: 4px;
+  min-width: 0;
+}
+.task-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   min-width: 0;
 }
 .task-copy strong,
@@ -213,6 +246,38 @@ function fileMark(name: string) {
   font-size: 11px;
   color: var(--muted);
   line-height: 1.4;
+  min-width: 0;
+}
+.task-rate {
+  color: var(--fg);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.task-progress {
+  display: flex;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 3px;
+  --piece-color: var(--color-primary, var(--fg));
+}
+.task-progress[data-status='waiting'],
+.task-progress[data-status='paused'] {
+  --piece-color: var(--muted);
+}
+.task-progress--reserved {
+  visibility: hidden;
+}
+.progress-piece {
+  flex: 1 1 0;
+  background: linear-gradient(
+    to var(--progress-direction, right),
+    var(--piece-color) var(--piece-fill),
+    var(--soft) var(--piece-fill)
+  );
+}
+.task-progress:dir(rtl) {
+  --progress-direction: left;
 }
 .done-icon {
   display: flex;

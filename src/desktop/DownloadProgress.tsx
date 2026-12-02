@@ -1,7 +1,7 @@
 import { getDownloadPieces, type DownloadPieces } from './downloadPieces'
 import { DownloadProgressBar, formatPieceSize } from './DownloadProgressBar'
 import { useEffect, useRef, useState, type Ref } from 'react'
-import { Banner, Button, Select } from '@robert-stackflow/oneui'
+import { Banner, Button, Select, useToast } from '@robert-stackflow/oneui'
 import { ArrowDown, ExternalLink, FolderOpen, Pause, Play, RotateCcw } from 'lucide-react'
 import { FileMark } from './TransferStrip'
 import { getCurrentWindow, ProgressBarStatus } from '@tauri-apps/api/window'
@@ -13,6 +13,7 @@ import type { CreatedDownload } from './DownloadForm'
 import { bytes, commands, errorText, invoke, progress, remaining, retryDownload } from './native'
 import { downloadFailureMessage } from './downloadFailure'
 import { trackProgressCompletion } from './progressCompletion'
+import { transferActionLabel, useTransferActions, waitingForConnection } from './transferActions'
 
 type Props = {
   tasks: CreatedDownload[]
@@ -39,8 +40,14 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress, autoClo
   const [pollRevision, setPollRevision] = useState(0)
   const [task, setTask] = useState<Aria2Task>()
   const [error, setError] = useState('')
-  const [actionError, setActionError] = useState<{ gid: string; text: string }>()
+  const toast = useToast()
   const [busy, setBusy] = useState(false)
+  const transfers = useTransferActions(
+    task ? [task] : [],
+    () => setPollRevision((revision) => revision + 1),
+    (failure) => toast(downloadFailureMessage(errorText(failure), t), 'error'),
+  )
+  const transferAction = task && transfers.pending.get(task.gid)
   const body = useRef<HTMLElement>(null)
   const pieceHistory = useRef(new Map<string, DownloadPieces>())
   useEffect(() => body.current?.focus(), [])
@@ -49,8 +56,6 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress, autoClo
     let cancelled = false
     let timer: ReturnType<typeof setTimeout>
     let current = gid
-    setTask(undefined)
-    setError('')
     async function poll() {
       try {
         const task = await readProgressTask(current)
@@ -78,7 +83,7 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress, autoClo
 
   const selectedFinished = !!task && finishedDownloading(task)
   useEffect(() => {
-    if (!autoClose || !selectedFinished || busy) return
+    if (!autoClose || !selectedFinished || busy || transferAction) return
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout>
     const complete = trackProgressCompletion(entries.map((entry) => entry.gid))
@@ -108,7 +113,7 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress, autoClo
       controller.abort()
       clearTimeout(timer)
     }
-  }, [autoClose, busy, entries, selectedFinished])
+  }, [autoClose, busy, entries, selectedFinished, transferAction])
 
   const pct = task?.status === 'complete' ? 100 : task ? progress(task) : 0
   const taskStatus = task?.status
@@ -142,11 +147,10 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress, autoClo
 
   async function runAction(action: () => Promise<unknown>) {
     setBusy(true)
-    setActionError(undefined)
     try {
       await action()
     } catch (failure) {
-      setActionError({ gid, text: errorText(failure) })
+      toast(downloadFailureMessage(errorText(failure), t), 'error')
     } finally {
       setBusy(false)
     }
@@ -191,8 +195,13 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress, autoClo
               <Select
                 label={t('Download', '下载任务')}
                 value={gid}
-                onChange={select}
-                disabled={busy}
+                onChange={(next) => {
+                  if (next === gid) return
+                  setTask(undefined)
+                  setError('')
+                  select(next)
+                }}
+                disabled={busy || Boolean(transferAction)}
                 options={entries.map(({ gid: value, name: label }) => ({ value, label }))}
               />
             ) : (
@@ -249,13 +258,18 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress, autoClo
             </div>
             <div className="progress-controls">
               <div className="progress-metadata">
-                {task.status === 'waiting' && <span>{t('Queued', '排队中')}</span>}
-                {active && Number(task.connections) > 0 && (
+                {transferAction && <span role="status">{transferActionLabel(transferAction, t)}</span>}
+                {!transferAction && task.status === 'waiting' && <span>{t('Queued', '排队中')}</span>}
+                {!transferAction && task.status === 'paused' && <span>{t('Paused', '已暂停')}</span>}
+                {!transferAction && waitingForConnection(task) && (
+                  <span>{t('Waiting for connection', '等待连接')}</span>
+                )}
+                {!transferAction && active && Number(task.connections) > 0 && (
                   <span>
                     {task.connections} {t('connections', '个连接')}
                   </span>
                 )}
-                {eta !== '—' && (
+                {!transferAction && eta !== '—' && (
                   <span>
                     {t('Remaining', '剩余')} {eta}
                   </span>
@@ -289,11 +303,11 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress, autoClo
                     variant="secondary"
                     className="progress-toggle"
                     disabled={busy}
-                    onClick={() =>
-                      void runAction(() =>
-                        task.status === 'paused' ? commands.resume(task.gid) : commands.pause(task.gid),
-                      )
-                    }
+                    loading={Boolean(transferAction)}
+                    aria-label={transferAction ? transferActionLabel(transferAction, t) : undefined}
+                    onClick={() => {
+                      void transfers.run(task.gid, task.status === 'paused' ? 'resume' : 'pause')
+                    }}
                   >
                     {task.status === 'paused' ? <Play size={14} /> : <Pause size={14} />}
                     {task.status === 'paused' ? t('Resume', '继续下载') : t('Pause', '暂停下载')}
@@ -305,11 +319,6 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress, autoClo
         )}
         {!task && !error && <span role="status">{t('Reading progress…', '正在读取进度…')}</span>}
         {error && <p role="alert">{error}</p>}
-        {actionError?.gid === gid && (
-          <p className="form-error" role="alert">
-            {downloadFailureMessage(actionError.text, t)}
-          </p>
-        )}
       </div>
     </main>
   )

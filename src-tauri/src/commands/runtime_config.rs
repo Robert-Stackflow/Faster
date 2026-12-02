@@ -22,6 +22,9 @@ pub async fn refresh_runtime_config(app: tauri::AppHandle) -> Result<(), AppErro
         .refresh_from_json(&prefs)
         .await
         .map_err(AppError::Store)?;
+    app.state::<crate::services::speed::SpeedSchedulerState>()
+        .1
+        .notify_one();
 
     crate::tray::refresh_locale(
         &app,

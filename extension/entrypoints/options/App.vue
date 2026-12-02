@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { computed, onMounted, onUnmounted, provide, ref } from 'vue';
+import { onMounted, onUnmounted, provide, ref } from 'vue';
 import { browser } from 'wxt/browser';
-import { NConfigProvider, NIcon, createDiscreteApi } from 'naive-ui';
+import { NConfigProvider, NIcon } from 'naive-ui';
 import { GlobeOutline, OpenOutline } from '@vicons/ionicons5';
 import {
   loadDesktopMemory,
@@ -35,12 +35,7 @@ import {
   type UiPrefs,
 } from '@/lib/schema';
 import { createSettingsBackup, parseSettingsBackup } from '@/lib/backup';
-import {
-  DesktopApiClient,
-  checkConnection,
-  type ConnectionStatus,
-  type DesktopIdentity,
-} from '@/lib/api';
+import { DesktopApiClient, checkConnection, type DesktopIdentity } from '@/lib/api';
 import {
   hasCookieForwardingAccess,
   hasDownloadUiAccess,
@@ -59,6 +54,8 @@ import AppearanceSection from './components/AppearanceSection.vue';
 import MaintenanceSection from './components/MaintenanceSection.vue';
 import LanguageSection from './components/LanguageSection.vue';
 import BrandLogo from '@/shared/components/BrandLogo.vue';
+import OneControl from '@/shared/components/OneControl.vue';
+import { provideExtensionToasts } from '@/shared/toasts';
 
 // ─── Theme + i18n ───────────────────────────────────────
 
@@ -68,15 +65,7 @@ provide(I18N_KEY, i18nCtx);
 const { t: i18n, effectiveLocale } = i18nCtx;
 const { naiveLocale, naiveDateLocale } = useNaiveLocale(effectiveLocale);
 
-const { message: toast } = createDiscreteApi(['message'], {
-  configProviderProps: computed(() => ({
-    theme: theme.naiveTheme.value,
-    themeOverrides: theme.themeOverrides.value,
-    locale: naiveLocale.value,
-    dateLocale: naiveDateLocale.value,
-    inlineThemeDisabled: true,
-  })),
-});
+const { toast, renderToasts } = provideExtensionToasts();
 
 // ─── State ──────────────────────────────────────────────
 
@@ -311,12 +300,21 @@ async function exportDiagnosticReport(): Promise<void> {
 
 // ─── Connection Test ────────────────────────────────────
 
-const connectionStatus = ref<ConnectionStatus>('disconnected');
 const connectionVersion = ref<string | null>(null);
 const connectionError = ref<string | null>(null);
 /** The desktop that answered last, here or anywhere else in the extension. */
 const knownDesktop = ref<DesktopIdentity | null>(null);
 const testingConnection = ref(false);
+
+/** Map API error names to translated messages. */
+const ERROR_I18N: Record<string, [key: string, fallback: string]> = {
+  ApiUnreachableError: ['error_api_unreachable', 'Cannot connect to Faster'],
+  ApiAuthError: ['error_api_auth', 'API secret is incorrect'],
+  ApiTimeoutError: ['error_api_timeout', 'Connection timed out'],
+  ApiEngineStartingError: ['error_engine_starting', 'Faster engine is starting'],
+  ApiEngineUnavailableError: ['error_engine_unavailable', 'Faster engine is unavailable'],
+  UnknownError: ['error_unknown', 'An unknown error occurred'],
+};
 
 async function testConnection(): Promise<void> {
   if (testingConnection.value) return;
@@ -329,13 +327,20 @@ async function testConnection(): Promise<void> {
     new Promise((r) => setTimeout(r, 600)),
   ]);
 
-  connectionStatus.value = result.status;
   connectionVersion.value = result.version;
   connectionError.value = result.status === 'disconnected' ? result.error : null;
   if (result.status === 'connected') {
     const { product, version, protocol } = result;
     knownDesktop.value = { product, version, protocol };
     void rememberDesktop(knownDesktop.value).catch(() => undefined);
+    const label =
+      product === 'motrix-next'
+        ? i18n('options_connection_success_motrix', 'Connected · Motrix Next')
+        : i18n('options_connection_success_prefix', 'Connected · Faster');
+    toast.success(version ? label + ' · v' + version : label);
+  } else if (result.error !== 'ApiCompatibilityError') {
+    const message = ERROR_I18N[result.error ?? 'UnknownError'] ?? ERROR_I18N.UnknownError!;
+    toast.error(i18n(message[0], message[1]));
   }
   testingConnection.value = false;
 }
@@ -426,6 +431,7 @@ onUnmounted(() => {
     :date-locale="naiveDateLocale"
     inline-theme-disabled
   >
+    <OneControl :render="renderToasts" />
     <div class="options-root" v-if="ready">
       <!-- ── Header ──────────────────────────────────────────── -->
       <aside class="preferences-rail">
@@ -463,7 +469,6 @@ onUnmounted(() => {
               :host="draft.connection.host"
               :port="draft.connection.port"
               :secret="draft.connection.secret"
-              :status="connectionStatus"
               :version="connectionVersion"
               :desktop="knownDesktop"
               :error="connectionError"

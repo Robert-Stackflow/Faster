@@ -17,6 +17,12 @@ predates `ack` answers once the user decides; the request may then stay open up
 to 150 s and the worker keeps itself alive meanwhile. Nothing is journaled and
 nothing is replayed.
 
+After a successful handoff, the extension can open Downloads automatically. If
+an unpinned action cannot open a toolbar popup, Edge or Chrome can open the
+download panel in its own browser window. The toolbar badge shows transfer
+progress or the current waiting or paused state. Task rows display grouped
+pieces when the desktop supplies them and use byte progress otherwise.
+
 The extension captures names from native browser events and passes decoded text.
 `filenameSource: browser` identifies browser-resolved names, including Firefox's
 Content-Disposition result; `suggested` identifies a weaker name hint. The engine

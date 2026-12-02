@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "Копіювати"
   },
+  "clipboard_copied": {
+    "message": "Посилання скопійовано"
+  },
+  "clipboard_copy_failed": {
+    "message": "Не вдалося скопіювати посилання"
+  },
   "popup_select_resources": {
     "message": "Вибрати ресурси",
     "description": "Toggle selection of media resources in the toolbar popup"

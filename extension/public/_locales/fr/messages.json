@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "Copier"
   },
+  "clipboard_copied": {
+    "message": "Lien copié"
+  },
+  "clipboard_copy_failed": {
+    "message": "Impossible de copier le lien"
+  },
   "popup_select_resources": {
     "message": "Sélectionner des ressources",
     "description": "Toggle selection of media resources in the toolbar popup"

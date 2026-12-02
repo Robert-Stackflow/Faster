@@ -11,6 +11,7 @@ export function buildSystemConfigFromAppConfig(config: AppConfig, defaultDir = '
   const networkSystem = buildNetworkSystemConfig(buildNetworkForm(config))
   const ed2kSystem = buildEd2kSystemConfig(buildEd2kForm(config))
   const advancedSystem = buildAdvancedSystemConfig(buildAdvancedForm(config))
+  const immediateLimits = config.speedLimitEnabled && !config.speedScheduleEnabled
 
   return {
     ...downloadsSystem,
@@ -18,5 +19,9 @@ export function buildSystemConfigFromAppConfig(config: AppConfig, defaultDir = '
     ...networkSystem,
     ...ed2kSystem,
     ...advancedSystem,
+    'max-overall-download-limit': immediateLimits ? config.maxOverallDownloadLimit : '0',
+    'max-overall-upload-limit': immediateLimits ? config.maxOverallUploadLimit : '0',
+    'max-download-limit': immediateLimits ? config.maxDownloadLimit : '0',
+    'max-upload-limit': immediateLimits ? config.maxUploadLimit : '0',
   }
 }

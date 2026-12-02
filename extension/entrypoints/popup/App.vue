@@ -52,6 +52,7 @@ import TaskList from './components/TaskList.vue';
 import MediaPanel from './components/MediaPanel.vue';
 import { createElement as el } from 'react';
 import OneControl from '@/shared/components/OneControl.vue';
+import { provideExtensionToasts } from '@/shared/toasts';
 import { Power, ArrowUpRight, ArrowDownToLine, ScanLine, Pause, Play, Rocket } from 'lucide-react';
 import { IconButton, Button, BlockedTab, Spinner } from '@robert-stackflow/oneui';
 import { usePopupNavigation } from './use-navigation';
@@ -63,6 +64,7 @@ provide(I18N_KEY, i18nCtx);
 const { t: i18n, tSub: i18nSub, effectiveLocale } = i18nCtx;
 const { naiveLocale, naiveDateLocale } = useNaiveLocale(effectiveLocale);
 const theme = useAppTheme();
+const { renderToasts } = provideExtensionToasts();
 
 // ─── State ──────────────────────────────────────────────
 
@@ -202,6 +204,9 @@ async function controlTask(gid: string, action: 'pause' | 'resume' | 'reveal'): 
     pendingStatus.delete(gid);
   } finally {
     controlling.delete(gid);
+  }
+  if (action !== 'reveal') {
+    void browser.runtime.sendMessage({ type: 'REFRESH_DOWNLOAD_BADGE' }).catch(() => undefined);
   }
   await refreshTasks();
 }
@@ -385,6 +390,7 @@ onUnmounted(() => {
     :date-locale="naiveDateLocale"
     inline-theme-disabled
   >
+    <OneControl :render="renderToasts" />
     <div class="popup-root" :dir="['ar', 'fa'].includes(effectiveLocale) ? 'rtl' : 'ltr'">
       <div class="popup-content">
         <div
@@ -411,6 +417,38 @@ onUnmounted(() => {
             :version="version"
             @settings="openSettings"
           >
+            <div v-if="phase === 'connected' && view !== 'media'" class="bulk-controls">
+              <OneControl
+                :render="
+                  () =>
+                    el(
+                      IconButton,
+                      {
+                        size: 'small',
+                        label: i18n('popup_action_resume_all'),
+                        disabled: !enabled || !canResumeAll,
+                        onClick: resumeAll,
+                      },
+                      el(Play, { size: 15 }),
+                    )
+                "
+              />
+              <OneControl
+                :render="
+                  () =>
+                    el(
+                      IconButton,
+                      {
+                        size: 'small',
+                        label: i18n('popup_action_pause_all'),
+                        disabled: !enabled || !canPauseAll,
+                        onClick: pauseAll,
+                      },
+                      el(Pause, { size: 15 }),
+                    )
+                "
+              />
+            </div>
             <OneControl
               class="header-toggle"
               :render="
@@ -567,25 +605,6 @@ onUnmounted(() => {
                       @pause="(gid) => controlTask(gid, 'pause')"
                       @resume="(gid) => controlTask(gid, 'resume')"
                       @reveal="(gid) => controlTask(gid, 'reveal')"
-                    />
-                    <OneControl
-                      class="popup-actions"
-                      v-if="canPauseAll || canResumeAll"
-                      :render="
-                        () =>
-                          el(
-                            Button,
-                            {
-                              size: 'small',
-                              disabled: !enabled,
-                              onClick: () => (canPauseAll ? pauseAll() : resumeAll()),
-                            },
-                            el(canPauseAll ? Pause : Play, { size: 14 }),
-                            i18n(
-                              canPauseAll ? 'popup_action_pause_all' : 'popup_action_resume_all',
-                            ),
-                          )
-                      "
                     />
                   </section>
 
@@ -784,8 +803,7 @@ onUnmounted(() => {
 .popup-content {
   width: 100%;
   min-width: 0;
-  min-height: 456px;
-  max-height: 560px;
+  height: 580px;
   display: flex;
   flex-direction: column;
 }
@@ -975,6 +993,13 @@ onUnmounted(() => {
 .header-toggle :deep([aria-pressed='true']) {
   background: var(--soft);
   color: var(--fg);
+}
+.bulk-controls {
+  display: flex;
+  gap: 2px;
+  padding-inline-end: 5px;
+  margin-inline-end: 2px;
+  border-inline-end: 1px solid var(--line);
 }
 .popup-skeleton {
   min-height: 200px;

@@ -755,7 +755,7 @@ impl BatchTaskOperationResult {
     }
 }
 
-async fn delete_task(
+pub(crate) async fn delete_task(
     client: &std::sync::Arc<TaskService>,
     history: &std::sync::Arc<Database>,
     gid: &str,

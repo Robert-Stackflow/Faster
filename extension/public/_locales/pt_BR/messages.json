@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "Copiar"
   },
+  "clipboard_copied": {
+    "message": "Link copiado"
+  },
+  "clipboard_copy_failed": {
+    "message": "Não foi possível copiar o link"
+  },
   "popup_select_resources": {
     "message": "Selectează resurse",
     "description": "Toggle selection of media resources in the toolbar popup"

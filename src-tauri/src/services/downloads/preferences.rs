@@ -13,6 +13,7 @@ use tauri_plugin_store::StoreExt;
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct Preferences {
     pub(super) extension_download_behavior: ExtensionDownloadBehavior,
+    pub(super) extension_torrent_action: ExtensionTorrentAction,
     pub(crate) dir: String,
     pub(super) new_task_start_paused: bool,
     remember_save_location: bool,
@@ -35,10 +36,18 @@ fn enabled() -> bool {
 #[derive(Default, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub(super) enum ExtensionDownloadBehavior {
-    #[default]
     Confirm,
+    #[default]
     Background,
+    Progress,
     Show,
+}
+#[derive(Default, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub(super) enum ExtensionTorrentAction {
+    #[default]
+    Open,
+    Save,
 }
 #[derive(Deserialize)]
 struct Profile {
@@ -84,6 +93,7 @@ struct ProxySettings {
     server: String,
     username: Option<String>,
     password: Option<String>,
+    bypass: String,
     /// What the proxy is for; settings saved before scopes existed use it for everything.
     scope: Option<Vec<String>>,
 }
@@ -95,6 +105,7 @@ impl Default for ProxySettings {
             server: String::new(),
             username: None,
             password: None,
+            bypass: String::new(),
             scope: None,
         }
     }
@@ -135,6 +146,55 @@ pub(super) fn apply_system_proxy(prefs: &Preferences, uris: &[String], options: 
             options["no-proxy"] = system.bypass.into();
         }
     }
+}
+
+/// Resolve the download proxy for an HTTP request made before the engine is needed.
+pub(crate) fn metadata_proxy(
+    prefs: &Preferences,
+    url: &url::Url,
+) -> Option<Result<reqwest::Proxy, reqwest::Error>> {
+    let proxy = &prefs.proxy;
+    let uris = [url.to_string()];
+    let mut options = json!({});
+    if proxy.mode == "manual"
+        && proxy
+            .scope
+            .as_ref()
+            .is_none_or(|scope| scope.iter().any(|item| item == "download"))
+    {
+        options["all-proxy"] = proxy.server.trim().into();
+        options["all-proxy-user"] = proxy.username.as_deref().unwrap_or("").into();
+        options["all-proxy-passwd"] = proxy.password.as_deref().unwrap_or("").into();
+        options["no-proxy"] = proxy.bypass.as_str().into();
+    } else {
+        apply_system_proxy(prefs, &uris, &mut options);
+    }
+    apply_site_rules(prefs, &uris, &mut options);
+    let server = options["all-proxy"]
+        .as_str()
+        .filter(|server| !server.is_empty())?;
+    let username = options["all-proxy-user"].as_str().unwrap_or("").trim();
+    let password = options["all-proxy-passwd"].as_str().unwrap_or("");
+    let bypass = options["no-proxy"].as_str().unwrap_or(&proxy.bypass);
+    let (bypass, _) = crate::proxy_bypass::import_system(bypass);
+    let globs: Vec<_> = bypass
+        .split(',')
+        .filter(|entry| *entry != "*" && entry.contains('*'))
+        .map(str::to_owned)
+        .collect();
+    Some(reqwest::Proxy::all(server).map(|mut route| {
+        if !globs.is_empty() {
+            let server = server.to_owned();
+            route = reqwest::Proxy::custom(move |target| {
+                let host = target.host_str()?;
+                (!globs.iter().any(|glob| host_matches(glob, host))).then(|| server.clone())
+            });
+        }
+        if !username.is_empty() || !password.is_empty() {
+            route = route.basic_auth(username, password);
+        }
+        route.no_proxy(reqwest::NoProxy::from_string(&bypass))
+    }))
 }
 
 pub(crate) fn load(app: &AppHandle) -> Result<Preferences, AppError> {
@@ -319,28 +379,7 @@ pub(super) fn options(prefs: &Preferences, request: &AddRequest) -> Result<Value
             options["dir"] = category.directory.into();
         }
     }
-    let rule = prefs
-        .user_agent_rules
-        .iter()
-        .filter(|rule| rule.enabled)
-        .find_map(|rule| {
-            let matched = urls
-                .iter()
-                .filter_map(|value| url::Url::parse(value).ok())
-                .any(|url| {
-                    url.host_str()
-                        .is_some_and(|host| matches(&rule.host_pattern, host))
-                });
-            matched
-                .then(|| {
-                    prefs
-                        .user_agent_profiles
-                        .iter()
-                        .find(|profile| profile.id == rule.profile_id)
-                        .map(|profile| (rule, profile))
-                })
-                .flatten()
-        });
+    let rule = user_agent_rule(prefs, &urls);
     let user_agent = match rule {
         Some((rule, profile))
             if rule.override_plugin || request.user_agent.as_deref().is_none_or(str::is_empty) =>
@@ -357,6 +396,70 @@ pub(super) fn options(prefs: &Preferences, request: &AddRequest) -> Result<Value
         options["header"] = header.into();
     }
     Ok(options)
+}
+
+fn user_agent_rule<'a>(prefs: &'a Preferences, urls: &[&str]) -> Option<(&'a Rule, &'a Profile)> {
+    prefs
+        .user_agent_rules
+        .iter()
+        .filter(|rule| rule.enabled)
+        .find_map(|rule| {
+            let matched = urls
+                .iter()
+                .filter_map(|value| url::Url::parse(value).ok())
+                .any(|url| {
+                    url.host_str()
+                        .is_some_and(|host| matches(&rule.host_pattern, host))
+                });
+            if !matched {
+                return None;
+            }
+            let profile = prefs
+                .user_agent_profiles
+                .iter()
+                .find(|profile| profile.id == rule.profile_id)?;
+            (!profile.value.trim().is_empty()).then_some((rule, profile))
+        })
+}
+
+pub(super) fn apply_user_agent_rules(prefs: &Preferences, uris: &[String], options: &mut Value) {
+    if !options.is_object() {
+        return;
+    }
+    let urls: Vec<_> = uris.iter().map(String::as_str).collect();
+    let Some((rule, profile)) = user_agent_rule(prefs, &urls) else {
+        return;
+    };
+    let is_user_agent = |line: &str| {
+        line.split_once(':')
+            .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case("user-agent"))
+    };
+    let headers = options.get_mut("header");
+    let named = match headers {
+        Some(Value::String(lines)) => {
+            let found = lines.lines().any(is_user_agent);
+            if found && rule.override_plugin {
+                *lines = lines
+                    .lines()
+                    .filter(|line| !is_user_agent(line))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+            }
+            found
+        }
+        Some(Value::Array(lines)) => {
+            let found = lines.iter().filter_map(Value::as_str).any(is_user_agent);
+            if found && rule.override_plugin {
+                lines.retain(|line| !line.as_str().is_some_and(is_user_agent));
+            }
+            found
+        }
+        _ => false,
+    };
+    if rule.override_plugin || (!named && options["user-agent"].as_str().is_none_or(str::is_empty))
+    {
+        options["user-agent"] = profile.value.as_str().into();
+    }
 }
 
 pub(super) fn browser_headers(
@@ -399,6 +502,23 @@ pub(super) fn browser_headers(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn browser_handoff_defaults_to_automatic_and_keeps_explicit_confirmation() {
+        let default: super::Preferences = serde_json::from_value(serde_json::json!({})).unwrap();
+        assert!(
+            default.extension_download_behavior == super::ExtensionDownloadBehavior::Background
+        );
+        let saved: super::Preferences = serde_json::from_value(serde_json::json!({
+            "extensionDownloadBehavior": "confirm"
+        }))
+        .unwrap();
+        assert!(saved.extension_download_behavior == super::ExtensionDownloadBehavior::Confirm);
+        let progress: super::Preferences = serde_json::from_value(serde_json::json!({
+            "extensionDownloadBehavior": "progress"
+        }))
+        .unwrap();
+        assert!(progress.extension_download_behavior == super::ExtensionDownloadBehavior::Progress);
+    }
     use super::*;
 
     #[test]

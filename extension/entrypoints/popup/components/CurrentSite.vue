@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /** Current-site download policy, backed by the existing ordered rules. */
 import { computed, onMounted, ref } from 'vue';
-import { browser } from 'wxt/browser';
 import { createElement as el } from 'react';
 import { Menu } from '@robert-stackflow/oneui';
 import { Ellipsis, Globe, Settings2 } from 'lucide-react';
@@ -10,6 +9,7 @@ import OneControl from '@/shared/components/OneControl.vue';
 import { loadSnapshot, saveSiteRules } from '@/lib/storage';
 import { matchSiteRule } from '@/lib/site-rules';
 import { useI18n } from '@/shared/i18n/engine';
+import { popupSourceTab } from '../source-tab';
 
 const { t } = useI18n();
 const emit = defineEmits<{ settings: [] }>();
@@ -23,7 +23,7 @@ const label = computed(() => t(excluded.value ? 'popup_site_allow' : 'popup_site
 
 onMounted(async () => {
   try {
-    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    const tab = await popupSourceTab();
     if (!tab?.url) return;
     const url = new URL(tab.url);
     if (!['http:', 'https:'].includes(url.protocol)) return;

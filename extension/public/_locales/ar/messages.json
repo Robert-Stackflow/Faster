@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "نسخ"
   },
+  "clipboard_copied": {
+    "message": "تم نسخ الرابط"
+  },
+  "clipboard_copy_failed": {
+    "message": "تعذّر نسخ الرابط"
+  },
   "popup_select_resources": {
     "message": "تحديد الموارد",
     "description": "Toggle selection of media resources in the toolbar popup"

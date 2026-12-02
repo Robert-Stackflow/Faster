@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "Sao chép"
   },
+  "clipboard_copied": {
+    "message": "Đã sao chép liên kết"
+  },
+  "clipboard_copy_failed": {
+    "message": "Không thể sao chép liên kết"
+  },
   "popup_select_resources": {
     "message": "Chọn tài nguyên",
     "description": "Toggle selection of media resources in the toolbar popup"

@@ -1,4 +1,4 @@
-import { normalizeUriLine, normalizeUriLines } from '@shared/utils/batchHelpers'
+import { extractDecodedFilename, normalizeUriLine, normalizeUriLines, safeFilename } from '@shared/utils/batchHelpers'
 import { metadataSource, type AddSource } from './native'
 
 export function appendDownloadLinks(existing: string, incoming: string) {
@@ -40,8 +40,17 @@ export function sourceId(item: AddSource) {
       ? 'metalink-path:' + item.path
       : item.payload
         ? 'torrent-data:' + item.payload
-        : 'torrent-path:' + item.path
+        : item.context
+          ? 'torrent-url:' + (item.context.requestId || item.context.url)
+          : 'torrent-path:' + item.path
 }
+
+export function downloadFileName(item: Extract<AddSource, { kind: 'uri' }>, edited?: string, probed?: string) {
+  const suggested = item.context?.filename || probed || extractDecodedFilename(item.uri)
+  const explicit = edited?.trim() || item.context?.filename
+  return { suggested, output: explicit ? safeFilename(explicit) : '' }
+}
+
 export function prepareSources(
   links: string,
   initial: AddSource[],

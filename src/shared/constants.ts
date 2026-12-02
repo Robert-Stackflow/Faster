@@ -262,11 +262,11 @@ export const DEFAULT_APP_CONFIG = {
   remoteTime: false, // aria2 default=false; file timestamp = download completion time
 
   // ── Interface & Behavior ──────────────────────────────────────
-  openAtLogin: false, // never auto-start on first install
+  openAtLogin: true,
   keepWindowState: true,
 
   autoHideWindow: true,
-  minimizeToTrayOnClose: false, // closing asks by default
+  minimizeToTrayOnClose: true,
   quitOnClose: false, // the user chose to quit without asking
   hideDockOnMinimize: false, // macOS: hide Dock icon when minimized to tray
   lightweightMode: false, // destroy WebView on minimize-to-tray to free ~300MB RAM
@@ -284,6 +284,7 @@ export const DEFAULT_APP_CONFIG = {
   newTaskStartPaused: false, // the add dialog remembers its "Start immediately" box (#809)
   noConfirmBeforeDeleteTask: false, // require confirmation to prevent accidental deletion
   fileDeletionMode: 'trash' as const,
+  removeFilesByDefault: false,
   deleteFilesWhenSkipConfirm: false, // when skip-confirm is on, default to keeping files (safe)
   resumeAllWhenAppLaunched: false, // don't flood bandwidth on launch
 
@@ -338,7 +339,7 @@ export const DEFAULT_APP_CONFIG = {
     btHash: true,
     httpFilesOnly: true,
   },
-  extensionDownloadBehavior: 'confirm' as const,
+  extensionDownloadBehavior: 'background' as const,
   extensionTorrentAction: 'open' as const,
   userAgent:
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36',
@@ -388,7 +389,7 @@ export const DEFAULT_APP_CONFIG = {
   keepAwake: false,
 
   // ── Retry & Timeout (matches aria2.conf defaults) ──────────────
-  maxTries: 0, // 0 = unlimited retries
+  maxTries: 10,
   retryWait: 10, // seconds; aria2 waits this long after 503 before retrying
   connectTimeout: 10, // seconds to establish connection
   timeout: 10, // seconds for data transfer after connection

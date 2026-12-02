@@ -99,6 +99,7 @@ beforeEach(async () => {
     connection: () => ({ host: '127.0.0.1', port: 29111, secret: '' }),
     activate: async () => false,
     sendFile: async () => true,
+    setMediaBadge: (tabId, count) => browser.action.setBadgeText({ tabId, text: String(count) }),
     requestHeaders: new RequestHeaderContextStore(),
   });
   // Flush startup cleanup before feeding native event fixtures.

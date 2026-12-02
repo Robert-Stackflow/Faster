@@ -383,6 +383,7 @@ mod tests {
         .expect("build config");
 
         assert_eq!(option_value(&content, "state-save-interval"), Some("10"));
+        assert_eq!(option_value(&content, "max-tries"), Some("10"));
         assert_eq!(option_value(&content, "dir"), Some("/downloads"));
         assert_eq!(option_value(&content, "split"), Some("16"));
         assert_eq!(option_value(&content, "rpc-secret"), Some("secret"));

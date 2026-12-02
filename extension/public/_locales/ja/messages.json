@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "コピー"
   },
+  "clipboard_copied": {
+    "message": "リンクをコピーしました"
+  },
+  "clipboard_copy_failed": {
+    "message": "リンクをコピーできませんでした"
+  },
   "popup_select_resources": {
     "message": "리소스 선택",
     "description": "Toggle selection of media resources in the toolbar popup"

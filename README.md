@@ -195,7 +195,8 @@ queue. Links and torrent files can be submitted together. The floating selection
 toolbar acts on checked rows. Choose **Manual order** under Sort to move rows up or
 down from their task menus. Open a task name for transfer details or choose
 **File location** from its menu to inspect recorded paths and reveal a file in
-the system file manager. Settings open in a searchable dialog. The application
+the system file manager. Settings are grouped by purpose, with search across
+option names, descriptions, and related actions. The application
 menu links to browser extension installation, connection settings, and the
 installed application and engine versions. Transfer
 totals persist across restarts and history cleanup. On upgrade, completed file

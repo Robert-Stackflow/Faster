@@ -29,6 +29,10 @@ pub async fn sync_autostart(app: AppHandle, enabled: bool) -> Result<(), AppErro
 }
 
 fn apply(app: &AppHandle, enabled: bool, chosen: bool) -> Result<(), AppError> {
+    // The development executable must not replace the installed login item.
+    if tauri::is_dev() {
+        return Ok(());
+    }
     let name = app.package_info().name.clone();
     let result = if enabled {
         executable(app).and_then(|path| platform::register(&name, &path, chosen))

@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "Copiar"
   },
+  "clipboard_copied": {
+    "message": "Enllaç copiat"
+  },
+  "clipboard_copy_failed": {
+    "message": "No s’ha pogut copiar l’enllaç"
+  },
   "popup_select_resources": {
     "message": "Selecciona els recursos",
     "description": "Toggle selection of media resources in the toolbar popup"

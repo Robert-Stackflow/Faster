@@ -4,9 +4,8 @@ import { computed } from 'vue';
 import { createElement as el } from 'react';
 import PreferenceRow from './PreferenceRow.vue';
 import { Input, NumberInput } from '@robert-stackflow/oneui';
-import { NButton, NTag, NIcon } from 'naive-ui';
-import { CheckmarkCircleOutline, CloseCircleOutline } from '@vicons/ionicons5';
-import type { ConnectionStatus, DesktopIdentity } from '@/lib/api';
+import { NButton } from 'naive-ui';
+import type { DesktopIdentity } from '@/lib/api';
 import { legacyDesktopName } from '@/lib/legacy';
 import LegacyDesktopNotice from '@/shared/components/LegacyDesktopNotice.vue';
 import UnsupportedDesktop from '@/shared/components/UnsupportedDesktop.vue';
@@ -16,7 +15,6 @@ const props = defineProps<{
   host: string;
   port: number;
   secret: string;
-  status: ConnectionStatus;
   version: string | null;
   /** The desktop that answered last; an older one keeps its update notice here. */
   desktop: DesktopIdentity | null;
@@ -35,27 +33,10 @@ import { useI18n } from '@/shared/i18n/engine';
 
 const { t: i18n } = useI18n();
 
-const isConnected = computed(() => props.status === 'connected');
 /** Downloads carry cookies and sign-in headers to whatever machine this names. */
 const hostValid = computed(() => isValidApiHost(props.host));
 const remote = computed(() => hostValid.value && !isLocalApiHost(props.host));
 const legacyDesktop = computed(() => props.desktop && legacyDesktopName(props.desktop));
-
-/** Map API error names to translated messages. */
-const ERROR_I18N: Record<string, [key: string, fallback: string]> = {
-  ApiUnreachableError: ['error_api_unreachable', 'Cannot connect to Faster'],
-  ApiAuthError: ['error_api_auth', 'API secret is incorrect'],
-  ApiTimeoutError: ['error_api_timeout', 'Connection timed out'],
-  ApiEngineStartingError: ['error_engine_starting', 'Faster engine is starting'],
-  ApiEngineUnavailableError: ['error_engine_unavailable', 'Faster engine is unavailable'],
-  UnknownError: ['error_unknown', 'An unknown error occurred'],
-};
-
-const errorMessage = computed(() => {
-  if (!props.error) return null;
-  const entry = ERROR_I18N[props.error] ?? ERROR_I18N.UnknownError!;
-  return i18n(entry[0], entry[1]);
-});
 </script>
 
 <template>
@@ -139,30 +120,6 @@ const errorMessage = computed(() => {
           </span>
         </Transition>
       </NButton>
-
-      <Transition name="fade" mode="out-in">
-        <span
-          v-if="isConnected && version"
-          key="ok"
-          class="section__feedback section__feedback--ok"
-        >
-          <NIcon :size="16"><CheckmarkCircleOutline /></NIcon>
-          {{
-            desktop?.product === 'motrix-next'
-              ? i18n('options_connection_success_motrix', 'Connected · Motrix Next')
-              : i18n('options_connection_success_prefix', 'Connected · Faster')
-          }}
-          <NTag size="small" round>v{{ version }}</NTag>
-        </span>
-        <span
-          v-else-if="error && error !== 'ApiCompatibilityError'"
-          key="err"
-          class="section__feedback section__feedback--err"
-        >
-          <NIcon :size="16"><CloseCircleOutline /></NIcon>
-          {{ errorMessage }}
-        </span>
-      </Transition>
     </div>
     <Transition name="fade" mode="out-in">
       <UnsupportedDesktop
@@ -188,23 +145,11 @@ const errorMessage = computed(() => {
   gap: 12px;
   flex-wrap: wrap;
 }
-.section__feedback {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-inline-end: auto;
-  order: -1;
-  font-size: 13px;
-}
 .section__hint {
   font-size: 12px;
   color: var(--muted);
 }
-.section__feedback--ok {
-  color: var(--success);
-}
-.section__hint--error,
-.section__feedback--err {
+.section__hint--error {
   color: var(--danger);
 }
 </style>

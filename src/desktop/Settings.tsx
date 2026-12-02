@@ -18,6 +18,7 @@ import {
   SettingsLayout,
   Switch,
   Textarea,
+  useToast,
 } from '@robert-stackflow/oneui'
 import {
   FolderOpen,
@@ -35,8 +36,10 @@ import { open, save as selectSavePath } from '@tauri-apps/plugin-dialog'
 import { getVersion } from '@tauri-apps/api/app'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { buildSettingsBackup, parseSettingsBackup } from '@shared/utils/settingsBackup'
+import { buildSystemConfigFromAppConfig } from '@shared/utils/systemConfig'
+import { needRestartKeys } from '@shared/configKeys'
 import { Ed2kSearch } from './Ed2kSearch'
-import { PROXY_SCOPE_OPTIONS } from '@shared/constants'
+import { PROXY_SCOPES, PROXY_SCOPE_OPTIONS } from '@shared/constants'
 import { LOCALE_CATALOG } from '@shared/localeCatalog'
 import {
   NUMERIC_CONFIG_CONSTRAINTS,
@@ -47,11 +50,12 @@ import {
 import englishMessages from '@shared/locales/en-US/messages.json'
 import chineseMessages from '@shared/locales/zh-CN/messages.json'
 import type { AppConfig, SystemProxyInfo } from '@shared/types'
+import { loadDesktopMessages, lookup } from './localization'
 import { errorText, invoke, saveConfig } from './native'
-import { settingsFields } from './settingsFields'
+import { settingsPageOrder, settingsPages, type SettingsPage } from './settingsFields'
 
 type Translate = (english: string, chinese: string) => string
-type Group = keyof typeof settingsFields
+type Group = SettingsPage
 type Props = {
   target?: 'extension' | null
   open: boolean
@@ -78,45 +82,6 @@ const groupIcons = {
   ed2k: <Radio />,
   advanced: <SlidersHorizontal />,
 }
-function topic(group: Group, key: string, t: Translate) {
-  switch (group) {
-    case 'general':
-      if (key.startsWith('clipboard')) return t('Clipboard', '剪贴板')
-      if (/notif/i.test(key)) return t('Notifications', '通知')
-      if (/update/i.test(key)) return t('Updates', '更新')
-      if (/window|tray|dock|login|closeBehavior|lightweight|resumeAll|showProgress/i.test(key))
-        return t('Window and startup', '窗口与启动')
-      return t('Appearance and language', '外观与语言')
-    case 'downloads':
-      if (/limit|schedule/i.test(key)) return t('Bandwidth', '带宽与限速')
-      if (
-        /share|sharing|delete|deletion|retention|clear|shutdown|postDownload|keepAwake|closeProgressOnComplete/i.test(
-          key,
-        )
-      )
-        return t('After downloading', '下载完成后')
-      if (/dir|location|category|categories|allocation/i.test(key)) return t('Storage', '文件存储')
-      return t('Transfer behavior', '传输行为')
-    case 'network':
-      return key.startsWith('proxy') ? t('Proxy', '代理') : t('Network requests', '网络请求')
-    case 'bt':
-      if (/blocklist/i.test(key)) return t('Peer blocklist', '节点屏蔽列表')
-      if (/tracker/i.test(key)) return 'Trackers'
-      if (/peer|port|transport|dht|connect|encryption|uploads/i.test(key)) return t('Peer connections', '节点连接')
-      return t('Torrent behavior', '种子下载')
-    case 'ed2k':
-      return /bootstrap|server|nodesDat/i.test(key)
-        ? t('Servers and bootstrap', '服务器与引导')
-        : t('Transfer and connections', '传输与连接')
-    case 'advanced':
-      return key.startsWith('extension')
-        ? t('Browser extension', '浏览器扩展')
-        : /rpc|remote/i.test(key)
-          ? t('Remote access', '远程访问')
-          : t('Diagnostics and rendering', '诊断与渲染')
-  }
-}
-const dictionaries = import.meta.glob('../shared/locales/*/messages.json', { import: 'default' })
 const choices: Record<string, string[]> = {
   theme: ['auto', 'light', 'dark'],
   taskCardMode: ['full', 'compact'],
@@ -131,10 +96,17 @@ const choices: Record<string, string[]> = {
   btEncryption: ['preferred', 'required', 'disabled'],
   btBlocklistScope: ['peers', 'peers-and-trackers', 'all'],
   magnetFileSelectionPolicy: ['prompt', 'manual', 'download-all'],
-  extensionDownloadBehavior: ['confirm', 'background', 'show'],
+  extensionDownloadBehavior: ['confirm', 'background', 'progress', 'show'],
+  'clipboard.downloadBehavior': ['confirm', 'progress'],
   extensionTorrentAction: ['open', 'save'],
   logLevel: ['trace', 'debug', 'info', 'warn', 'error', 'off'],
   aria2LogLevel: ['debug', 'info', 'notice', 'warn', 'error'],
+}
+const choiceMessagePrefixes: Partial<Record<string, string>> = {
+  extensionDownloadBehavior: 'preferences.extension-behavior-',
+  'clipboard.downloadBehavior': 'preferences.extension-behavior-',
+  extensionTorrentAction: 'preferences.extension-torrent-',
+  fileDeletionMode: 'preferences.file-deletion-mode-',
 }
 const optionLabels: Record<string, string> = {
   auto: '跟随系统',
@@ -172,9 +144,6 @@ const optionLabels: Record<string, string> = {
 }
 
 const preferredLabels: Record<string, [string, string]> = {
-  closeBehavior: ['When closing the window', '关闭窗口时'],
-  notifyOnStart: ['Notify when a download starts', '下载开始时通知'],
-  notifyOnComplete: ['Notify when a download finishes', '下载完成时通知'],
   'clipboard.types': ['Clipboard link types', '剪贴板链接类型'],
   deleteFilesWhenSkipConfirm: ['Also delete files if skipping confirmation', '跳过确认时同时删除文件'],
   newTaskStartPaused: ['Create downloads paused', '新任务默认暂停'],
@@ -185,7 +154,6 @@ const preferredLabels: Record<string, [string, string]> = {
   maxUploadLimit: ['Per-task upload speed limit', '单任务上传限速'],
   speedScheduleEnabled: ['Schedule speed limits', '按时段限速'],
   fileCategories: ['File categories', '文件分类规则'],
-  'proxy.mode': ['Proxy mode', '代理模式'],
   'proxy.server': ['Proxy address', '代理地址'],
   'proxy.scope': ['Proxy scope', '代理范围'],
   enableUpnp: ['Enable UPnP', '启用 UPnP'],
@@ -223,19 +191,11 @@ const collectionColumns: Record<string, ListColumn[]> = {
   ],
 }
 
-function lookup(messages: unknown, label: string): string | undefined {
-  let value = messages
-  for (const segment of label.split('.')) {
-    if (typeof value !== 'object' || value === null) return undefined
-    value = (value as Item)[segment]
-  }
-  return typeof value === 'string' && !value.includes('{') ? value : undefined
-}
-
 function getField(config: AppConfig, key: string): FieldValue {
   const [head, tail] = key.split('.')
   if (key === 'sharingMode') return config.keepSharing ? 'always' : 'limits'
   if (key === 'closeBehavior') return config.quitOnClose ? 'quit' : config.minimizeToTrayOnClose ? 'tray' : 'ask'
+  if (key === 'clipboard.downloadBehavior') return config.clipboard.autoDownload ? 'progress' : 'confirm'
   return tail ? (config[head] as Item | undefined)?.[tail] : config[head]
 }
 
@@ -243,6 +203,8 @@ function updateField(config: AppConfig, key: string, value: FieldValue): AppConf
   if (key === 'sharingMode') return { ...config, keepSharing: value === 'always' }
   if (key === 'closeBehavior')
     return { ...config, quitOnClose: value === 'quit', minimizeToTrayOnClose: value === 'tray' }
+  if (key === 'clipboard.downloadBehavior')
+    return { ...config, clipboard: { ...config.clipboard, autoDownload: value === 'progress' } }
   const [head, tail] = key.split('.')
   return { ...config, [head]: tail ? { ...(config[head] as Item), [tail]: value } : value }
 }
@@ -522,7 +484,7 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
   const [saving, setSaving] = useState(false)
   const [revealSecrets, setRevealSecrets] = useState(false)
   const [error, setError] = useState('')
-  const [feedback, setFeedback] = useState('')
+  const toast = useToast()
   const [activity, setActivity] = useState('')
   const [actionConfirmation, setActionConfirmation] = useState<{
     title: string
@@ -532,12 +494,9 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
   const locale = config.locale === 'auto' ? navigator.language : config.locale
   useEffect(() => {
     let current = true
-    const match = LOCALE_CATALOG.find(({ code }) => code.toLowerCase() === locale.toLowerCase())
-    const load = match && dictionaries['../shared/locales/' + match.code + '/messages.json']
-    if (load)
-      void load().then((value) => {
-        if (current) setMessages(value)
-      })
+    void loadDesktopMessages(locale)?.then((value) => {
+      if (current) setMessages(value)
+    })
     return () => {
       current = false
     }
@@ -553,9 +512,11 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
   }
   function label(key: string, legacy: string) {
     const custom = preferredLabels[key]
-    return custom
-      ? t(...custom)
-      : lookup(messages, legacy) || lookup(englishMessages, legacy) || key.replace(/([a-z])([A-Z])/g, '$1 $2')
+    return custom ? t(...custom) : settingText(legacy) || key.replace(/([a-z])([A-Z])/g, '$1 $2')
+  }
+  function settingText(key?: string) {
+    if (!key) return undefined
+    return lookup(messages, key) || lookup(englishMessages, key)
   }
   function options(key: string): Choice[] | null {
     if (key === 'locale')
@@ -580,24 +541,29 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
                 ? t('Off', '关闭')
                 : value + ' ' + t('hours', '小时'),
       }))
-    return choices[key]?.map((value) => ({ value, label: t(value, optionLabels[value] ?? value) })) ?? null
+    return (
+      choices[key]?.map((value) => ({
+        value,
+        label:
+          (choiceMessagePrefixes[key] && settingText(choiceMessagePrefixes[key] + value)) ||
+          t(value, optionLabels[value] ?? value),
+      })) ?? null
+    )
   }
   function change(key: string, value: FieldValue) {
     setInvalidKey('')
     setError('')
-    setFeedback('')
     setDraft((previous) => updateField(previous, key, value))
   }
   async function run(labelText: string, action: () => Promise<unknown>, commandFeedback = true) {
     if (activity) return
     setActivity(labelText)
     setError('')
-    setFeedback('')
     try {
       await action()
-      if (commandFeedback) setFeedback(labelText + t(' completed.', '已完成。'))
+      if (commandFeedback) toast(labelText + t(' completed.', '已完成。'), 'success')
     } catch (failure) {
-      setError(errorText(failure))
+      toast(errorText(failure), 'error')
     } finally {
       setActivity('')
     }
@@ -606,18 +572,20 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
   async function detectProxy() {
     const proxy = await invoke<SystemProxyInfo | null>('get_system_proxy')
     if (!proxy) {
-      setFeedback(t('No system proxy detected.', '没有检测到系统代理。'))
+      toast(t('No system proxy detected.', '没有检测到系统代理。'), 'info')
       return
     }
     if (proxy.isSocks) {
-      setFeedback(t('The system proxy uses SOCKS.', '系统代理使用 SOCKS。'))
+      toast(t('The system proxy uses SOCKS.', '系统代理使用 SOCKS。'), 'info')
       return
     }
     setDraft((previous) => ({
       ...previous,
       proxy: { ...previous.proxy, server: proxy.server, bypass: proxy.bypass, mode: 'manual' },
     }))
-    setFeedback(t('System proxy copied to the form.', '已把系统代理填入表单。'))
+    setTab('network')
+    setSearch('')
+    toast(t('System proxy copied to the form.', '已把系统代理填入表单。'), 'success')
   }
 
   async function exportBackup() {
@@ -628,22 +596,24 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
     if (!path) return
     const content = JSON.stringify(buildSettingsBackup(config, await getVersion()), null, 2)
     await invoke('write_settings_backup_file', { path, content })
-    setFeedback(t('Backup saved.', '设置备份已保存。'))
+    toast(t('Backup saved.', '设置备份已保存。'), 'success')
   }
 
   async function importBackup() {
     const path = await open({ multiple: false, filters: [{ name: 'JSON', extensions: ['json'] }] })
     if (typeof path !== 'string') return
     setDraft(parseSettingsBackup(await invoke<string>('read_settings_backup_file', { path })))
-    setFeedback(t('Review the imported preferences, then save.', '请检查导入的设置，然后保存。'))
+    toast(t('Review the imported preferences, then save.', '请检查导入的设置，然后保存。'), 'info')
   }
 
   async function save() {
     const issues = validateAppConfigCandidate(draft)
     if (!draft.dir.trim() || issues.length) {
       const path = !draft.dir.trim() ? 'dir' : issues[0].path
-      const group = configuredGroups.find(([, fields]) => fields.some(([key]) => key === path))
-      setTab(group?.[0] ?? tab)
+      const group = settingsPageOrder.find((page) =>
+        settingsPages[page].some((section) => section.fields.some(([key]) => key === path)),
+      )
+      setTab(group ?? tab)
       setSearch('')
       setInvalidKey(path)
       requestAnimationFrame(() => {
@@ -659,47 +629,46 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
       )
       return
     }
+    let persisted = retryApply
     setSaving(true)
     setError('')
     try {
       await saveConfig(draft, () => {
+        persisted = true
         setRetryApply(true)
       })
       if (retryApply || draft.logLevel !== config.logLevel) await invoke('set_app_log_level', { level: draft.logLevel })
-      if (retryApply || draft.extensionApiPort !== config.extensionApiPort)
+      if (
+        retryApply ||
+        draft.extensionApiPort !== config.extensionApiPort ||
+        draft.allowRemoteAccess !== config.allowRemoteAccess
+      )
         await invoke('restart_http_api', { port: draft.extensionApiPort })
       if (retryApply || draft.openAtLogin !== config.openAtLogin)
-        await invoke('sync_autostart', { enabled: draft.openAtLogin })
+        await invoke('set_autostart', { enabled: draft.openAtLogin })
+      if (restartEngine) await invoke('engine_restart', { cause: 'settingsChange' })
       setRetryApply(false)
-      setFeedback('')
       setInvalidKey('')
       onSave(draft)
       onClose()
+      toast(t('Settings saved', '设置已保存'), 'success')
     } catch (failure) {
-      setError(errorText(failure))
+      const prefix = persisted
+        ? t('Preferences saved. Retry applying changes.', '设置已写入，请重试应用更改。') + ' '
+        : ''
+      toast(prefix + errorText(failure), 'error')
     } finally {
       setSaving(false)
     }
   }
 
-  const configuredGroups = Object.entries(settingsFields) as [Group, readonly (readonly [string, string])[]][]
-  const term = search.trim().toLocaleLowerCase()
-  const results = configuredGroups
-    .map(([group, fields]) => ({
-      group,
-      fields: fields.filter(
-        ([key, legacy]) =>
-          !search.trim() ||
-          [key, label(key, legacy), labels[group], topic(group, key, t)].some((value) =>
-            value.toLocaleLowerCase().includes(term),
-          ),
-      ),
-    }))
-    .filter(({ group, fields }) => fields.length && (search.trim() || group === tab))
-
   function fieldControl(key: string, title: string) {
     const current = getField(draft, key)
     const available = options(key)
+    if (available && (key === 'extensionDownloadBehavior' || key === 'clipboard.downloadBehavior'))
+      return (
+        <Select label={title} value={String(current)} options={available} onChange={(value) => change(key, value)} />
+      )
     if (available)
       return (
         <Combobox
@@ -727,7 +696,9 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
     if (key === 'proxy.scope')
       return (
         <div className="settings-checks">
-          {PROXY_SCOPE_OPTIONS.map((entry) => (
+          {PROXY_SCOPE_OPTIONS.filter(
+            (entry) => draft.proxy.mode !== 'system' || entry !== PROXY_SCOPES.BITTORRENT,
+          ).map((entry) => (
             <Checkbox
               key={entry}
               label={lookup(messages, 'preferences.proxy-scope-' + entry) || entry}
@@ -832,7 +803,7 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
                 .then((path) => {
                   if (typeof path === 'string') change(key, path)
                 })
-                .catch((failure) => setError(errorText(failure)))
+                .catch((failure) => toast(errorText(failure), 'error'))
             }
           >
             <FolderOpen size={16} />
@@ -868,16 +839,16 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
     )
   }
 
-  const actions: Partial<
-    Record<Group, { label: string; action: () => Promise<unknown>; dangerous?: boolean; report?: boolean }[]>
+  const actions: Record<
+    string,
+    { label: string; action: () => Promise<unknown>; dangerous?: boolean; report?: boolean }[] | undefined
   > = {
-    general: [
+    backups: [
       { label: t('Export settings', '导出设置'), action: exportBackup, report: false },
       { label: t('Import settings', '导入设置'), action: importBackup, report: false },
     ],
-    network: [{ label: t('Detect system proxy', '检测系统代理'), action: detectProxy, report: false }],
-    bt: [{ label: t('Sync peer blocklist', '同步节点黑名单'), action: () => invoke('sync_bt_peer_blocklist') }],
-    ed2k: [
+    blocklist: [{ label: t('Sync peer blocklist', '同步节点黑名单'), action: () => invoke('sync_bt_peer_blocklist') }],
+    'ed2k-bootstrap': [
       {
         label: t('Sync bootstrap files', '同步引导文件'),
         action: () =>
@@ -888,16 +859,21 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
           }),
       },
     ],
-    advanced: [
+    engine: [
       {
         label: t('Copy engine configuration path', '复制引擎配置路径'),
         action: async () => writeText(await invoke<string>('get_engine_conf_path')),
       },
+    ],
+    database: [
       {
         label: t('Check history database', '检查历史数据库'),
-        action: async () => setFeedback(await invoke<string>('history_check_integrity')),
+        action: async () => toast(await invoke<string>('history_check_integrity')),
         report: false,
       },
+      { label: t('Reset history database', '重置历史数据库'), action: () => invoke('database_reset'), dangerous: true },
+    ],
+    logs: [
       {
         label: t('Export diagnostic logs', '导出诊断日志'),
         action: async () => {
@@ -907,21 +883,46 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
           })
           if (path) {
             await invoke('export_diagnostic_logs', { savePath: path })
-            setFeedback(t('Diagnostic file saved.', '诊断文件已保存。'))
+            toast(t('Diagnostic file saved.', '诊断文件已保存。'), 'success')
           }
         },
         report: false,
       },
       { label: t('Clear log file', '清空日志'), action: () => invoke('clear_log_file'), dangerous: true },
-      { label: t('Reset history database', '重置历史数据库'), action: () => invoke('database_reset'), dangerous: true },
     ],
   }
 
-  const matchingActions = search.trim()
-    ? Object.values(actions)
-        .flat()
-        .filter((item) => item.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
-    : actions[tab] || []
+  const term = search.trim().toLocaleLowerCase()
+  const currentPlatform = platform()
+  const previousEngine = buildSystemConfigFromAppConfig(config)
+  const nextEngine = buildSystemConfigFromAppConfig(draft)
+  const restartEngine =
+    draft.aria2LogLevel !== config.aria2LogLevel ||
+    needRestartKeys.some((key) => nextEngine[key] !== previousEngine[key])
+  const detectProxyLabel = settingText('preferences.detect-system-proxy') ?? t('Detect system proxy', '检测系统代理')
+  const matches = (value?: string) => value?.toLocaleLowerCase().includes(term) ?? false
+  const results = (term ? settingsPageOrder : [tab]).flatMap((group) =>
+    settingsPages[group]
+      .map((section) => {
+        const title = settingText(section.title) ?? section.id
+        const wholeSection = !term || matches(title) || matches(labels[group])
+        const fields = section.fields.filter(([key, legacy, hint]) => {
+          if (currentPlatform !== 'linux' && key === 'hardwareRendering') return false
+          if (currentPlatform !== 'macos' && (key === 'dockBadgeSpeed' || key === 'hideDockOnMinimize')) return false
+          if (currentPlatform === 'linux' && key === 'showProgressBar') return false
+          if (key === 'deleteFilesWhenSkipConfirm' && !draft.noConfirmBeforeDeleteTask) return false
+          if (section.id === 'proxy' && key !== 'proxy.mode') {
+            if (draft.proxy.mode === 'direct') return false
+            if (draft.proxy.mode === 'system' && key !== 'proxy.scope') return false
+          }
+          return wholeSection || matches(key) || matches(label(key, legacy)) || matches(settingText(hint))
+        })
+        const sectionActions = (actions[section.id] ?? []).filter((item) => wholeSection || matches(item.label))
+        const canDetectProxy = section.id === 'proxy' && (wholeSection || matches(detectProxyLabel))
+        return { id: section.id, group, title, fields, actions: sectionActions, canDetectProxy }
+      })
+      .filter((section) => section.fields.length || section.actions.length || section.canDetectProxy),
+  )
   return (
     <Dialog
       open={visible}
@@ -943,18 +944,13 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
       footer={
         <div className="settings-actions button-row">
           <span className={error ? 'form-error' : 'settings-feedback'} role={error ? 'alert' : 'status'}>
-            {error
-              ? (retryApply
-                  ? t('Preferences saved. Retry applying changes.', '设置已写入，请重试应用更改。') + ' '
-                  : '') + error
-              : feedback || (dirty ? t('Unsaved changes', '有未保存的修改') : '')}
+            {error || (!retryApply && dirty ? t('Unsaved changes', '有未保存的修改') : '')}
           </span>
           <Button
             variant="secondary"
             disabled={!dirty || saving || retryApply}
             onClick={() => {
               setDraft(config)
-              setFeedback('')
               setInvalidKey('')
               setError('')
             }}
@@ -963,7 +959,11 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
           </Button>
           <Button variant="primary" loading={saving} disabled={!dirty || Boolean(activity)} onClick={() => void save()}>
             <Save size={15} />
-            {retryApply ? t('Retry applying', '重试应用') : t('Save settings', '保存设置')}
+            {retryApply
+              ? t('Retry applying', '重试应用')
+              : restartEngine
+                ? t('Save and restart engine', '保存并重启引擎')
+                : t('Save settings', '保存设置')}
           </Button>
         </div>
       }
@@ -972,13 +972,14 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
         <SettingsLayout
           value={tab}
           onChange={(value) => {
-            setTab(value as Group)
+            const group = settingsPageOrder.find((page) => page === value)
+            if (group) setTab(group)
             setSearch('')
           }}
           groups={[
             {
               id: 'settings',
-              items: configuredGroups.map(([group]) => ({
+              items: settingsPageOrder.map((group) => ({
                 value: group,
                 label: labels[group],
                 icon: groupIcons[group],
@@ -987,22 +988,42 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
           ]}
         >
           <div className="settings-content" ref={scrollArea}>
-            {results.flatMap(({ group, fields }) => {
-              const sections = new Map<string, typeof fields>()
-              for (const field of fields) {
-                const title = topic(group, field[0], t)
-                const section = sections.get(title)
-                if (section) section.push(field)
-                else sections.set(title, [field])
-              }
-              return Array.from(sections, ([title, rows]) => (
-                <Section key={group + title} title={term ? labels[group] + ' · ' + title : title}>
+            {results.map(({ id, group, title, fields, actions: sectionActions, canDetectProxy }) => (
+              <Section
+                key={id}
+                title={term ? labels[group] + ' · ' + title : title}
+                aside={
+                  canDetectProxy && (
+                    <Button
+                      size="small"
+                      variant="secondary"
+                      disabled={Boolean(activity)}
+                      loading={activity === detectProxyLabel}
+                      onClick={() => void run(detectProxyLabel, detectProxy, false)}
+                    >
+                      {detectProxyLabel}
+                    </Button>
+                  )
+                }
+              >
+                {!!fields.length && (
                   <SettingsCard>
-                    {rows.map(([key, legacy]) => {
+                    {fields.map(([key, legacy, hint]) => {
                       const name = label(key, legacy)
                       return (
                         <div key={key} data-setting-key={key} aria-invalid={invalidKey === key || undefined}>
-                          <SettingRow title={name} description={invalidKey === key ? error : undefined}>
+                          <SettingRow
+                            title={name}
+                            description={
+                              invalidKey === key
+                                ? error
+                                : settingText(
+                                    key === 'proxy.mode' && draft.proxy.mode === 'system'
+                                      ? 'preferences.proxy-source-system-hint'
+                                      : hint,
+                                  )
+                            }
+                          >
                             {fieldControl(key, name)}
                           </SettingRow>
                           {key === 'taskNotification' && visible && (
@@ -1017,29 +1038,29 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
                       )
                     })}
                   </SettingsCard>
-                </Section>
-              ))
-            })}
-            {matchingActions.length > 0 && (
-              <div className="settings-extra-actions">
-                {matchingActions.map((item) => (
-                  <Button
-                    key={item.label}
-                    variant={item.dangerous ? 'ghost' : 'secondary'}
-                    disabled={Boolean(activity)}
-                    loading={activity === item.label}
-                    onClick={() => {
-                      if (item.dangerous) setActionConfirmation({ title: item.label, action: item.action })
-                      else void run(item.label, item.action, item.report !== false)
-                    }}
-                  >
-                    {item.label}
-                  </Button>
-                ))}
-              </div>
-            )}
-            {tab === 'ed2k' && !search && <Ed2kSearch config={config} text={t} />}
-            {!results.length && !matchingActions.length && (
+                )}
+                {!!sectionActions.length && (
+                  <div className="settings-extra-actions">
+                    {sectionActions.map((item) => (
+                      <Button
+                        key={item.label}
+                        variant={item.dangerous ? 'ghost' : 'secondary'}
+                        disabled={Boolean(activity)}
+                        loading={activity === item.label}
+                        onClick={() => {
+                          if (item.dangerous) setActionConfirmation({ title: item.label, action: item.action })
+                          else void run(item.label, item.action, item.report !== false)
+                        }}
+                      >
+                        {item.label}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                {id === 'ed2k-search' && !term && <Ed2kSearch config={config} text={t} />}
+              </Section>
+            ))}
+            {!results.length && (
               <Placeholder variant="search" title={t('No matching settings', '没有匹配的设置')}>
                 <Button size="small" variant="ghost" onClick={() => setSearch('')}>
                   {t('Clear search', '清除搜索')}

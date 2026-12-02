@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "Αντιγραφή"
   },
+  "clipboard_copied": {
+    "message": "Ο σύνδεσμος αντιγράφηκε"
+  },
+  "clipboard_copy_failed": {
+    "message": "Αποτυχία αντιγραφής του συνδέσμου"
+  },
   "popup_select_resources": {
     "message": "Επιλογή πόρων",
     "description": "Toggle selection of media resources in the toolbar popup"

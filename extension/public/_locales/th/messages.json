@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "คัดลอก"
   },
+  "clipboard_copied": {
+    "message": "คัดลอกลิงก์แล้ว"
+  },
+  "clipboard_copy_failed": {
+    "message": "คัดลอกลิงก์ไม่ได้"
+  },
   "popup_select_resources": {
     "message": "เลือกทรัพยากร",
     "description": "Toggle selection of media resources in the toolbar popup"

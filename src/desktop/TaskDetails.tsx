@@ -10,6 +10,7 @@ import {
   Select,
   SidebarNavigation,
   Textarea,
+  useToast,
 } from '@robert-stackflow/oneui'
 import { TransferRecord } from './TransferRecord'
 import { DownloadProgressBar, formatPieceSize } from './DownloadProgressBar'
@@ -212,15 +213,17 @@ export function TaskDetails({
     }
   }, [initial.gid, savedOptions, tab])
 
-  async function act(action: () => Promise<unknown>, done = false) {
+  const toast = useToast()
+  async function act(action: () => Promise<unknown>, done = false, message?: string) {
     if (working) return
     setWorking(true)
     setError('')
     try {
       await action()
       if (done) onClose()
+      if (message) toast(message, { id: 'clipboard', tone: 'success' })
     } catch (failure) {
-      setError(errorText(failure))
+      toast(errorText(failure), 'error')
     } finally {
       setWorking(false)
     }
@@ -378,7 +381,9 @@ export function TaskDetails({
                         <IconButton
                           size="small"
                           label={t('Copy task ID', '复制任务 ID')}
-                          onClick={() => void act(() => writeText(task.gid))}
+                          onClick={() =>
+                            void act(() => writeText(task.gid), false, t('Task ID copied', '任务 ID 已复制'))
+                          }
                         >
                           <Copy size={14} />
                         </IconButton>
@@ -414,7 +419,7 @@ export function TaskDetails({
                         <IconButton
                           size="small"
                           label={t('Copy source', '复制链接')}
-                          onClick={() => void act(() => copyTaskLink(source))}
+                          onClick={() => void act(() => copyTaskLink(source), false, t('Link copied', '已复制链接'))}
                         >
                           <Copy size={14} />
                         </IconButton>
@@ -442,7 +447,13 @@ export function TaskDetails({
                               <IconButton
                                 size="small"
                                 label={t('Copy error', '复制错误')}
-                                onClick={() => void act(() => writeText(task.errorMessage || ''))}
+                                onClick={() =>
+                                  void act(
+                                    () => writeText(task.errorMessage || ''),
+                                    false,
+                                    t('Error details copied', '错误详情已复制'),
+                                  )
+                                }
                               >
                                 <Copy size={14} />
                               </IconButton>

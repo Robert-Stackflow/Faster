@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "कॉपी करें"
   },
+  "clipboard_copied": {
+    "message": "लिंक कॉपी हुआ"
+  },
+  "clipboard_copy_failed": {
+    "message": "लिंक कॉपी नहीं हो सका"
+  },
   "popup_select_resources": {
     "message": "संसाधन चुनें",
     "description": "Toggle selection of media resources in the toolbar popup"

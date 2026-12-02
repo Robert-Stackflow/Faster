@@ -27,7 +27,8 @@ use crate::error::AppError;
 pub const PROGRESS_PREFIX: &str = "download-progress-";
 const SIZES: &str = "download-window-sizes.json";
 const PROGRESS_SIZE: &str = "progress";
-const PROGRESS_MIN_HEIGHT: f64 = 188.0;
+const MIN_CONTENT_HEIGHT: f64 = 188.0;
+const ADD_INITIAL_HEIGHT: f64 = 380.0;
 
 fn restore_size(app: &AppHandle, key: &str, config: &mut tauri::utils::config::WindowConfig) {
     if let Some([width, height]) = app
@@ -121,7 +122,7 @@ pub(super) fn open_progress(
     config.width = 568.0;
     config.height = 344.0;
     config.min_width = Some(340.0);
-    config.min_height = Some(PROGRESS_MIN_HEIGHT);
+    config.min_height = Some(MIN_CONTENT_HEIGHT);
     config.decorations = false;
     config.center = true;
     config.resizable = true;
@@ -162,12 +163,19 @@ pub fn progress_window_tasks(window: WebviewWindow) -> Result<Vec<ProgressTask>,
 
 #[tauri::command]
 pub fn progress_window_fit(window: WebviewWindow, height: f64) -> Result<(), AppError> {
-    if !window.label().starts_with(PROGRESS_PREFIX) || !height.is_finite() || height < 0.0 {
+    if !window.label().starts_with(PROGRESS_PREFIX) {
+        return Err(AppError::InvalidInput("Invalid progress window".into()));
+    }
+    fit_content_height(&window, height)
+}
+
+fn fit_content_height(window: &WebviewWindow, height: f64) -> Result<(), AppError> {
+    if !height.is_finite() || height < 0.0 {
         return Err(AppError::InvalidInput(
-            "Invalid progress window height".into(),
+            "Invalid download window height".into(),
         ));
     }
-    let window_error = |error: tauri::Error| AppError::Io(format!("progress window: {error}"));
+    let window_error = |error: tauri::Error| AppError::Io(format!("download window: {error}"));
     if window.is_minimized().map_err(window_error)?
         || window.is_maximized().map_err(window_error)?
         || window.is_fullscreen().map_err(window_error)?
@@ -178,20 +186,39 @@ pub fn progress_window_fit(window: WebviewWindow, height: f64) -> Result<(), App
     let inner = window.inner_size().map_err(window_error)?;
     let outer = window.outer_size().map_err(window_error)?;
     let chrome = outer.height.saturating_sub(inner.height);
-    let monitor = match window.current_monitor().map_err(window_error)? {
+    let hidden_add = window.label() == LABEL && !window.is_visible().unwrap_or(false);
+    let opening_monitor = hidden_add
+        .then(|| {
+            let app = window.app_handle();
+            main_in_view(app)
+                .and_then(|main| main.current_monitor().ok().flatten())
+                .or_else(|| pointer_monitor(app))
+        })
+        .flatten();
+    let monitor = match opening_monitor.or(window.current_monitor().map_err(window_error)?) {
         Some(monitor) => Some(monitor),
         None => window.primary_monitor().map_err(window_error)?,
     };
     let maximum = monitor.as_ref().map_or(u32::MAX, |monitor| {
         monitor.work_area().size.height.saturating_sub(chrome)
     });
-    let target = progress_content_height(height, scale, maximum);
+    let target = content_height(height, scale, maximum);
     if inner.height == target {
         return Ok(());
     }
-    window
-        .set_size(PhysicalSize::new(inner.width, target))
-        .map_err(window_error)?;
+    let size = PhysicalSize::new(inner.width, target);
+    #[cfg(target_os = "macos")]
+    if window.label() == LABEL {
+        let logical = size.to_logical::<f64>(scale);
+        motion::fit(window, logical.width, logical.height);
+    } else {
+        window.set_size(size).map_err(window_error)?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    window.set_size(size).map_err(window_error)?;
+    if hidden_add {
+        return Ok(());
+    }
     if let (Some(monitor), Ok(position)) = (monitor, window.outer_position()) {
         let area = monitor.work_area();
         let outer = PhysicalSize::new(outer.width, target.saturating_add(chrome));
@@ -203,8 +230,8 @@ pub fn progress_window_fit(window: WebviewWindow, height: f64) -> Result<(), App
     Ok(())
 }
 
-fn progress_content_height(height: f64, scale: f64, maximum: u32) -> u32 {
-    ((height.max(PROGRESS_MIN_HEIGHT) * scale).ceil() as u32).min(maximum.max(1))
+fn content_height(height: f64, scale: f64, maximum: u32) -> u32 {
+    ((height.max(MIN_CONTENT_HEIGHT) * scale).ceil() as u32).min(maximum.max(1))
 }
 
 #[cfg(target_os = "macos")]
@@ -369,37 +396,12 @@ fn stack_over_main(app: &AppHandle, window: &WebviewWindow) {
     }
 }
 
-/// Gives the window's content `width` × `height` logical pixels, keeping its
-/// top edge. On macOS the window frames its content without a margin and
-/// follows it frame by frame, together with its entrance (`motion.rs`).
-pub fn fit(app: &AppHandle, width: f64, height: f64) -> Result<(), AppError> {
+/// Fits the add window's content without changing the user's window width.
+pub fn fit(app: &AppHandle, height: f64) -> Result<(), AppError> {
     let window = app
         .get_webview_window(LABEL)
         .ok_or_else(|| AppError::NotFound("add window".into()))?;
-    #[cfg(target_os = "macos")]
-    motion::fit(&window, width, height);
-    #[cfg(not(target_os = "macos"))]
-    {
-        window
-            .set_size(tauri::LogicalSize::new(width, height))
-            .map_err(|error| AppError::Io(format!("add window: {error}")))?;
-        if window.is_visible().unwrap_or(false) {
-            if let (Ok(position), Ok(size), Ok(Some(monitor))) = (
-                window.outer_position(),
-                window.outer_size(),
-                window.current_monitor(),
-            ) {
-                let area = monitor.work_area();
-                let target = clamped(position, size, area.position, area.size);
-                if target != position {
-                    window
-                        .set_position(target)
-                        .map_err(|error| AppError::Io(format!("add window: {error}")))?;
-                }
-            }
-        }
-    }
-    Ok(())
+    fit_content_height(&window, height)
 }
 
 /// Lets the window move away before it is put away: on macOS the window
@@ -609,9 +611,8 @@ fn open(app: &AppHandle, source: &'static str) {
 fn window_config(app: &AppHandle) -> tauri::Result<tauri::utils::config::WindowConfig> {
     let mut config = secondary_window_config(app, LABEL)?;
     config.width = 640.0;
-    config.height = 460.0;
     config.min_width = Some(340.0);
-    config.min_height = Some(188.0);
+    config.min_height = Some(MIN_CONTENT_HEIGHT);
     config.center = true;
     config.decorations = false;
     config.transparent = false;
@@ -621,6 +622,7 @@ fn window_config(app: &AppHandle) -> tauri::Result<tauri::utils::config::WindowC
     config.hidden_title = false;
     config.traffic_light_position = None;
     restore_size(app, LABEL, &mut config);
+    config.height = ADD_INITIAL_HEIGHT;
     Ok(config)
 }
 
@@ -767,16 +769,16 @@ fn abandon(state: &AddWindowState, generation: u64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        abandon, attach, centered, clamped, detach, progress_content_height, AddWindowInputs,
-        AddWindowState,
+        abandon, attach, centered, clamped, content_height, detach, AddWindowInputs, AddWindowState,
     };
     use tauri::{PhysicalPosition, PhysicalSize};
 
     #[test]
-    fn progress_height_fits_content_and_respects_monitor_limits() {
-        assert_eq!(progress_content_height(224.0, 1.25, 800), 280);
-        assert_eq!(progress_content_height(162.0, 1.25, 800), 235);
-        assert_eq!(progress_content_height(850.0, 1.25, 720), 720);
+    fn height_fits_collapsed_and_expanded_content_within_the_monitor() {
+        assert_eq!(content_height(224.0, 1.25, 800), 280);
+        assert_eq!(content_height(386.0, 1.25, 800), 483);
+        assert_eq!(content_height(162.0, 1.25, 800), 235);
+        assert_eq!(content_height(850.0, 1.25, 720), 720);
     }
 
     fn links(values: &[&str]) -> AddWindowInputs {

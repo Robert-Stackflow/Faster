@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Badge, Button, Input, NumberInput, Section, SettingsCard } from '@robert-stackflow/oneui'
+import { Badge, Button, Input, NumberInput, SettingsCard } from '@robert-stackflow/oneui'
 import { ArrowDownToLine, Search } from 'lucide-react'
 import type { AppConfig, Ed2kSearchResult, Ed2kSearchResults } from '@shared/types'
 import { bytes, errorText, invoke } from './native'
@@ -51,68 +51,66 @@ export function Ed2kSearch({
   }
 
   return (
-    <Section title={t('Search eD2k', '搜索 eD2k')}>
-      <SettingsCard>
-        <form className="ed2k-search" onSubmit={(event) => void search(event)}>
-          <Input
-            label={t('Search keyword', '关键词')}
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
-            required
-          />
-          <NumberInput
-            nullable
-            label={t('Minimum sources', '最少来源数')}
-            min={0}
-            value={minimum ? Number(minimum) : null}
-            onChange={(value) => setMinimum(value === null ? '' : String(value))}
-          />
-          <div className="button-row">
-            <Button variant="primary" type="submit" disabled={!keyword.trim() || status === 'running'}>
-              <Search size={15} />
-              {t('Search', '搜索')}
+    <SettingsCard>
+      <form className="ed2k-search" onSubmit={(event) => void search(event)}>
+        <Input
+          label={t('Search keyword', '关键词')}
+          value={keyword}
+          onChange={(event) => setKeyword(event.target.value)}
+          required
+        />
+        <NumberInput
+          nullable
+          label={t('Minimum sources', '最少来源数')}
+          min={0}
+          value={minimum ? Number(minimum) : null}
+          onChange={(value) => setMinimum(value === null ? '' : String(value))}
+        />
+        <div className="button-row">
+          <Button variant="primary" type="submit" disabled={!keyword.trim() || status === 'running'}>
+            <Search size={15} />
+            {t('Search', '搜索')}
+          </Button>
+          {status === 'running' && (
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => {
+                active.current?.abort()
+                setStatus('complete')
+              }}
+            >
+              {t('Cancel', '取消')}
             </Button>
-            {status === 'running' && (
-              <Button
-                variant="secondary"
-                type="button"
-                onClick={() => {
-                  active.current?.abort()
-                  setStatus('complete')
-                }}
-              >
-                {t('Cancel', '取消')}
-              </Button>
-            )}
-          </div>
-        </form>
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-        {status === 'complete' && results.length === 0 && !error && <p>{t('No results.', '没有找到结果。')}</p>}
-        {results.map((result, index) => (
-          <div className="ed2k-result" key={result.hash ?? index}>
-            <span className="wrap-text">{result.name || result.ed2kLink}</span>
-            <Badge>{bytes(result.length || 0, config.iecSizeUnits)}</Badge>
-            {result.ed2kLink && (
-              <Button
-                size="small"
-                variant="secondary"
-                onClick={() =>
-                  void invoke('add_window_open', {
-                    batch: { links: [result.ed2kLink] },
-                  }).catch((failure) => setError(errorText(failure)))
-                }
-              >
-                <ArrowDownToLine size={15} />
-                {t('Download', '下载')}
-              </Button>
-            )}
-          </div>
-        ))}
-      </SettingsCard>
-    </Section>
+          )}
+        </div>
+      </form>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {status === 'complete' && results.length === 0 && !error && <p>{t('No results.', '没有找到结果。')}</p>}
+      {results.map((result, index) => (
+        <div className="ed2k-result" key={result.hash ?? index}>
+          <span className="wrap-text">{result.name || result.ed2kLink}</span>
+          <Badge>{bytes(result.length || 0, config.iecSizeUnits)}</Badge>
+          {result.ed2kLink && (
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() =>
+                void invoke('add_window_open', {
+                  batch: { links: [result.ed2kLink] },
+                }).catch((failure) => setError(errorText(failure)))
+              }
+            >
+              <ArrowDownToLine size={15} />
+              {t('Download', '下载')}
+            </Button>
+          )}
+        </div>
+      ))}
+    </SettingsCard>
   )
 }

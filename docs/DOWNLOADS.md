@@ -22,7 +22,10 @@ browser HTTP submissions run in Rust without requiring a mounted WebView.
 
 ## Output names
 
-The editable name is one basename: native submission rejects paths, separators,
+Edit the file name directly in its row in **New download**. The menu beside a
+single file opens the link editor or copies the link. The window fits the visible
+content as the link editor and advanced options open or close. Clear the name to restore
+the suggestion. The editable name is one basename: native submission rejects paths, separators,
 reserved names and control characters. The save directory remains a separate input.
 The dialog displays browser metadata or the URL name without making it an explicit
 override. For HTTP downloads whose size the browser did not report, the dialog asks
@@ -137,7 +140,9 @@ add dialog for review. The browser keeps its original page and downloads.
 `GET /tasks` lists unfinished tasks in queue order and the ten latest finished
 ones with the global statistics; `POST /tasks/{gid}/pause` and `…/resume` control
 one task, and `…/reveal` shows its file, or its folder, on the desktop. These serve
-the extension popup.
+the extension popup. The desktop's Browser Extension dialog uses authenticated
+Connector requests to `/tasks` and `/stat` to show recent connections by browser.
+A browser becomes disconnected after two minutes without a matching request.
 
 ## Native storage and recovery
 
@@ -185,6 +190,9 @@ Task deletion resolves individual files from native snapshots and persisted hist
 Other GIDs referencing the same path protect that file. No task operation infers
 ownership of a whole directory or removes another record by content hash. A failed
 file deletion retains its history record for retry.
+
+The removal dialog can remember whether to delete downloaded files or keep them
+and remove only the record. The default can also be changed under **Downloads**.
 
 After deleting files, native cleanup removes empty parent directories below the
 task's save directory, deepest first. Download roots, category directories, shared
@@ -249,16 +257,20 @@ window. Auto-submitted downloads use it invisibly and put it away when the engin
 accepted them. If it fails to open, its inputs wait for the next request.
 
 Clipboard monitoring starts recognized downloads and opens their progress window
-by default. Turn off **Automatically download copied links** in **General →
-Clipboard** to review and edit copied links in the add window first. With
-**Only links to files** enabled, Faster looks for common download extensions or
-explicit attachment hints in HTTP(S) URLs. Other links can still be pasted
-manually. **Close the progress window when downloads finish** is enabled by
+by default. Choose **Confirm before downloading** in **Downloads → Clipboard**
+to review and edit copied links first. With **Only links to files** enabled,
+Faster checks for common file extensions and attachment hints in HTTP(S) URLs.
+When the URL is inconclusive, Faster sends a HEAD request and checks the server's
+attachment and content type headers without fetching a body. Links that cannot
+be verified can still be pasted manually. **Close the progress window when downloads finish** is enabled by
 default under **Downloads → After downloading** and waits for all downloads in
 the window to finish.
 
-The optional progress window shows pause and resume controls during transfer,
-and file actions after the payload finishes. A failed transfer shows the
+The optional progress window shows pause and resume controls during transfer
+and file actions after the payload finishes. Both the task list and progress
+window show feedback while the engine confirms a pause or resume. They show
+**Waiting for connection** when a direct download has no active connection or
+incoming data. A failed transfer shows the
 failure reason and offers a retry when the source can be submitted again.
 The progress window, task table and task details share the engine's piece
 progress. History keeps the reported piece count, length and supported bitmap
@@ -373,12 +385,44 @@ for review before saving; `<local>` is not treated as an alias for localhost.
 
 ## Extension behavior
 
-`extensionDownloadBehavior` defaults to `confirm`, allowing users to choose a
-download directory. Explicit `background` and `show` preferences remain available. Native
-dispatch applies that one policy; manual-task navigation stays independent. Closing
-a confirmation finalizes every owned request ID, including URLs removed from the form.
+`extensionDownloadBehavior` defaults to `background` and starts intercepted
+downloads immediately. **Downloads → Browser Extension** also offers confirmation
+with a directory choice, automatic downloading with a progress window, and
+automatic downloading that opens the task list.
+Closing a confirmation finalizes every owned request ID, including URLs removed
+from the form.
+
+**Downloads → Clipboard** offers confirmation or automatic downloading with a
+progress window. Automatic downloading is the default for recognized copied links.
+
+For browser torrent links, **Open** shows the torrent in the add window and
+allows file selection. **Save** treats the torrent as a regular file and follows
+the selected browser download behavior. With BitTorrent disabled, the app saves
+torrent files without opening their contents.
+
+## Settings application
+
+New configurations allow ten consecutive failures without download progress
+before the engine marks the task as failed. A saved value of 0 allows unlimited
+attempts.
+
+The speed limit switch controls both total and per-task defaults. A speed
+schedule applies those limits only during the chosen hours. Saving HTTP and
+BitTorrent options updates the running engine. RPC and eD2k options that are
+bound at startup, along with the engine log level, use **Save and restart engine**.
+Linux rendering changes take effect after restarting Faster.
+
+Tracker synchronization combines cached lists with manually added trackers.
+eD2k synchronization updates the bootstrap files used by subsequent searches and
+engine starts. Completed-history retention removes records while preserving the
+files. Missing-file cleanup checks only completed tasks and skips unavailable
+download folders.
 
 ## Platform integration
+
+By default, Faster starts in the tray at login and stays in the tray when the main
+window closes. Opening Faster manually shows the main window. The development
+build leaves the installed application's login item alone.
 
 Windows installation registers the private `rayburst` scheme and advertises public
 protocol/file candidates. It does not select defaults for magnet, ED2K, thunder or

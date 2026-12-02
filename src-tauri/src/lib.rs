@@ -135,7 +135,7 @@ fn keep_window_state_enabled(app: &tauri::AppHandle) -> bool {
 }
 
 fn auto_hide_window_enabled(app: &tauri::AppHandle) -> bool {
-    read_pref_bool(app, "autoHideWindow", true)
+    read_pref_bool(app, "autoHideWindow", true) && read_pref_bool(app, "showTrayIcon", true)
 }
 
 /// Restores window geometry when the user has opted into window-state restore.
@@ -295,8 +295,18 @@ pub(crate) fn handle_minimize_to_tray(app: &tauri::AppHandle, window: &tauri::We
     }
 }
 
-/// Initialises menus, tray, deep links, window state, and platform-specific
-/// workarounds.  Called once by `Builder.setup()`.
+fn handle_main_close(app: &tauri::AppHandle) {
+    if read_pref_bool(app, "quitOnClose", false) {
+        app.exit(0);
+    } else if read_pref_bool(app, "minimizeToTrayOnClose", true) {
+        if let Some(window) = app.get_webview_window("main") {
+            handle_minimize_to_tray(app, &window);
+        }
+    } else {
+        let _ = app.emit("show-exit-dialog", ());
+    }
+}
+
 fn install_panic_hook() {
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -312,6 +322,8 @@ fn install_panic_hook() {
     }));
 }
 
+/// Initialises menus, tray, deep links, window state, and platform-specific
+/// workarounds.  Called once by `Builder.setup()`.
 fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle();
     install_panic_hook();
@@ -374,10 +386,18 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         database::Database::unavailable(),
     )));
     services::clipboard_watch::spawn(app.handle().clone());
+    services::maintenance::spawn(app.handle().clone());
     let database_app = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         if let Err(error) = commands::database_initialize(database_app).await {
             log::error!("database: initialization failed: {error}");
+        }
+    });
+    let startup_app = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        let enabled = read_pref_bool(&startup_app, "openAtLogin", true);
+        if let Err(error) = commands::sync_autostart(startup_app, enabled).await {
+            log::warn!("app: failed to synchronize login startup: {error}");
         }
     });
 
@@ -409,20 +429,10 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             log::info!("menu:quit — exiting app");
             app.exit(0);
         }
-        // ── Cmd+W: replicate CloseRequested hide-or-dialog logic ──
+        // ── Cmd+W: same behavior as the main window's close button ──
         "close-window" => {
             log::info!("menu:close-window — handling Cmd+W");
-
-            let should_hide = read_pref_bool(app, "minimizeToTrayOnClose", false);
-
-            if should_hide {
-                if let Some(window) = app.get_webview_window("main") {
-                    handle_minimize_to_tray(app, &window);
-                }
-            } else {
-                log::info!("menu:close-window — showing exit dialog");
-                let _ = app.emit("show-exit-dialog", ());
-            }
+            handle_main_close(app);
         }
         id => {
             if let Some(action) = services::frontend_action::menu_action_from_id(id) {
@@ -480,10 +490,8 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     //      the frontend mounts.  Window-state plugin is permanently
     //      configured to exclude StateFlags::VISIBLE (#109).
     //
-    //   2. SECONDARY (Frontend): MainLayout.vue onMounted calls
-    //      show() + setFocus() ONLY when NOT in autostart-silent mode.
-    //      If the window is somehow visible despite the Rust guard, the
-    //      frontend force-hides it as a safety net.
+    //   2. SECONDARY (Frontend): the desktop startup only shows the window
+    //      when the launch is not a silent autostart.
     //
     // The window starts hidden (tauri.conf.json visible: false) and
     // transitions through this pipeline before becoming visible.
@@ -609,7 +617,8 @@ fn handle_run_event(app: &tauri::AppHandle, event: tauri::RunEvent) {
                 log::info!("app:exit-prevented reason=secondary-window-closed");
                 return;
             } else if code.is_none() {
-                let should_hide = read_pref_bool(app, "minimizeToTrayOnClose", false);
+                let should_hide = !read_pref_bool(app, "quitOnClose", false)
+                    && read_pref_bool(app, "minimizeToTrayOnClose", true);
 
                 log::debug!("app:exit-requested minimizeToTrayOnClose={}", should_hide);
 
@@ -848,6 +857,7 @@ pub fn run() {
             commands::lookup_peer_ips,
             commands::refresh_runtime_config,
             commands::restart_http_api,
+            commands::connector_status,
             commands::peek_pending_deep_links_silent,
             commands::peek_pending_external_inputs_silent,
             commands::take_pending_deep_links,
@@ -951,6 +961,7 @@ pub fn run() {
             commands::clipboard_baseline_wanted,
             commands::clipboard_offer,
             services::clipboard_watch::clipboard_process,
+            services::clipboard_watch::clipboard_copy_link,
         ])
         // ── Window event interception ─────────────────────────────────
         //
@@ -989,30 +1000,7 @@ pub fn run() {
                 api.prevent_close();
                 log::info!("window:close-prevented label=main");
 
-                let app = window.app_handle();
-
-                // Read minimize-to-tray preference directly from the
-                // persistent store (Rust-side, no IPC round-trip).
-                let should_hide = read_pref_bool(app, "minimizeToTrayOnClose", false);
-
-                log::debug!("window:prefs minimizeToTrayOnClose={}", should_hide);
-
-                if should_hide {
-                    // Lightweight mode destroys the WebView to reduce memory usage;
-                    // standard mode hides it for instant show on tray click.
-                    // Window is fully recreated on tray-click via get_or_create_main_window.
-                    // Downloads, monitoring, and tray continue — they run in Rust.
-                    if let Some(wv) = app.get_webview_window(window.label()) {
-                        handle_minimize_to_tray(app, &wv);
-                    }
-                } else {
-                    log::info!("window:show-exit-dialog label=main");
-                    // Emit event for the frontend to show the exit dialog.
-                    // More reliable than the JS onCloseRequested listener
-                    // which may not fire for certain close paths on
-                    // Linux/Wayland with decorations:false.
-                    let _ = app.emit("show-exit-dialog", ());
-                }
+                handle_main_close(window.app_handle());
             }
             // The pump skips a hidden main window; a returning one reads a
             // fresh snapshot now instead of after the background interval.

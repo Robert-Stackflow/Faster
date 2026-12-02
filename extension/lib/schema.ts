@@ -194,7 +194,7 @@ const DownloadSettingsSchema = lenient(
     mediaDiscovery: MediaSettingsSchema,
     hideDownloadBar: z.boolean().catch(false),
     // Chromium: show the popup's task list once Rayburst has added a download (#789).
-    showPopupAfterHandoff: z.boolean().catch(false),
+    showPopupAfterHandoff: z.boolean().catch(true),
     desktopUnavailable: lenient(
       z.object({
         action: z.enum(['launch', 'browser']).catch('launch'),

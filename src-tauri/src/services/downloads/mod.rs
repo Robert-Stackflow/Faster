@@ -14,6 +14,7 @@ use crate::{
 };
 use contracts::{Ack, AddRequest, AddResponse, FallbackReason};
 pub use handoff::Handoffs;
+use preferences::ExtensionDownloadBehavior;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -127,13 +128,31 @@ pub async fn dispatch(app: &AppHandle, mut request: AddRequest) -> Result<AddRes
             probe.final_url != request.url
         );
     }
-    // Torrent files need native metainfo inspection and a file-selection dialog.
-    if prefs.extension_download_behavior == preferences::ExtensionDownloadBehavior::Confirm
-        || parsed
-            .as_ref()
-            .is_some_and(|url| url.path().to_ascii_lowercase().ends_with(".torrent"))
-    {
-        return confirm(app, &request, size, observation).await;
+    let is_torrent = [Some(request.url.as_str()), request.final_url.as_deref()]
+        .into_iter()
+        .flatten()
+        .filter_map(|url| url::Url::parse(url).ok())
+        .any(|url| url.path().to_ascii_lowercase().ends_with(".torrent"))
+        || request
+            .filename
+            .as_deref()
+            .is_some_and(|name| name.to_ascii_lowercase().ends_with(".torrent"))
+        || request.mime.as_deref().is_some_and(|mime| {
+            matches!(
+                mime.split(';')
+                    .next()
+                    .unwrap_or_default()
+                    .trim()
+                    .to_ascii_lowercase()
+                    .as_str(),
+                "application/x-bittorrent" | "application/x-torrent" | "application/torrent"
+            )
+        });
+    let open_torrent = is_torrent
+        && prefs.bittorrent_enabled
+        && prefs.extension_torrent_action == preferences::ExtensionTorrentAction::Open;
+    if prefs.extension_download_behavior == ExtensionDownloadBehavior::Confirm || open_torrent {
+        return confirm(app, &request, size, observation, open_torrent).await;
     }
     let gid = submit(
         app,
@@ -143,13 +162,27 @@ pub async fn dispatch(app: &AppHandle, mut request: AddRequest) -> Result<AddRes
         observation,
     )
     .await?;
-    if prefs.extension_download_behavior == preferences::ExtensionDownloadBehavior::Show {
-        super::frontend_action::dispatch_frontend_action(
+    match prefs.extension_download_behavior {
+        ExtensionDownloadBehavior::Progress => {
+            let task = super::add_window::ProgressTask {
+                name: request
+                    .filename
+                    .filter(|name| !name.is_empty())
+                    .unwrap_or_else(|| gid.clone()),
+                gid: gid.clone(),
+            };
+            // The engine already owns the download. A window error must not trigger browser fallback.
+            if let Err(error) = super::add_window::open_progress(app, vec![task], false) {
+                log::warn!("downloads: failed to show browser download progress: {error}");
+            }
+        }
+        ExtensionDownloadBehavior::Show => super::frontend_action::dispatch_frontend_action(
             app,
             super::frontend_action::FrontendActionChannel::TrayMenuAction,
             super::frontend_action::FrontendActionKind::ShowDownloads,
             "http-api",
-        );
+        ),
+        ExtensionDownloadBehavior::Background | ExtensionDownloadBehavior::Confirm => {}
     }
     Ok(AddResponse::added(gid))
 }
@@ -331,9 +364,10 @@ async fn confirm(
     request: &AddRequest,
     size: Option<u64>,
     observation: Option<ProbeRecord>,
+    open_torrent: bool,
 ) -> Result<AddResponse, AppError> {
     if request.ack == Ack::Early {
-        show_confirmation(app, request, None, size, observation);
+        show_confirmation(app, request, None, size, observation, open_torrent);
         return Ok(AddResponse::accepted());
     }
     let handoffs = app.state::<Handoffs>();
@@ -341,7 +375,14 @@ async fn confirm(
     let pending = handoffs.open(Box::new(move |id| {
         let _ = emitter.emit(handoff::EXPIRED_EVENT, serde_json::json!({ "id": id }));
     }));
-    show_confirmation(app, request, Some(pending.id()), size, observation);
+    show_confirmation(
+        app,
+        request,
+        Some(pending.id()),
+        size,
+        observation,
+        open_torrent,
+    );
     Ok(match pending.wait(CONFIRMATION_TIMEOUT).await {
         Some(handoff::Outcome::Added(gid)) => AddResponse::added(gid),
         Some(handoff::Outcome::Cancelled) => AddResponse::cancelled(),
@@ -451,6 +492,7 @@ pub async fn submit(
     if let TaskInput::Uris(uris) = &input {
         preferences::apply_system_proxy(&prefs, uris, &mut options);
         preferences::apply_site_rules(&prefs, uris, &mut options);
+        preferences::apply_user_agent_rules(&prefs, uris, &mut options);
     }
     let automatic = if let TaskInput::Uris(uris) = &input {
         native::prepare(app, &engine, uris, &mut options).await?
@@ -531,8 +573,10 @@ fn show_confirmation(
     id: Option<&str>,
     size: Option<u64>,
     observation: Option<ProbeRecord>,
+    open_torrent: bool,
 ) {
     let input = crate::services::external_input::ExternalDownloadInput {
+        open_torrent,
         observation,
         request_id: id.map(str::to_owned),
         filename_source: Some(request.filename_source),

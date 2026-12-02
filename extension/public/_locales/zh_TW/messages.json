@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "拷貝"
   },
+  "clipboard_copied": {
+    "message": "已複製連結"
+  },
+  "clipboard_copy_failed": {
+    "message": "無法複製連結"
+  },
   "popup_select_resources": {
     "message": "選取資源",
     "description": "Toggle selection of media resources in the toolbar popup"

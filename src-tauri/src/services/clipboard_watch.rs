@@ -8,8 +8,12 @@ use super::{
     downloads,
 };
 use crate::{engine::supervisor::EngineOperationCause, error::AppError};
+use futures_util::{stream, StreamExt};
+use reqwest::header::{HeaderMap, CONTENT_DISPOSITION, CONTENT_TYPE};
+use reqwest::{Client, StatusCode};
 use std::collections::HashSet;
-use std::sync::LazyLock;
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
@@ -17,12 +21,38 @@ use tauri_plugin_clipboard_manager::ClipboardExt;
 const TICK: Duration = Duration::from_millis(800);
 const MAX_CHARS: usize = 100_000;
 const MAX_LINES: usize = 200;
+const MAX_HEAD_PROBES: usize = 12;
+const HEAD_CONCURRENCY: usize = 4;
+const HEAD_TIMEOUT: Duration = Duration::from_secs(4);
+static HEAD_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(HEAD_CONCURRENCY);
 static DOWNLOAD_EXTENSIONS: LazyLock<HashSet<&str>> = LazyLock::new(|| {
     serde_json::from_str(include_str!(
         "../../../src/shared/clipboardDownloadExtensions.json"
     ))
     .expect("valid embedded clipboard download extensions")
 });
+static OFFERS: Mutex<ClipboardOffers> = Mutex::new(ClipboardOffers { last: None });
+
+struct ClipboardOffers {
+    last: Option<(u64, Option<u64>)>,
+}
+
+impl ClipboardOffers {
+    fn record(&mut self, text: &str, sequence: Option<u64>) -> bool {
+        let mut hasher = DefaultHasher::new();
+        text.trim().hash(&mut hasher);
+        let next = Some((hasher.finish(), sequence));
+        std::mem::replace(&mut self.last, next) != next
+    }
+}
+
+fn offers() -> MutexGuard<'static, ClipboardOffers> {
+    OFFERS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+pub(crate) fn remember_current_copy(text: &str) -> bool {
+    offers().record(text, change_count())
+}
 
 /// A number that changes with every copy, where the system keeps one; reading
 /// it is far cheaper than reading the text.
@@ -47,9 +77,9 @@ pub fn spawn(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut interval = tokio::time::interval(TICK);
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-        // What the clipboard held when watching began is not offered (#738).
-        let mut watching = false;
-        let mut count = None;
+        // Keep the current contents as a baseline when watching begins (#738).
+        let mut seen = change_count();
+        let mut needs_text_baseline = true;
         loop {
             interval.tick().await;
             let config = app
@@ -59,22 +89,27 @@ pub fn spawn(app: AppHandle) {
                 .await
                 .clipboard
                 .clone();
+            let sequence = change_count();
             if !config.enable || !config.background {
-                watching = false;
+                seen = sequence;
+                needs_text_baseline = true;
                 continue;
             }
-            let now = change_count();
-            if watching && now.is_some() && now == count {
+            if sequence.is_some() && sequence == seen {
                 continue;
             }
-            count = now;
             let Ok(text) = app.clipboard().read_text() else {
-                watching = true;
+                // Another application can briefly hold the Windows clipboard.
+                // Keep this sequence pending until the data can be read.
                 continue;
             };
-            if !watching {
-                watching = true;
-                crate::commands::clipboard_offer(text);
+            if sequence != change_count() {
+                continue;
+            }
+            seen = sequence;
+            if needs_text_baseline && sequence.is_none() {
+                needs_text_baseline = false;
+                offers().record(&text, sequence);
                 continue;
             }
             // The main window handles clipboard offers when Faster has focus.
@@ -82,7 +117,7 @@ pub fn spawn(app: AppHandle) {
                 .webview_windows()
                 .values()
                 .any(|window| window.is_focused().unwrap_or(false));
-            if focused {
+            if focused || !offers().record(&text, sequence) {
                 continue;
             }
             let app = app.clone();
@@ -98,15 +133,53 @@ pub fn spawn(app: AppHandle) {
 #[tauri::command]
 pub async fn clipboard_process(app: AppHandle, text: String) -> Result<(), AppError> {
     let config = app.state::<RuntimeConfigState>().snapshot().await.clipboard;
+    if !config.enable || !remember_current_copy(&text) {
+        return Ok(());
+    }
     process(&app, text, &config).await
+}
+
+#[tauri::command]
+pub fn clipboard_copy_link(app: AppHandle, text: String) -> Result<(), AppError> {
+    let mut recorded = offers();
+    app.clipboard()
+        .write_text(text.as_str())
+        .map_err(|error| AppError::Io(error.to_string()))?;
+    recorded.record(&text, change_count());
+    Ok(())
 }
 
 async fn process(app: &AppHandle, text: String, config: &ClipboardConfig) -> Result<(), AppError> {
     let Some(resources) = resources(&text, config) else {
         return Ok(());
     };
-    if !crate::commands::clipboard_offer(text.clone()) {
-        return Ok(());
+    if config.http_files_only {
+        let mut seen = HashSet::new();
+        let candidates: Vec<_> = resources
+            .iter()
+            .flatten()
+            .filter_map(|uri| http_url(uri))
+            .filter(|url| !has_file_hint(url) && seen.insert(url.clone()))
+            .take(MAX_HEAD_PROBES + 1)
+            .collect();
+        if candidates.len() > MAX_HEAD_PROBES {
+            return Ok(());
+        }
+        if !candidates.is_empty() {
+            let prefs = downloads::preferences::load(app)?;
+            let verified = tokio::time::timeout(
+                HEAD_TIMEOUT,
+                stream::iter(candidates)
+                    .map(|url| probe_file(&prefs, url))
+                    .buffer_unordered(HEAD_CONCURRENCY)
+                    .all(std::future::ready),
+            )
+            .await
+            .unwrap_or(false);
+            if !verified {
+                return Ok(());
+            }
+        }
     }
     if !config.auto_download {
         add_window::route(
@@ -150,6 +223,7 @@ async fn process(app: &AppHandle, text: String, config: &ClipboardConfig) -> Res
         }
     }
     if !tasks.is_empty() {
+        log::info!("clipboard: created {} download tasks", tasks.len());
         let _ = app.emit("add-window:submitted", ());
         add_window::open_progress(app, tasks, false)?;
     }
@@ -164,20 +238,26 @@ fn normalize_uri(uri: &str) -> String {
     }
 }
 
-fn is_file_url(url: &str) -> bool {
+fn http_url(url: &str) -> Option<url::Url> {
     if url.contains(|ch: char| ch.is_whitespace() || ch == '\\') {
-        return false;
+        return None;
     }
-    let Ok(url) = url::Url::parse(url) else {
-        return false;
-    };
+    let url = url::Url::parse(url).ok()?;
+    matches!(url.scheme(), "http" | "https").then_some(url)
+}
+
+fn attachment(value: &str) -> bool {
+    value
+        .split(';')
+        .next()
+        .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("attachment"))
+}
+
+fn has_file_hint(url: &url::Url) -> bool {
     if url.query_pairs().any(|(key, value)| {
         (key.eq_ignore_ascii_case("response-content-disposition")
             || key.eq_ignore_ascii_case("rscd"))
-            && value
-                .split(';')
-                .next()
-                .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("attachment"))
+            && attachment(&value)
     }) {
         return true;
     }
@@ -185,6 +265,106 @@ fn is_file_url(url: &str) -> bool {
     name.rsplit_once('.').is_some_and(|(stem, extension)| {
         !stem.is_empty() && DOWNLOAD_EXTENSIONS.contains(extension.to_ascii_lowercase().as_str())
     })
+}
+
+fn has_file_headers(status: StatusCode, headers: &HeaderMap) -> bool {
+    if !status.is_success() || matches!(status, StatusCode::NO_CONTENT | StatusCode::RESET_CONTENT)
+    {
+        return false;
+    }
+    if headers
+        .get(CONTENT_DISPOSITION)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(attachment)
+    {
+        return true;
+    }
+    let mime = headers
+        .get(CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(';').next())
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
+    let Some((kind, subtype)) = mime.split_once('/') else {
+        return false;
+    };
+    !subtype.is_empty()
+        && (matches!(kind, "audio" | "font" | "image" | "video")
+            || matches!(
+                mime.as_str(),
+                "text/csv"
+                    | "text/calendar"
+                    | "text/tab-separated-values"
+                    | "application/pdf"
+                    | "application/octet-stream"
+                    | "application/zip"
+                    | "application/gzip"
+                    | "application/x-tar"
+                    | "application/vnd.rar"
+                    | "application/x-rar-compressed"
+                    | "application/x-7z-compressed"
+                    | "application/x-xz"
+                    | "application/zstd"
+                    | "application/x-iso9660-image"
+                    | "application/x-bittorrent"
+                    | "application/x-msdownload"
+                    | "application/x-msi"
+                    | "application/java-archive"
+                    | "application/epub+zip"
+                    | "application/msword"
+                    | "application/postscript"
+                    | "application/x-debian-package"
+                    | "application/x-apple-diskimage"
+            )
+            || kind == "application"
+                && [
+                    "vnd.openxmlformats-officedocument.",
+                    "vnd.oasis.opendocument.",
+                    "vnd.ms-",
+                    "vnd.android.package-archive",
+                ]
+                .iter()
+                .any(|prefix| subtype.starts_with(prefix)))
+}
+
+fn has_user_info(url: &url::Url) -> bool {
+    !url.username().is_empty() || url.password().is_some()
+}
+
+async fn probe_file(prefs: &downloads::preferences::Preferences, url: url::Url) -> bool {
+    if has_user_info(&url) {
+        return false;
+    }
+    let Ok(_slot) = HEAD_SLOTS.acquire().await else {
+        return false;
+    };
+    let mut builder = Client::builder()
+        .no_proxy()
+        .referer(false)
+        .timeout(HEAD_TIMEOUT)
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() > 4
+                || !matches!(attempt.url().scheme(), "http" | "https")
+                || has_user_info(attempt.url())
+            {
+                attempt.stop()
+            } else {
+                attempt.follow()
+            }
+        }));
+    if let Some(proxy) = downloads::preferences::metadata_proxy(prefs, &url) {
+        let Ok(proxy) = proxy else { return false };
+        builder = builder.proxy(proxy);
+    }
+    let Ok(client) = builder.build() else {
+        return false;
+    };
+    client
+        .head(url)
+        .send()
+        .await
+        .is_ok_and(|response| has_file_headers(response.status(), response.headers()))
 }
 
 fn info_hash(line: &str) -> bool {
@@ -211,12 +391,9 @@ fn allowed_tags(config: &ClipboardConfig) -> Vec<&'static str> {
     .collect()
 }
 
-fn resource(line: &str, tags: &[&str], hash: bool, files_only: bool) -> bool {
+fn resource(line: &str, tags: &[&str], hash: bool) -> bool {
     let lower = line.to_ascii_lowercase();
-    if files_only
-        && (lower.starts_with("http://") || lower.starts_with("https://"))
-        && !is_file_url(line)
-    {
+    if (lower.starts_with("http://") || lower.starts_with("https://")) && http_url(line).is_none() {
         return false;
     }
     tags.iter()
@@ -240,8 +417,7 @@ fn resources<'a>(text: &'a str, config: &ClipboardConfig) -> Option<Vec<Vec<&'a 
     }
     let allowed = allowed_tags(config);
     if let [line] = lines[..] {
-        return resource(line, &allowed, config.bt_hash, config.http_files_only)
-            .then(|| vec![vec![line]]);
+        return resource(line, &allowed, config.bt_hash).then(|| vec![vec![line]]);
     }
     let mut entries = Vec::new();
     for raw in text.lines() {
@@ -267,7 +443,7 @@ fn resources<'a>(text: &'a str, config: &ClipboardConfig) -> Option<Vec<Vec<&'a 
         if uris.is_empty()
             || !uris
                 .iter()
-                .all(|uri| resource(uri, &allowed, config.bt_hash, config.http_files_only))
+                .all(|uri| resource(uri, &allowed, config.bt_hash))
         {
             return None;
         }
@@ -279,6 +455,20 @@ fn resources<'a>(text: &'a str, config: &ClipboardConfig) -> Option<Vec<Vec<&'a 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deduplicates_one_copy_without_discarding_a_later_copy_of_the_same_link() {
+        let mut offers = ClipboardOffers { last: None };
+        let url = "https://example.com/a.zip";
+        assert!(offers.record(url, Some(1)));
+        assert!(!offers.record(" https://example.com/a.zip\n", Some(1)));
+        assert!(offers.record(url, Some(2)));
+        assert!(!offers.record(url, Some(2)));
+        assert!(offers.record(url, None));
+        assert!(!offers.record(url, None));
+        assert!(offers.record("unrelated text", None));
+        assert!(offers.record(url, None));
+    }
 
     fn detect(text: &str, config: &ClipboardConfig) -> bool {
         resources(text, config).is_some()
@@ -295,16 +485,14 @@ mod tests {
     fn detects_links_like_the_add_window() {
         let config = config();
         assert!(detect("https://example.com/a.zip", &config));
-        assert!(!detect("https://example.com/page.html", &config));
-        assert!(!detect("https://example.com/", &config));
-        assert!(!detect("https://example.com/news/release.v2", &config));
+        assert!(detect("https://example.com/page.html", &config));
+        assert!(detect("https://example.com/", &config));
         assert!(!detect("https://example.com/not a link.zip", &config));
         assert!(detect("https://example.com/image.AppImage", &config));
         assert!(detect(
             "https://example.com/object?response-content-disposition=attachment%3Bfilename%3Da",
             &config
         ));
-        assert!(!detect("https://example.com/object?rscd=inline", &config));
         assert!(detect("magnet:?xt=urn:btih:abc", &config));
         assert!(detect(&"a".repeat(40), &config));
         assert!(!detect("see https://example.com/a.zip", &config));
@@ -318,11 +506,75 @@ mod tests {
             ..config.clone()
         };
         assert!(!detect("https://example.com/a.zip", &off));
-        let pages = ClipboardConfig {
-            http_files_only: false,
-            ..config
-        };
-        assert!(detect("https://example.com/", &pages));
+    }
+
+    #[test]
+    fn only_explicit_file_hints_skip_the_head_check() {
+        let hinted = |url| has_file_hint(&http_url(url).unwrap());
+        assert!(hinted("https://example.com/image.AppImage"));
+        assert!(hinted(
+            "https://example.com/object?rscd=attachment%3Bfilename%3Da"
+        ));
+        assert!(!hinted("https://example.com/object?rscd=inline"));
+        assert!(!hinted("https://example.com/news/release.v2"));
+    }
+
+    #[tokio::test]
+    async fn identifies_extensionless_files_using_only_head() {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let fixture = tokio::spawn(async move {
+            for (path, response) in [
+                ("/redirect", "303 See Other\r\nLocation: /document\r\n"),
+                ("/document", "200 OK\r\nContent-Type: application/pdf\r\n"),
+                (
+                    "/attachment",
+                    "200 OK\r\nContent-Disposition: attachment; filename=download\r\n",
+                ),
+                (
+                    "/page",
+                    "200 OK\r\nContent-Type: text/html; charset=utf-8\r\n",
+                ),
+                (
+                    "/unsupported",
+                    "405 Method Not Allowed\r\nContent-Type: application/octet-stream\r\n",
+                ),
+            ] {
+                let (socket, _) = listener.accept().await.unwrap();
+                let mut socket = BufReader::new(socket);
+                let mut line = String::new();
+                socket.read_line(&mut line).await.unwrap();
+                assert_eq!(line, format!("HEAD {path} HTTP/1.1\r\n"));
+                while line != "\r\n" {
+                    line.clear();
+                    assert_ne!(socket.read_line(&mut line).await.unwrap(), 0);
+                }
+                socket
+                    .get_mut()
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 {response}Connection: close\r\nContent-Length: 0\r\n\r\n"
+                        )
+                        .as_bytes(),
+                    )
+                    .await
+                    .unwrap();
+            }
+        });
+        let prefs =
+            serde_json::from_value(serde_json::json!({"proxy": {"mode": "direct"}})).unwrap();
+        for (path, expected) in [
+            ("redirect", true),
+            ("attachment", true),
+            ("page", false),
+            ("unsupported", false),
+        ] {
+            let url = format!("http://{address}/{path}").parse().unwrap();
+            assert_eq!(probe_file(&prefs, url).await, expected, "{path}");
+        }
+        fixture.await.unwrap();
     }
 
     #[test]

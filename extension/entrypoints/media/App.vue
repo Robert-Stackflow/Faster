@@ -4,6 +4,8 @@ import { browser } from 'wxt/browser';
 import { NConfigProvider } from 'naive-ui';
 import { createI18n, I18N_KEY, useNaiveLocale } from '@/shared/i18n/engine';
 import { useAppTheme } from '@/shared/theme';
+import OneControl from '@/shared/components/OneControl.vue';
+import { provideExtensionToasts } from '@/shared/toasts';
 import { parseUiPrefs, type UiPrefs } from '@/lib/schema';
 import MediaPanel from '../popup/components/MediaPanel.vue';
 
@@ -12,6 +14,7 @@ const i18n = createI18n(props.prefs.locale, { localeApi: browser.i18n });
 provide(I18N_KEY, i18n);
 const { naiveLocale, naiveDateLocale } = useNaiveLocale(i18n.effectiveLocale);
 const theme = useAppTheme();
+const { renderToasts } = provideExtensionToasts();
 
 function configure(value: unknown) {
   const prefs = parseUiPrefs(value);
@@ -39,6 +42,7 @@ onUnmounted(() => {
     :locale="naiveLocale"
     :date-locale="naiveDateLocale"
   >
+    <OneControl :render="renderToasts" />
     <main class="media-sidebar"><MediaPanel expanded /></main>
   </NConfigProvider>
 </template>

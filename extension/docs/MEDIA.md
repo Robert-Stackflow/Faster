@@ -13,6 +13,7 @@ URL copy, track combination or ordered fragment concatenation.
 The popup opens Sniffer when the current page has resources, or Downloads otherwise.
 Later discoveries update the count without switching tabs. The tab badge counts current-page
 resources, excluding player placeholders, and stays independent of list filters or scope.
+Active or pending downloads take priority on the toolbar badge.
 Counts above 99 display as `99+`; the full count remains in the accessible label and tooltip.
 Filtered and all-page lists show their own result counts.
 

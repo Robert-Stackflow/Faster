@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "Salin"
   },
+  "clipboard_copied": {
+    "message": "Tautan disalin"
+  },
+  "clipboard_copy_failed": {
+    "message": "Tautan tidak dapat disalin"
+  },
   "popup_select_resources": {
     "message": "Seleziona risorse",
     "description": "Toggle selection of media resources in the toolbar popup"

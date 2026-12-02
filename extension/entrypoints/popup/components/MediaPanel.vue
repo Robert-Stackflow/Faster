@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { popupSourceTab } from '../source-tab';
 import OneButton from '@/shared/components/OneButton.vue';
 import { createElement as el } from 'react';
 import type { HTMLAttributes } from 'react';
@@ -65,6 +66,9 @@ import {
   GlobeOutline,
 } from '@vicons/ionicons5';
 
+import { useCopyFeedback } from '@/shared/toasts';
+
+const copy = useCopyFeedback();
 const props = withDefaults(defineProps<{ active?: boolean; expanded?: boolean }>(), {
   active: true,
 });
@@ -361,7 +365,7 @@ function rowActions(item: MediaItem) {
       icon: CopyOutline,
       label: t('resources_copy'),
       secondary: true,
-      run: () => copy(item.url),
+      run: () => void copy(item.url),
     },
     ...(['hls', 'dash', 'collection'].includes(item.kind)
       ? [
@@ -421,7 +425,7 @@ function toggle(id: string, value: boolean) {
 async function batch(action: 'download' | 'copy' | 'clear') {
   const items = checkedItems.value;
   if (action === 'copy') {
-    await navigator.clipboard.writeText(items.map((item) => item.url).join('\n'));
+    await copy(items.map((item) => item.url).join('\n'));
     return;
   }
   if (action === 'download') {
@@ -465,9 +469,6 @@ async function merge(ids: string[], sequence: boolean, tab = tabId.value) {
   } finally {
     busy.value = false;
   }
-}
-function copy(url: string) {
-  void navigator.clipboard.writeText(url);
 }
 const actions = computed(() => [
   ...(props.expanded ? [] : [{ key: 'sidebar', label: t('resources_sidebar') }]),
@@ -553,11 +554,7 @@ const activated: Parameters<typeof browser.tabs.onActivated.addListener>[0] = (i
 };
 onMounted(async () => {
   preferences.value = (await loadSnapshot()).settings.mediaDiscovery;
-  const supplied = Number(new URL(window.location.href).searchParams.get('tab'));
-  const tab =
-    supplied > 0
-      ? await browser.tabs.get(supplied)
-      : (await browser.tabs.query({ active: true, currentWindow: true }))[0];
+  const tab = await popupSourceTab();
   if (disposed) return;
   if (tab?.id !== undefined && tab.url?.startsWith('http')) tabId.value = tab.id;
   describe(tab);

@@ -1,9 +1,8 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { downloadDir } from '@tauri-apps/api/path'
-import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { load } from '@tauri-apps/plugin-store'
-import { formatOptionsForEngine } from '@shared/utils/config'
+import { filterHotReloadableKeys, formatOptionsForEngine } from '@shared/utils/config'
 import { mediaPercent } from '@shared/utils/media'
 import { resubmitTask, type TaskResubmissionMode } from './resubmit'
 import { DEFAULT_APP_CONFIG } from '@shared/constants'
@@ -21,7 +20,7 @@ export type AddInputs = {
 }
 export type AddSource =
   | { kind: 'uri'; uri: string; context?: ExternalDownloadInput }
-  | { kind: 'torrent'; path: string; payload?: string }
+  | { kind: 'torrent'; path: string; payload?: string; context?: ExternalDownloadInput }
   | { kind: 'metalink'; path: string }
 
 export function metadataSource(path: string): Extract<AddSource, { path: string }> {
@@ -54,8 +53,7 @@ export function errorText(error: unknown) {
 }
 
 export async function copyTaskLink(text: string) {
-  await invoke('clipboard_offer', { text }).catch(() => undefined)
-  await writeText(text)
+  await invoke('clipboard_copy_link', { text })
 }
 
 export function taskName(task: Aria2Task) {
@@ -130,22 +128,12 @@ export async function readConfig(): Promise<AppConfig> {
   })
 }
 
-const liveEngineKeys = new Set([
-  'dir',
-  'max-concurrent-downloads',
-  'max-connection-per-server',
-  'split',
+const scheduledEngineKeys = new Set([
+  'bt-tracker',
   'max-overall-download-limit',
   'max-overall-upload-limit',
   'max-download-limit',
   'max-upload-limit',
-  'all-proxy',
-  'all-proxy-user',
-  'all-proxy-passwd',
-  'no-proxy',
-  'bt-max-peers',
-  'seed-ratio',
-  'seed-time',
 ])
 
 export async function persistPreferencePatch(patch: Partial<AppConfig>) {
@@ -166,7 +154,9 @@ export async function saveConfig(config: AppConfig, onPreferencesSaved?: () => v
   await invoke('refresh_runtime_config')
   const state = await invoke<EngineState>('engine_supervisor_state')
   if (state.phase === 'running') {
-    const hotOptions = Object.fromEntries(Object.entries(options).filter(([key]) => liveEngineKeys.has(key)))
+    const hotOptions = Object.fromEntries(
+      Object.entries(filterHotReloadableKeys(options)).filter(([key]) => !scheduledEngineKeys.has(key)),
+    )
     await invoke('aria2_change_global_option', { options: hotOptions })
   }
 }
@@ -190,9 +180,12 @@ export async function ensureEngine(config: AppConfig) {
 
 export function fromInputs(batch: AddInputs): AddSource[] {
   return [
-    ...(batch.inputs ?? []).map(
-      (context): AddSource => ({ kind: 'uri', uri: context.finalUrl || context.url, context }),
-    ),
+    ...(batch.inputs ?? []).map((context): AddSource => {
+      const uri = context.finalUrl || context.url
+      return context.openTorrent
+        ? { kind: 'torrent', path: context.filename || uri, context }
+        : { kind: 'uri', uri, context }
+    }),
     ...(batch.links ?? []).map(
       (value): AddSource =>
         !/^[a-z][a-z0-9+.-]*:\/\//i.test(value) && /\.(?:torrent|meta4)$/i.test(value)

@@ -4,6 +4,8 @@ import { z } from '@/lib/validation';
 import { MEDIA_SESSION_KEY, MediaCandidateSchema } from '@/lib/schema';
 import { sendMediaCommand } from '@/lib/media/messages';
 import { countMediaResources } from '@/lib/media/resources';
+import { HANDOFF_VIEW_KEY } from '@/lib/transfer-action';
+import { popupSourceTab } from './source-tab';
 
 // Read only the fields needed to count list entries; nothing here is retained.
 const summarySchema = z.object({
@@ -30,6 +32,7 @@ export function usePopupNavigation() {
   let updated = false;
   // A tab the user picks while discovery is still loading is never overridden.
   let chosen = false;
+  let handoff = new URLSearchParams(window.location.search).get('handoff') === '1';
   const stopChoosing = watch(view, () => {
     chosen = true;
   });
@@ -43,7 +46,13 @@ export function usePopupNavigation() {
 
   onMounted(async () => {
     try {
-      const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+      const stored = await browser.storage.session.get(HANDOFF_VIEW_KEY).catch(() => ({}));
+      const expires = HANDOFF_VIEW_KEY in stored ? stored[HANDOFF_VIEW_KEY] : undefined;
+      if (typeof expires === 'number' && expires > Date.now()) {
+        handoff = true;
+        await browser.storage.session.remove(HANDOFF_VIEW_KEY).catch(() => undefined);
+      }
+      const tab = await popupSourceTab();
       if (disposed || tab?.id === undefined || !/^https?:\/\//.test(tab.url ?? '')) return;
       tabId = tab.id;
       browser.storage.onChanged.addListener(changed);
@@ -56,7 +65,7 @@ export function usePopupNavigation() {
     } finally {
       if (!disposed) {
         stopChoosing();
-        if (!chosen) view.value = count.value > 0 ? 'media' : 'downloads';
+        if (!chosen && !handoff) view.value = count.value > 0 ? 'media' : 'downloads';
         ready.value = true;
       }
     }

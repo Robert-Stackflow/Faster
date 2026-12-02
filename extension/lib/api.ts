@@ -154,6 +154,7 @@ const DesktopTaskSchema = z.object({
   completedLength: z.string(),
   downloadSpeed: z.string(),
   errorMessage: z.string().optional(),
+  pieceProgress: z.array(z.number().int().min(0).max(100)).max(48).optional().catch(undefined),
 });
 
 const TasksResponseSchema = z.object({

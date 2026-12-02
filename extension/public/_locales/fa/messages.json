@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "رونوشت"
   },
+  "clipboard_copied": {
+    "message": "پیوند کپی شد"
+  },
+  "clipboard_copy_failed": {
+    "message": "کپی پیوند انجام نشد"
+  },
   "popup_select_resources": {
     "message": "انتخاب منابع",
     "description": "Toggle selection of media resources in the toolbar popup"

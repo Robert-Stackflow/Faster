@@ -36,6 +36,7 @@ export function startMediaDiscovery(options: {
   ensureConfig: () => Promise<void>;
   settings: () => DownloadSettings;
   requestHeaders: RequestHeaderContextStore;
+  setMediaBadge: (tabId: number, count: number) => Promise<void>;
   allowed: (pageUrl: string, url: string) => boolean;
   report: (error: unknown) => void;
 }) {
@@ -84,11 +85,7 @@ export function startMediaDiscovery(options: {
     // Vivaldi's) report tab -1, which the action API rejects (#121).
     if (tabId < 0) return;
     const count = await catalog.run((state) => countMediaResources(state.candidates, tabId));
-    await browser.action.setBadgeText({
-      tabId,
-      text: count ? (count > 99 ? '99+' : String(count)) : '',
-    });
-    await browser.action.setBadgeBackgroundColor({ tabId, color: '#7B3ED1' });
+    await options.setMediaBadge(tabId, count);
   }
 
   async function observe(

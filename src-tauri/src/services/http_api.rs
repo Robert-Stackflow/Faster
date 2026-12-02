@@ -23,6 +23,10 @@ use tauri_plugin_store::StoreExt;
 use tokio::sync::Mutex;
 use tower_http::cors::CorsLayer;
 
+mod connector_activity;
+use connector_activity::ConnectorActivity;
+pub use connector_activity::ConnectorStatus;
+
 // ── Request / Response Types ────────────────────────────────────────
 
 pub use super::downloads::contracts::{AddRequest, AddResponse};
@@ -79,6 +83,8 @@ pub struct PopupTask {
     pub download_speed: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error_message: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub piece_progress: Option<Vec<u8>>,
 }
 
 /// GET /tasks response.
@@ -135,6 +141,16 @@ pub struct ApiContext {
     pub app: AppHandle,
     /// The last statistics the engine returned, answered while it is busy.
     pub last_stat: std::sync::Mutex<Option<StatResponse>>,
+    connector_activity: Arc<ConnectorActivity>,
+}
+
+impl ApiContext {
+    fn observe_connector(&self, headers: &HeaderMap) {
+        if is_connector_request(headers) {
+            self.connector_activity
+                .observe(headers, std::time::Instant::now());
+        }
+    }
 }
 
 /// How long a read endpoint waits for the engine before it answers without
@@ -233,15 +249,20 @@ async fn require_product_client(request: Request, next: Next) -> Response {
         return StatusCode::FORBIDDEN.into_response();
     }
     let browser = origin.is_some();
-    let product_client = request
-        .headers()
-        .get("x-faster-client")
-        .and_then(|value| value.to_str().ok())
-        == Some("faster-connector");
-    if browser && !public && !product_client && request.method() != Method::OPTIONS {
+    if browser
+        && !public
+        && !is_connector_request(request.headers())
+        && request.method() != Method::OPTIONS
+    {
         return StatusCode::BAD_REQUEST.into_response();
     }
     next.run(request).await
+}
+
+fn is_connector_request(headers: &HeaderMap) -> bool {
+    headers
+        .get("x-faster-client")
+        .is_some_and(|value| value == "faster-connector")
 }
 
 // ── Resource limits ─────────────────────────────────────────────────
@@ -520,6 +541,7 @@ async fn handle_stat(
     let secret = read_api_secret(&ctx.app);
     validate_bearer_token(&headers, &secret)
         .map_err(|status| (status, Json(serde_json::Value::Null)))?;
+    ctx.observe_connector(&headers);
 
     let aria2 = ctx
         .app
@@ -555,6 +577,43 @@ async fn handle_stat(
     }
 }
 
+/// Sends at most 48 groups instead of exposing the engine's entire bitfield.
+fn popup_piece_progress(task: &crate::aria2::types::Aria2Task) -> Option<Vec<u8>> {
+    if !matches!(task.status.as_str(), "active" | "waiting" | "paused") {
+        return None;
+    }
+    let field = task.bitfield.as_deref()?;
+    let count: usize = task.num_pieces.as_deref()?.parse().ok()?;
+    let groups = count.min(48);
+    if count < 2
+        || count > field.len().saturating_mul(4)
+        || !field.bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        return None;
+    }
+    let field = field.as_bytes();
+    Some(
+        (0..groups)
+            .map(|group| {
+                let start = group * count / groups;
+                let end = (group + 1) * count / groups;
+                let complete = (start..end)
+                    .filter(|&index| {
+                        let byte = field[index / 4];
+                        let nibble = if byte.is_ascii_digit() {
+                            byte - b'0'
+                        } else {
+                            byte.to_ascii_lowercase() - b'a' + 10
+                        };
+                        nibble & (8 >> (index % 4)) != 0
+                    })
+                    .count();
+                (complete * 100 / (end - start)) as u8
+            })
+            .collect(),
+    )
+}
+
 /// GET /tasks — unfinished tasks in queue order, then the latest finished.
 async fn handle_tasks(
     State(ctx): State<Arc<ApiContext>>,
@@ -562,6 +621,7 @@ async fn handle_tasks(
 ) -> Result<Json<TasksResponse>, (StatusCode, Json<serde_json::Value>)> {
     validate_bearer_token(&headers, &read_api_secret(&ctx.app))
         .map_err(|status| (status, Json(serde_json::Value::Null)))?;
+    ctx.observe_connector(&headers);
     let aria2 = ctx
         .app
         .try_state::<TaskServiceState>()
@@ -578,6 +638,7 @@ async fn handle_tasks(
         .into_iter()
         .chain(finished.into_iter().rev().take(POPUP_FINISHED_TASKS))
         .map(|task| PopupTask {
+            piece_progress: popup_piece_progress(&task),
             name: super::monitor::TaskEvent::extract_name(&task),
             gid: task.gid,
             status: task.status,
@@ -796,6 +857,7 @@ pub struct HttpApiHandle {
     join_handle: tokio::task::JoinHandle<()>,
     port: u16,
     allow_remote_access: bool,
+    connector_activity: Arc<ConnectorActivity>,
 }
 
 impl HttpApiHandle {
@@ -823,6 +885,18 @@ impl HttpApiState {
     pub fn new() -> Self {
         Self(Mutex::new(None))
     }
+
+    pub async fn connector_status(&self) -> Vec<ConnectorStatus> {
+        self.0
+            .lock()
+            .await
+            .as_ref()
+            .map_or_else(Vec::new, |handle| {
+                handle
+                    .connector_activity
+                    .snapshot(std::time::Instant::now())
+            })
+    }
 }
 
 /// Spawn the HTTP API server on the given port.
@@ -834,9 +908,11 @@ pub async fn spawn_http_api(
     port: u16,
     allow_remote_access: bool,
 ) -> Result<HttpApiHandle, AppError> {
+    let connector_activity = Arc::new(ConnectorActivity::default());
     let ctx = Arc::new(ApiContext {
         app,
         last_stat: std::sync::Mutex::new(None),
+        connector_activity: Arc::clone(&connector_activity),
     });
     let router = build_router(ctx);
 
@@ -872,6 +948,7 @@ pub async fn spawn_http_api(
         join_handle,
         port,
         allow_remote_access,
+        connector_activity,
     })
 }
 
@@ -977,6 +1054,25 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn popup_piece_progress_preserves_non_contiguous_and_paused_progress() {
+        let mut task = crate::aria2::types::Aria2Task {
+            status: "paused".into(),
+            bitfield: Some("a0".into()),
+            num_pieces: Some("6".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            popup_piece_progress(&task),
+            Some(vec![100, 0, 100, 0, 0, 0])
+        );
+        task.num_pieces = Some("9".into());
+        assert_eq!(popup_piece_progress(&task), None);
+        task.num_pieces = Some("64".into());
+        task.bitfield = Some("f".repeat(16));
+        assert_eq!(popup_piece_progress(&task), Some(vec![100; 48]));
+    }
 
     #[test]
     fn review_batch_validates_all_links_and_preserves_selection_order() {

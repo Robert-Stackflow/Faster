@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Dialog, IconButton, MenuItem, Placeholder } from '@robert-stackflow/oneui'
+import { Button, Dialog, IconButton, MenuItem, Placeholder, useToast } from '@robert-stackflow/oneui'
 import { Check, Copy, FolderInput, FolderOpen, ExternalLink, Pencil, RotateCcw } from 'lucide-react'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import type { Aria2Task } from '@shared/types'
@@ -28,16 +28,16 @@ export function FileLocation({ task, state, engineOwned, iec, text: t, onClose, 
   const [index, setIndex] = useState(files[0]?.index)
   const selected = files.find((f) => f.index === index) ?? files[0]
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const toast = useToast()
   const unavailable = state === 'missing' || state === 'inaccessible'
   const dir = selected?.path.match(/^(.*[\\/])[^\\/]+$/)?.[1] || task.dir
-  async function run(fn: () => Promise<unknown>) {
+  async function run(fn: () => Promise<unknown>, message?: string) {
     setBusy(true)
-    setError('')
     try {
       await fn()
+      if (message) toast(message, { id: 'clipboard', tone: 'success' })
     } catch (e) {
-      setError(errorText(e))
+      toast(errorText(e), 'error')
     } finally {
       setBusy(false)
     }
@@ -64,7 +64,7 @@ export function FileLocation({ task, state, engineOwned, iec, text: t, onClose, 
     actions.push({
       label: t('Copy file path', '复制文件路径'),
       icon: <Copy size={16} />,
-      action: () => void run(() => writeText(selected.path)),
+      action: () => void run(() => writeText(selected.path), t('File path copied', '文件路径已复制')),
     })
   if (single && canOpen)
     actions.push({ label: t('Rename file', '重命名文件'), icon: <Pencil size={16} />, action: () => onRename(task) })
@@ -127,7 +127,7 @@ export function FileLocation({ task, state, engineOwned, iec, text: t, onClose, 
           <IconButton
             size="small"
             label={t('Copy directory', '复制目录')}
-            onClick={() => void run(() => writeText(dir))}
+            onClick={() => void run(() => writeText(dir), t('Directory copied', '目录已复制'))}
           >
             <Copy size={15} />
           </IconButton>
@@ -159,7 +159,6 @@ export function FileLocation({ task, state, engineOwned, iec, text: t, onClose, 
                   files.length > 1
                     ? () => {
                         setIndex(file.index)
-                        setError('')
                       }
                     : undefined
                 }
@@ -168,11 +167,6 @@ export function FileLocation({ task, state, engineOwned, iec, text: t, onClose, 
           })}
           {!files.length && <Placeholder variant="empty" title={t('No file paths yet', '暂未取得文件路径')} />}
         </div>
-      )}
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
       )}
     </Dialog>
   )

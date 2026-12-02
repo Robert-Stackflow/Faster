@@ -979,6 +979,12 @@
   "resources_copy": {
     "message": "Kopier"
   },
+  "clipboard_copied": {
+    "message": "Lenken er kopiert"
+  },
+  "clipboard_copy_failed": {
+    "message": "Kunne ikke kopiere lenken"
+  },
   "popup_select_resources": {
     "message": "Bronnen selecteren",
     "description": "Toggle selection of media resources in the toolbar popup"

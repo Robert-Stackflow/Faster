@@ -40,18 +40,27 @@ describe('hydrateAppConfig', () => {
   it('uses the desktop defaults for missing settings and keeps saved choices', () => {
     expect(hydrateAppConfig({}).config).toMatchObject({
       clipboard: { background: true, autoDownload: true },
+      extensionDownloadBehavior: 'background',
       closeProgressOnComplete: true,
+      openAtLogin: true,
       autoHideWindow: true,
+      minimizeToTrayOnClose: true,
       keepWindowState: true,
       traySpeedometer: true,
       proxy: { mode: 'system' },
       speedLimitEnabled: false,
       taskNotification: false,
+      maxTries: 10,
     })
-    expect(hydrateAppConfig({ autoHideWindow: false, taskNotification: true }).config).toMatchObject({
+    const custom = {
+      openAtLogin: false,
       autoHideWindow: false,
+      minimizeToTrayOnClose: false,
+      extensionDownloadBehavior: 'progress',
       taskNotification: true,
-    })
+      maxTries: 0,
+    }
+    expect(hydrateAppConfig(custom).config).toMatchObject(custom)
     expect(
       hydrateAppConfig({ clipboard: { autoDownload: false }, closeProgressOnComplete: false }).config,
     ).toMatchObject({ clipboard: { autoDownload: false }, closeProgressOnComplete: false })
@@ -71,6 +80,10 @@ describe('hydrateAppConfig', () => {
     expect(result.config.historyDirectories).toEqual([])
     expect(result.config.favoriteDirectories).toEqual(['/downloads'])
     expect(result.config.fileCategories).toEqual([])
+  })
+
+  it('keeps the proxy scope empty when the user clears every checkbox', () => {
+    expect(hydrateAppConfig({ proxy: { mode: 'system', scope: [] } }).config.proxy.scope).toEqual([])
   })
 
   it('repairs user-agent profiles, rules, and recent profile ids', () => {

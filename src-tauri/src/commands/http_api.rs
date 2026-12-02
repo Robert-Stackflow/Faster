@@ -11,6 +11,13 @@ pub async fn restart_http_api(app: tauri::AppHandle, port: u16) -> Result<u16, A
     http_api::restart_on_port(&app, port).await
 }
 
+#[tauri::command]
+pub async fn connector_status(
+    state: tauri::State<'_, http_api::HttpApiState>,
+) -> Result<Vec<http_api::ConnectorStatus>, AppError> {
+    Ok(state.connector_status().await)
+}
+
 /// Drain and return all pending deep-link URLs.
 ///
 /// Called by the frontend during its boot sequence (`setupListeners` in
@@ -68,8 +75,8 @@ pub fn add_window_present(app: tauri::AppHandle, animate: bool) -> Result<(), Ap
 /// Sizes the add window to its content, in logical pixels. Synchronous, so
 /// it runs on the main thread, where macOS sizes the window at once.
 #[tauri::command]
-pub fn add_window_fit(app: tauri::AppHandle, width: f64, height: f64) -> Result<(), AppError> {
-    crate::services::add_window::fit(&app, width, height)
+pub fn add_window_fit(app: tauri::AppHandle, height: f64) -> Result<(), AppError> {
+    crate::services::add_window::fit(&app, height)
 }
 
 /// Returns once the add window has moved away, before it is put away.

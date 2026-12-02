@@ -5,16 +5,11 @@ import OneControl from '@/shared/components/OneControl.vue';
 import OneButton from '@/shared/components/OneButton.vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NIcon, NQrCode } from 'naive-ui';
-import {
-  ArrowBackOutline,
-  CheckmarkOutline,
-  CopyOutline,
-  DownloadOutline,
-  QrCodeOutline,
-} from '@vicons/ionicons5';
+import { ArrowBackOutline, CopyOutline, DownloadOutline, QrCodeOutline } from '@vicons/ionicons5';
 import { Film } from 'lucide-react';
 import type { MediaItem } from '@/lib/media/messages';
 import { useI18n } from '@/shared/i18n/engine';
+import { useCopyFeedback } from '@/shared/toasts';
 const props = defineProps<{ item: MediaItem; downloading: boolean }>();
 const { t } = useI18n();
 const emit = defineEmits<{ close: []; download: [item: MediaItem] }>();
@@ -22,19 +17,12 @@ const container = ref<InstanceType<typeof window.HTMLElement>>();
 const video = ref<InstanceType<typeof window.HTMLVideoElement>>();
 const error = ref(false);
 const showQr = ref(false);
-const copied = ref(false);
+const copy = useCopyFeedback();
 const hasVideo = computed(
   () => !['image', 'json', 'embedded', 'subtitle'].includes(props.item.kind),
 );
 const name = computed(() => props.item.filename || props.item.title || props.item.url);
-async function copyUrl() {
-  try {
-    await navigator.clipboard.writeText(props.item.url);
-    copied.value = true;
-  } catch {
-    copied.value = false;
-  }
-}
+
 let dispose: (() => Promise<void> | void) | undefined;
 let revision = 0;
 async function load() {
@@ -165,10 +153,10 @@ onUnmounted(() => {
         variant="secondary"
         :label="t('resources_copy')"
         :tooltip="t('resources_copy')"
-        @click="copyUrl"
+        @click="copy(props.item.url)"
       >
         <template #icon
-          ><NIcon><CheckmarkOutline v-if="copied" /><CopyOutline v-else /></NIcon
+          ><NIcon><CopyOutline /></NIcon
         ></template>
       </OneButton>
       <OneButton

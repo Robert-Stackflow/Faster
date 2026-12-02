@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing';
 import { MEDIA_SESSION_KEY, type MediaCandidate } from '@/lib/schema';
+import { HANDOFF_VIEW_KEY } from '@/lib/transfer-action';
 import { usePopupNavigation } from '@/entrypoints/popup/use-navigation';
 import { mediaCandidate } from '../fixtures/media';
 
@@ -53,6 +54,18 @@ afterEach(() => {
 });
 
 describe('popup navigation', () => {
+  it('keeps Downloads selected when a handoff opens the popup on a media page', async () => {
+    await browser.storage.session.set({ [HANDOFF_VIEW_KEY]: Date.now() + 5000 });
+    vi.spyOn(browser.runtime, 'sendMessage').mockImplementation(async () =>
+      response([mediaCandidate({ tabId })]),
+    );
+    const navigation = mount();
+    await vi.waitFor(() => expect(navigation.ready.value).toBe(true));
+    expect(navigation.view.value).toBe('downloads');
+    expect(navigation.count.value).toBe(1);
+    expect((await browser.storage.session.get(HANDOFF_VIEW_KEY))[HANDOFF_VIEW_KEY]).toBeUndefined();
+  });
+
   it('opens the sniffer for current-page resources, including resources already sent', async () => {
     vi.spyOn(browser.runtime, 'sendMessage').mockImplementation(async () =>
       response([

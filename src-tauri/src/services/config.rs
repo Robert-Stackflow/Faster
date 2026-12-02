@@ -29,6 +29,8 @@ pub struct RuntimeConfig {
     pub speed_schedule_days: u8,
     pub max_overall_download_limit: String,
     pub max_overall_upload_limit: String,
+    pub max_download_limit: String,
+    pub max_upload_limit: String,
     pub tray_speedometer: bool,
     /// Whether the tray icon is shown.
     pub show_tray_icon: bool,
@@ -112,6 +114,8 @@ impl Default for RuntimeConfig {
             speed_schedule_days: 0,
             max_overall_download_limit: String::new(),
             max_overall_upload_limit: String::new(),
+            max_download_limit: String::new(),
+            max_upload_limit: String::new(),
             tray_speedometer: true,
             show_tray_icon: true,
             #[cfg(target_os = "macos")]

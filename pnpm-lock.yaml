@@ -15,8 +15,8 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0
       '@robert-stackflow/oneui':
-        specifier: 0.6.60
-        version: 0.6.60(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.6.63
+        version: 0.6.63(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tauri-apps/api':
         specifier: ^2.12.4
         version: 2.12.4
@@ -409,8 +409,8 @@ packages:
   '@material/material-color-utilities@0.4.0':
     resolution: {integrity: sha512-dlq6VExJReb8dhjj3a/yTigr3ncNwoFmL5Iy2ENtbDX03EmNeOEdZ+vsaGrj7RTuO+mB7L58II4LCsl4NpM8uw==}
 
-  '@robert-stackflow/oneui@0.6.60':
-    resolution: {integrity: sha512-MXDZ9EHhQekhxmK+8hO4a5uRQQbwu0QbNRTLF73MfWdnaLeWwjZy1SjM08Hd4tDf+Ykk6Zq25+nshjhWsxxlVA==}
+  '@robert-stackflow/oneui@0.6.63':
+    resolution: {integrity: sha512-cjZM1Inamv+S3TdPgS9pcHTGC30/kGlWo7gNy72IHv8izF7eqUDvqXAr3i1jj6PWF7FS+by21BKpG4a/sCpSew==}
     peerDependencies:
       react: ^19.2.0
       react-dom: ^19.2.0
@@ -1974,7 +1974,7 @@ snapshots:
 
   '@material/material-color-utilities@0.4.0': {}
 
-  '@robert-stackflow/oneui@0.6.60(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@robert-stackflow/oneui@0.6.63(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       hast-util-to-jsx-runtime: 2.3.6
       lowlight: 3.3.0

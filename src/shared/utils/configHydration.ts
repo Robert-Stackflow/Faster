@@ -117,7 +117,8 @@ function normalizeProxy(value: unknown, repairs: string[]): ProxyConfig {
     username: typeof merged.username === 'string' ? merged.username : defaults.username,
     password: typeof merged.password === 'string' ? merged.password : defaults.password,
     bypass: typeof merged.bypass === 'string' ? merged.bypass : defaults.bypass,
-    scope: scope.length ? scope : [...PROXY_SCOPE_OPTIONS],
+    scope:
+      Array.isArray(merged.scope) && (scope.length > 0 || merged.scope.length === 0) ? scope : [...PROXY_SCOPE_OPTIONS],
   }
 }
 
@@ -206,7 +207,7 @@ function normalizeScalarValues(config: Record<string, unknown>, repairs: string[
   repairEnum(
     config,
     'extensionDownloadBehavior',
-    ['confirm', 'background', 'show'],
+    ['confirm', 'background', 'progress', 'show'],
     DEFAULT_APP_CONFIG.extensionDownloadBehavior,
     repairs,
   )

@@ -38,13 +38,19 @@ pub async fn fetch_tracker_sources(
         .unwrap_or_default()
         .as_millis();
     collect_sources(urls, |url| {
-        let request = crate::services::engine_fetch::FetchRequest::small(
-            format!("{url}?t={now}"),
-            proxy_server.clone(),
-            MAX_TRACKER_LIST_SIZE,
-        );
+        let proxy = proxy_server.clone();
         let app = app.clone();
-        async move { crate::services::engine_fetch::fetch(&app, &request).await }
+        async move {
+            let mut url =
+                url::Url::parse(&url).map_err(|error| AppError::InvalidInput(error.to_string()))?;
+            url.query_pairs_mut().append_pair("t", &now.to_string());
+            let request = crate::services::engine_fetch::FetchRequest::small(
+                url,
+                proxy,
+                MAX_TRACKER_LIST_SIZE,
+            );
+            crate::services::engine_fetch::fetch(&app, &request).await
+        }
     })
     .await
 }
@@ -74,7 +80,7 @@ where
             Ok(body) => data.push(String::from_utf8_lossy(&body).into_owned()),
             Err(e) => {
                 let reason = e.to_string();
-                log::warn!("TrackerSync: failed to fetch {}: {}", url, reason);
+                log::warn!("TrackerSync: a tracker source failed");
                 failures.push(FailedTrackerSource {
                     url: url.clone(),
                     reason,

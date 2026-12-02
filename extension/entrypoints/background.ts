@@ -62,6 +62,7 @@ import { BrowserBypass, parseBypassMessage } from '@/lib/download/bypass';
 import { I18nEngine } from '@/shared/i18n/engine';
 import { resolveLocaleId } from '@/shared/i18n/dictionaries';
 import { FALLBACK_LOCALE } from '@/shared/i18n/locales';
+import { createHandoffPopup, createTransferAction } from '@/lib/transfer-action';
 
 export default defineBackground(() => {
   // ─── State (restored from storage on each SW wake) ────
@@ -86,6 +87,18 @@ export default defineBackground(() => {
     void rememberDesktop(desktop).catch(() => undefined);
   });
   const activateDesktopAndWait = createDesktopActivationCoordinator();
+  const transferAction = createTransferAction(
+    async () => {
+      await ensureConfigLoaded();
+      return desktopClient.getTasks();
+    },
+    (kind) => {
+      if (kind === 'active') return bgI18n.t('popup_stat_active', 'Active');
+      if (kind === 'waiting') return bgI18n.t('popup_task_waiting', 'Waiting');
+      return bgI18n.t('popup_task_paused', 'Paused');
+    },
+  );
+  const showHandoffPopup = createHandoffPopup();
 
   // ─── Logging ──────────────────────────────────────────
 
@@ -319,10 +332,10 @@ export default defineBackground(() => {
       resume: resumeDownload,
     },
     onConnectionFailure: (outcome) => void notifyConnectionFailure(outcome),
-    onAdded: () => {
-      if (import.meta.env.FIREFOX || !settings.showPopupAfterHandoff) return;
-      // Chrome 127+; without a focused window the browser declines.
-      browser.action.openPopup().catch((error: unknown) => {
+    onHandoff: () => {
+      void transferAction.refresh();
+      if (!settings.showPopupAfterHandoff) return;
+      void showHandoffPopup().catch((error: unknown) => {
         logInfo('popup_not_shown', 'The popup could not be shown', { error: errorMessage(error) });
       });
     },
@@ -462,6 +475,7 @@ export default defineBackground(() => {
     siteRules: () => siteRules,
     connection: () => connectionConfig,
     requestHeaders: requestHeaderContexts,
+    setMediaBadge: transferAction.media,
     sendFile: async (candidate) => {
       const context = fileRequestContext(candidate, settings);
       const result = await orchestrator.sendUrl(candidate.url, context.referer ?? '', {
@@ -768,6 +782,7 @@ export default defineBackground(() => {
     try {
       if (action === 'pause-all') await desktopClient.pauseAll();
       else await desktopClient.resumeAll();
+      void transferAction.refresh();
       return { ok: true };
     } catch (error) {
       if (error instanceof ApiEngineError) return { ok: false, error: error.name };
@@ -803,6 +818,7 @@ export default defineBackground(() => {
       }
       if ('type' in msg && msg.type === 'PAUSE_ALL') return handleDesktopCommand('pause-all');
       if ('type' in msg && msg.type === 'RESUME_ALL') return handleDesktopCommand('resume-all');
+      if ('type' in msg && msg.type === 'REFRESH_DOWNLOAD_BADGE') return transferAction.refresh();
       const bypassUrl = parseBypassMessage(msg);
       if (bypassUrl !== null) {
         browserBypass.add(bypassUrl);
@@ -820,6 +836,7 @@ export default defineBackground(() => {
     if (changes.connection?.newValue) {
       connectionConfig = parseConnectionConfig(changes.connection.newValue);
       desktopClient.updateConfig(connectionConfig);
+      void transferAction.refresh();
     }
     if (changes.settings?.newValue) {
       settings = parseDownloadSettings(changes.settings.newValue);
@@ -872,6 +889,7 @@ export default defineBackground(() => {
   });
 
   void ensureConfigLoaded().then(async () => {
+    void transferAction.start().catch(() => undefined);
     await diagnosticLog.initialize();
     registerContextMenu();
     applyDownloadBarPreferenceSafely();

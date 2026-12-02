@@ -2,16 +2,13 @@ import { useState } from 'react'
 import { Accordion, FormField, Input, NumberInput, Select, Tabs, Textarea } from '@robert-stackflow/oneui'
 
 type Props = {
-  single: boolean
-  filename: string
-  onFilename: (name: string) => void
   options: Record<string, string>
   onOption: (key: string, value: string) => void
   defaultFormat: string
   text: (english: string, chinese: string) => string
 }
 
-export function DownloadOptions({ single, filename, onFilename, options, onOption, defaultFormat, text: t }: Props) {
+export function DownloadOptions({ options, onOption, defaultFormat, text: t }: Props) {
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState('transfer')
   const title = t('Advanced options', '高级选项')
@@ -67,16 +64,6 @@ export function DownloadOptions({ single, filename, onFilename, options, onOptio
               label: t('File', '文件'),
               content: (
                 <div className="download-option-grid">
-                  {single && (
-                    <div className="option-full">
-                      <Input
-                        label={t('File name', '文件名')}
-                        placeholder={t('Original file name', '使用原文件名')}
-                        value={filename}
-                        onChange={(e) => onFilename(e.target.value)}
-                      />
-                    </div>
-                  )}
                   <FormField label={t('Media format', '媒体封装')}>
                     <Select
                       label={t('Media format', '媒体封装')}

@@ -514,6 +514,7 @@ export interface AppConfig {
   newTaskStartPaused: boolean
   noConfirmBeforeDeleteTask: boolean
   fileDeletionMode: FileDeletionMode
+  removeFilesByDefault: boolean
   deleteFilesWhenSkipConfirm: boolean
   resumeAllWhenAppLaunched: boolean
   taskNotification: boolean
@@ -534,7 +535,7 @@ export interface AppConfig {
   proxy: ProxyConfig
   clipboard: ClipboardConfig
   /** One policy owns confirmation and window activation for extension downloads. */
-  extensionDownloadBehavior: 'confirm' | 'background' | 'show'
+  extensionDownloadBehavior: 'confirm' | 'background' | 'progress' | 'show'
   /** Browser .torrent links: open the torrent's content, or save the file like any download. */
   extensionTorrentAction: 'open' | 'save'
   trackerSource: string[]
@@ -666,6 +667,7 @@ export interface ExternalDownloadContext {
 }
 
 export interface ExternalDownloadInput extends ExternalDownloadContext {
+  openTorrent?: boolean
   url: string
   finalUrl?: string
   filename?: string

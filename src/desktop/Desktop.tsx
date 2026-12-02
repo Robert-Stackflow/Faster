@@ -62,6 +62,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
+import { exit } from '@tauri-apps/plugin-process'
 import { normalizeUriLine } from '@shared/utils/batchHelpers'
 import { validSource } from './downloadSources'
 import { detectResource } from '@shared/utils/resource'
@@ -97,6 +98,7 @@ import {
 import { TaskDetails } from './TaskDetails'
 import { Settings } from './Settings'
 import { canOpenTaskContent, dragTaskContent } from './taskContent'
+import { transferActionLabel, useTransferActions, waitingForConnection } from './transferActions'
 
 const PRODUCT = 'Faster'
 type View = 'all' | 'progress' | 'completed' | 'failed'
@@ -213,6 +215,7 @@ export function Desktop({ config: initialConfig }: Props) {
   const [history, setHistory] = useState<HistoryRecord[]>([])
   const [fileStates, setFileStates] = useState<Record<string, string>>({})
   const [removeFiles, setRemoveFiles] = useState(false)
+  const [rememberRemoval, setRememberRemoval] = useState(false)
   const cancelRemoval = useRef<HTMLButtonElement>(null)
   const [confirmation, setConfirmation] = useState<{
     title: string
@@ -226,6 +229,13 @@ export function Desktop({ config: initialConfig }: Props) {
     .toLowerCase()
     .startsWith('zh')
   const t = (english: string, chineseText: string) => (chinese ? chineseText : english)
+  const transfers = useTransferActions(
+    snapshot.tasks,
+    () => {
+      void commands.refresh().catch(() => undefined)
+    },
+    (error) => notices.notify(errorText(error), { id: 'action-error', tone: 'error' }),
+  )
   const ready = engine.phase === 'running'
   const engineUnavailable = engine.phase === 'failed' || engine.phase === 'stopped'
   const tasks = useMemo(() => mergeHistoryIntoTasks(snapshot.tasks, history), [snapshot.tasks, history])
@@ -344,7 +354,7 @@ export function Desktop({ config: initialConfig }: Props) {
       setConfig((value) => ({ ...value, taskManualOrder }))
       setPage(Math.floor(moved.index / pageSize) + 1)
     } catch (error) {
-      notices.notify(errorText(error), { id: 'action-error', tone: 'error', position: 'bottom-right' })
+      notices.notify(errorText(error), { id: 'action-error', tone: 'error' })
     } finally {
       orderSaving.current = false
     }
@@ -357,8 +367,7 @@ export function Desktop({ config: initialConfig }: Props) {
   useEffect(() => {
     const controller = new AbortController()
     const report = (error: unknown) => {
-      if (!controller.signal.aborted)
-        notices.notify(errorText(error), { id: 'action-error', tone: 'error', position: 'bottom-right' })
+      if (!controller.signal.aborted) notices.notify(errorText(error), { id: 'action-error', tone: 'error' })
     }
     let historyTimer: ReturnType<typeof setTimeout>
     const refreshHistory = () => {
@@ -392,7 +401,9 @@ export function Desktop({ config: initialConfig }: Props) {
     async function start() {
       const window = getCurrentWindow()
       await window.setTitle(PRODUCT)
-      await window.show()
+      const startInTray =
+        initialConfig.autoHideWindow && initialConfig.showTrayIcon && (await invoke<boolean>('is_autostart_launch'))
+      if (!startInTray) await window.show()
       await Promise.all([
         observe<TaskSnapshot>('tasks:snapshot', setSnapshot, controller.signal),
         observe<EngineState>('engine-state-changed', setEngine, controller.signal),
@@ -414,9 +425,11 @@ export function Desktop({ config: initialConfig }: Props) {
         ),
         observe<string>('tray-menu-action', onAction, controller.signal),
         observe<string>('menu-event', onAction, controller.signal),
+        observe('show-exit-dialog', () => setCloseChoice(true), controller.signal),
         observe('task-monitor:complete', refreshHistory, controller.signal),
         observe('task-monitor:p2p-download-complete', refreshHistory, controller.signal),
         observe('task-monitor:error', refreshHistory, controller.signal),
+        observe('history:maintenance', refreshHistory, controller.signal),
         observe(
           'add-window:submitted',
           () => {
@@ -495,8 +508,7 @@ export function Desktop({ config: initialConfig }: Props) {
           if (disposed || !text || !detectResource(text, clipboard)) return
           await invoke('clipboard_process', { text })
         } catch (failure) {
-          if (!disposed)
-            notices.notify(errorText(failure), { id: 'action-error', tone: 'error', position: 'bottom-right' })
+          if (!disposed) notices.notify(errorText(failure), { id: 'action-error', tone: 'error' })
         }
       })
       if (disposed) stop()
@@ -521,14 +533,12 @@ export function Desktop({ config: initialConfig }: Props) {
         setHistory(currentHistory)
       }
     } catch (error) {
-      notices.notify(errorText(error), { id: 'action-error', tone: 'error', position: 'bottom-right' })
+      notices.notify(errorText(error), { id: 'action-error', tone: 'error' })
     }
   }
 
   function requestClose() {
-    if (config.quitOnClose) void perform(() => getCurrentWindow().close(), false)
-    else if (config.minimizeToTrayOnClose) void perform(() => invoke('minimize_to_tray'), false)
-    else setCloseChoice(true)
+    void perform(() => getCurrentWindow().close(), false)
   }
 
   function selectView(next: string) {
@@ -590,7 +600,7 @@ export function Desktop({ config: initialConfig }: Props) {
       if (links?.length && links.every(validSource)) {
         e.preventDefault()
         void invoke('add_window_open', { batch: { links } }).catch((e) =>
-          notices.notify(errorText(e), { id: 'action-error', tone: 'error', position: 'bottom-right' }),
+          notices.notify(errorText(e), { id: 'action-error', tone: 'error' }),
         )
       }
     }
@@ -639,9 +649,9 @@ export function Desktop({ config: initialConfig }: Props) {
           }, false),
       }
     if (task.status === 'active' || task.status === 'waiting')
-      return { label: t('Pause', '暂停'), Icon: Pause, run: () => void perform(() => commands.pause(task.gid)) }
+      return { label: t('Pause', '暂停'), Icon: Pause, run: () => void transfers.run(task.gid, 'pause') }
     if (task.status === 'paused')
-      return { label: t('Resume', '继续'), Icon: Play, run: () => void perform(() => commands.resume(task.gid)) }
+      return { label: t('Resume', '继续'), Icon: Play, run: () => void transfers.run(task.gid, 'resume') }
     return { label: t('Retry', '重试'), Icon: RefreshCw, run: () => void perform(() => retryDownload(task, 'retry')) }
   }
   async function downloadAgain(task: Aria2Task) {
@@ -747,7 +757,11 @@ export function Desktop({ config: initialConfig }: Props) {
             {
               label: t('Copy link', '复制链接'),
               icon: <Copy size={15} />,
-              action: () => void perform(() => copyTaskLink(uri), false),
+              action: () =>
+                void perform(async () => {
+                  await copyTaskLink(uri)
+                  notices.notify(t('Link copied', '已复制链接'), { id: 'clipboard', tone: 'success' })
+                }, false),
             },
           ]
         : []),
@@ -767,16 +781,26 @@ export function Desktop({ config: initialConfig }: Props) {
         icon: <Trash2 size={15} />,
         danger: true,
         action: () => {
-          setRemoveFiles(config.deleteFilesWhenSkipConfirm)
+          if (config.noConfirmBeforeDeleteTask) {
+            void perform(() => deleteTask(task.gid, config.deleteFilesWhenSkipConfirm))
+            return
+          }
+          setRemoveFiles(config.removeFilesByDefault)
+          setRememberRemoval(false)
           setRemove(task)
         },
       },
     ]
   }
 
-  async function removeTasksFromQueue(list: Aria2Task[]) {
+  function deleteTask(gid: string, files: boolean) {
+    return invoke('aria2_delete_task', { gid, deleteMode: files ? config.fileDeletionMode : null })
+  }
+
+  async function removeTasksFromQueue(list: Aria2Task[], deleteFiles = false) {
+    const deleteMode = deleteFiles ? config.fileDeletionMode : null
     const result = await invoke<{ failed: { gid: string; message: string }[] }>('aria2_batch_delete_tasks', {
-      tasks: list.map((task) => ({ gid: task.gid, deleteMode: null })),
+      tasks: list.map((task) => ({ gid: task.gid, deleteMode })),
     })
     if (result.failed.length) {
       notices.notify(
@@ -784,7 +808,7 @@ export function Desktop({ config: initialConfig }: Props) {
           'Some tasks could not be removed. ' + result.failed[0]?.message,
           '部分任务未能移除。' + result.failed[0]?.message,
         ),
-        { tone: 'error', position: 'bottom-right' },
+        { tone: 'error' },
       )
     }
   }
@@ -844,7 +868,7 @@ export function Desktop({ config: initialConfig }: Props) {
             if (missing.length) {
               confirmTaskCleanup(missing, t('Remove tasks with missing files?', '移除文件缺失的任务？'))
             } else {
-              notices.notify(t('No tasks with missing files', '没有文件缺失的任务'), { position: 'bottom-right' })
+              notices.notify(t('No tasks with missing files', '没有文件缺失的任务'))
             }
           }, false),
       },
@@ -903,19 +927,27 @@ export function Desktop({ config: initialConfig }: Props) {
         label: t('Delete selected tasks', '删除所选任务'),
         disabled: !list.length,
         danger: true,
-        action: () =>
-          confirmTaskCleanup(list, t('Delete these tasks and keep their files?', '删除这些任务并保留文件？')),
+        action: () => {
+          if (config.noConfirmBeforeDeleteTask) {
+            void perform(() => removeTasksFromQueue(list, config.deleteFilesWhenSkipConfirm))
+          } else {
+            confirmTaskCleanup(list, t('Delete these tasks and keep their files?', '删除这些任务并保留文件？'))
+          }
+        },
       },
     ]
   }
 
   function statusLabel(task: Aria2Task) {
+    const pending = transfers.pending.get(task.gid)
+    if (pending) return transferActionLabel(pending, t)
     if (fileStates[task.gid] === 'missing') return t('File missing', '文件缺失')
     if (fileStates[task.gid] === 'inaccessible') return t('File inaccessible', '文件无法访问')
     if (task.selectionPrompt) return t('Choose files', '等待选择文件')
     if (checkTaskIsSharing(task))
       return getTaskSharingKind(task) === 'bt' ? t('Seeding', '做种中') : t('Sharing', '分享中')
     if (task.media?.state === 'awaiting-selection') return t('Select tracks', '等待选择轨道')
+    if (waitingForConnection(task)) return t('Waiting for connection', '等待连接')
     const status = {
       active: t('Downloading', '下载中'),
       waiting: t('Queued', '排队中'),
@@ -942,8 +974,8 @@ export function Desktop({ config: initialConfig }: Props) {
   const queueCleanupActions = cleanupActions(tasks)
   return (
     <ThemeProvider appearance={appearance}>
-      <UIProvider locale={chinese ? 'zh-CN' : 'en-US'}>
-        <ToastProvider controller={notices} maxVisible={1}>
+      <UIProvider locale={chinese ? 'zh-CN' : 'en-US'} toastPosition="top-center">
+        <ToastProvider controller={notices}>
           <div className="desktop-shell">
             <div
               className="workspace-titlebar"
@@ -1018,11 +1050,6 @@ export function Desktop({ config: initialConfig }: Props) {
                           label: t('Settings', '设置'),
                           icon: <SettingsIcon size={15} />,
                           action: () => settings(),
-                        },
-                        {
-                          label: t('Refresh queue', '刷新队列'),
-                          icon: <RefreshCw size={15} />,
-                          action: () => void perform(commands.refresh),
                         },
                         {
                           label: t('Browser extension', '浏览器扩展'),
@@ -1313,6 +1340,7 @@ export function Desktop({ config: initialConfig }: Props) {
                         const hasRate = Boolean(downloadRate || uploadRate)
                         const sizeLabel = size === '—' && Number(task.completedLength) > 0 ? downloaded : size
                         const primary = primaryAction(task)
+                        const pendingAction = transfers.pending.get(task.gid)
                         return (
                           <TableMarkup.Tr
                             className={config.taskCardMode === 'compact' ? 'queue-row compact' : 'queue-row'}
@@ -1454,7 +1482,12 @@ export function Desktop({ config: initialConfig }: Props) {
                             </TableMarkup.Td>
                             <TableMarkup.Td>
                               <div className="task-actions">
-                                <IconButton size="small" label={primary.label} onClick={primary.run}>
+                                <IconButton
+                                  size="small"
+                                  loading={Boolean(pendingAction)}
+                                  label={pendingAction ? transferActionLabel(pendingAction, t) : primary.label}
+                                  onClick={primary.run}
+                                >
                                   <primary.Icon size={17} />
                                 </IconButton>
                                 {(task.dir || task.files.some((file) => file.path)) && (
@@ -1653,7 +1686,7 @@ export function Desktop({ config: initialConfig }: Props) {
                     variant="primary"
                     onClick={() => {
                       setCloseChoice(false)
-                      void perform(() => getCurrentWindow().close(), false)
+                      void perform(() => exit(0), false)
                     }}
                   >
                     {t('Quit', '退出')}
@@ -1710,12 +1743,18 @@ export function Desktop({ config: initialConfig }: Props) {
                     onClick={() => {
                       const gid = remove.gid
                       setRemove(null)
-                      void perform(() =>
-                        invoke('aria2_delete_task', { gid, deleteMode: removeFiles ? config.fileDeletionMode : null }),
-                      )
+                      void perform(async () => {
+                        await deleteTask(gid, removeFiles)
+                        if (rememberRemoval && removeFiles !== config.removeFilesByDefault) {
+                          await persistPreferencePatch({ removeFilesByDefault: removeFiles })
+                          setConfig((current) => ({ ...current, removeFilesByDefault: removeFiles }))
+                        }
+                      })
                     }}
                   >
-                    {removeFiles ? t('Remove and delete files', '移除并删除文件') : t('Remove task', '移除任务')}
+                    {removeFiles
+                      ? t('Remove and delete files', '移除并删除文件')
+                      : t('Remove download record only', '仅删除下载记录')}
                   </Button>
                 </div>
               }
@@ -1734,6 +1773,11 @@ export function Desktop({ config: initialConfig }: Props) {
                 label={t('Also delete downloaded files', '同时删除已下载文件')}
                 checked={removeFiles}
                 onChange={setRemoveFiles}
+              />
+              <Checkbox
+                label={t('Remember this choice', '记住此选择')}
+                checked={rememberRemoval}
+                onChange={setRememberRemoval}
               />
             </Dialog>
           )}

@@ -27,10 +27,12 @@ const statusText = {
   <header>
     <div class="mast">
       <BrandLogo />
-      <strong>Faster Connector</strong>
-      <small role="status" :title="[statusLabel(), version].filter(Boolean).join(' · ')"
-        ><i :class="{ live: status === 'connected' }" />{{ statusLabel() }}</small
-      >
+      <div class="identity">
+        <strong>Faster Connector</strong>
+        <small role="status" :title="[statusLabel(), version].filter(Boolean).join(' · ')"
+          ><i :class="{ live: status === 'connected' }" />{{ statusLabel() }}</small
+        >
+      </div>
       <div class="header-commands"><slot /><CurrentSite @settings="emit('settings')" /></div>
     </div>
   </header>
@@ -40,19 +42,25 @@ const statusText = {
   margin-inline-start: auto;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 header {
-  padding: 12px var(--popup-inset) 10px;
+  padding: 14px var(--popup-inset) 12px;
 }
 .mast {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
 }
 .mast img {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
+}
+.identity {
+  display: grid;
+  gap: 2px;
+  line-height: 1.15;
+  min-width: 0;
 }
 .mast strong {
   font-size: 15px;

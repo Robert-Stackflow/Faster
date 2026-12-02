@@ -35,6 +35,7 @@ export function startMediaBackground(options: {
   activate: () => Promise<boolean>;
   sendFile: (candidate: MediaCandidate) => Promise<boolean>;
   requestHeaders: RequestHeaderContextStore;
+  setMediaBadge: (tabId: number, count: number) => Promise<void>;
   onError?: (error: unknown) => void;
   onDownloadError?: (candidateId: string, error: string) => void;
 }) {
@@ -58,6 +59,7 @@ export function startMediaBackground(options: {
       ensureConfig: options.ensureConfig,
       settings: options.settings,
       requestHeaders: options.requestHeaders,
+      setMediaBadge: options.setMediaBadge,
       allowed,
       report,
     });

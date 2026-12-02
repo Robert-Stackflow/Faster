@@ -63,7 +63,7 @@ git add -A
 if git diff --cached --quiet; then
   echo "No changes to commit. Creating tag on current HEAD."
 else
-  git commit -m "release: $TAG"
+    git commit -m "release: $TAG [skip ci]"
 fi
 
 git tag -a "$TAG" -m "$TAG"

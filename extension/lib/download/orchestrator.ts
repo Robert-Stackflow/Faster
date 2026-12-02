@@ -63,7 +63,7 @@ export interface OrchestratorDeps {
   activateDesktop: (timeoutMs: number) => Promise<boolean>;
   onDuplicateBlocked: () => void;
   /** Rayburst added an intercepted download without asking. */
-  onAdded?: () => void;
+  onHandoff?: () => void;
   onConnectionFailure?: (outcome: DesktopConnectionFailure) => void;
   /** This extension's ID; its own browser fallback downloads are never taken over. */
   extensionId?: string;
@@ -306,7 +306,7 @@ export class DownloadOrchestrator {
     const delivery = await this.sendToDesktop(job, { allowActivation: false });
     if (delivery.ok) {
       if (delivery.action === 'cancelled') this.deps.duplicateGuard.release(duplicate.reservation);
-      if (delivery.action === 'added') this.deps.onAdded?.();
+      if (delivery.action === 'added' || delivery.action === 'accepted') this.deps.onHandoff?.();
       return true;
     }
     this.deps.duplicateGuard.release(duplicate.reservation);

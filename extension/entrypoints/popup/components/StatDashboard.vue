@@ -19,16 +19,8 @@ const counts = computed(() => [
 ]);
 </script>
 <template>
-  <section
-    v-if="
-      Number(stat.downloadSpeed) || Number(stat.uploadSpeed) || counts.some((item) => item.value)
-    "
-    :class="{ disabled }"
-  >
-    <div
-      class="rates"
-      v-if="Number(stat.downloadSpeed) || Number(stat.uploadSpeed) || Number(stat.numActive)"
-    >
+  <section :class="{ disabled }">
+    <div class="rates">
       <span
         ><OneControl :render="() => el(ArrowDown, { size: 14 })" />{{
           formatSpeed(stat.downloadSpeed)
@@ -55,8 +47,9 @@ section,
 }
 section {
   margin-inline: var(--popup-inset);
-  padding: 12px 0 7px;
-  flex-wrap: wrap;
+  min-block-size: 42px;
+  overflow: hidden;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -69,6 +62,7 @@ section {
 }
 .rates span {
   gap: 4px;
+  min-inline-size: 8ch;
 }
 .rates :deep(svg) {
   display: block;

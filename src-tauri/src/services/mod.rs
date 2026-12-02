@@ -24,6 +24,7 @@ pub mod engine_fetch;
 pub mod external_input;
 pub mod frontend_action;
 pub mod http_api;
+pub mod maintenance;
 pub mod media;
 pub mod monitor;
 pub mod notification;
@@ -110,37 +111,9 @@ pub async fn on_engine_ready(app: &tauri::AppHandle) -> Result<(), AppError> {
     // 3. Sync global options
     let mut opts = read_system_options(app)?;
 
-    // 4. Speed limit override
+    // Apply the same speed policy at startup and when preferences change.
     if let Some(rc_state) = app.try_state::<RuntimeConfigState>() {
-        let cfg = rc_state.snapshot().await;
-        if !cfg.speed_limit_enabled {
-            // Speed limiter OFF → unlimited
-            opts.insert(
-                "max-overall-download-limit".to_string(),
-                serde_json::Value::String("0".to_string()),
-            );
-            opts.insert(
-                "max-overall-upload-limit".to_string(),
-                serde_json::Value::String("0".to_string()),
-            );
-        } else if cfg.speed_schedule_enabled
-            && !is_in_scheduled_period(
-                &cfg.speed_schedule_from,
-                &cfg.speed_schedule_to,
-                cfg.speed_schedule_days,
-            )
-        {
-            // Schedule ON but outside period → unlimited
-            opts.insert(
-                "max-overall-download-limit".to_string(),
-                serde_json::Value::String("0".to_string()),
-            );
-            opts.insert(
-                "max-overall-upload-limit".to_string(),
-                serde_json::Value::String("0".to_string()),
-            );
-        }
-        // Otherwise: in-period limits from system.json are already correct
+        opts.extend(speed::limits(&rc_state.snapshot().await));
     }
 
     // Push to aria2
