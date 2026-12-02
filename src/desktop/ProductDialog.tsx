@@ -7,7 +7,9 @@ import { PROXY_SCOPES } from '@shared/constants'
 import type { AppConfig } from '@shared/types'
 import { resolveAppProxyUrl } from '@shared/utils/proxy'
 import { BrowserConnections } from './BrowserConnections'
+import { UpdateDownloadDialog } from './UpdateDownloadDialog'
 import { invoke, errorText, type EngineState } from './native'
+import { downloadAppUpdate, type UpdateDownloadProgress } from './updateDownload'
 
 type Props = {
   page: 'extension' | 'about'
@@ -23,6 +25,7 @@ export function ProductDialog({ page, version, engine, config, text: t, onClose,
   const [engineVersion, setEngineVersion] = useState('')
   const [updateVersion, setUpdateVersion] = useState('')
   const [updating, setUpdating] = useState(false)
+  const [updateTransfer, setUpdateTransfer] = useState<UpdateDownloadProgress | 'installing'>()
   const toast = useToast()
   async function run(fn: () => Promise<unknown>, message?: string) {
     try {
@@ -51,12 +54,15 @@ export function ProductDialog({ page, version, engine, config, text: t, onClose,
   }, [extension, engine.phase, toast])
   const engineText = engine.phase === 'running' ? engineVersion || '…' : t('Offline', '离线')
   const endpoint = 'http://127.0.0.1:' + config.extensionApiPort
+  const locale = config.locale === 'auto' ? navigator.language : config.locale
   async function update() {
     setUpdating(true)
     try {
       await run(async () => {
         if (updateVersion) {
-          await invoke('download_update', { version: updateVersion })
+          setUpdateTransfer({ downloaded: 0 })
+          await downloadAppUpdate(updateVersion, setUpdateTransfer)
+          setUpdateTransfer('installing')
           await invoke('apply_update')
         } else {
           const found = await invoke<{ version: string } | null>('check_for_update', {
@@ -71,9 +77,20 @@ export function ProductDialog({ page, version, engine, config, text: t, onClose,
         }
       })
     } finally {
+      setUpdateTransfer(undefined)
       setUpdating(false)
     }
   }
+
+  if (updateTransfer)
+    return (
+      <UpdateDownloadDialog
+        version={updateVersion}
+        transfer={updateTransfer}
+        locale={locale}
+        iec={config.iecSizeUnits}
+      />
+    )
 
   const links = [
     [t('Faster source', 'Faster 源码'), 'https://github.com/Robert-Stackflow/Faster', Globe],
@@ -145,7 +162,7 @@ export function ProductDialog({ page, version, engine, config, text: t, onClose,
             ) : null}
           </div>
         </div>
-        {extension && <BrowserConnections locale={config.locale === 'auto' ? navigator.language : config.locale} />}
+        {extension && <BrowserConnections locale={locale} />}
         {extension ? (
           <dl className="product-connection">
             <div>

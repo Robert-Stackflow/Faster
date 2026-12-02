@@ -1463,6 +1463,20 @@ body:has(.standalone-download) [role='tooltip'] {
 .product-content :is(h3, p, dl, dd) {
   margin: 0;
 }
+.product-update {
+  display: grid;
+  gap: 10px;
+}
+.product-update-detail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.product-update-detail span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .product-identity {
   display: flex;
   align-items: center;

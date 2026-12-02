@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react'
 import { LOCALE_CATALOG } from '@shared/localeCatalog'
+import english from '@shared/locales/en-US/messages.json'
+import chinese from '@shared/locales/zh-CN/messages.json'
 
 const dictionaries = import.meta.glob('../shared/locales/*/messages.json', { import: 'default' })
 
@@ -15,4 +18,22 @@ export function lookup(messages: unknown, label: string): string | undefined {
     value = (value as Record<string, unknown>)[segment]
   }
   return typeof value === 'string' && !value.includes('{') ? value : undefined
+}
+
+export function useDesktopLabels(locale: string) {
+  const [localized, setLocalized] = useState<{ locale: string; messages: unknown }>()
+  useEffect(() => {
+    let active = true
+    void loadDesktopMessages(locale)
+      ?.then((messages) => {
+        if (active) setLocalized({ locale, messages })
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [locale])
+  const fallback = locale.toLowerCase().startsWith('zh') ? chinese : english
+  return (key: string) =>
+    (localized?.locale === locale && lookup(localized.messages, key)) || lookup(fallback, key) || lookup(english, key)
 }

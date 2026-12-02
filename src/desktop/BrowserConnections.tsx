@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Badge } from '@robert-stackflow/oneui'
-import english from '@shared/locales/en-US/messages.json'
-import chinese from '@shared/locales/zh-CN/messages.json'
-import { loadDesktopMessages, lookup } from './localization'
+import { useDesktopLabels } from './localization'
 import { invoke } from './native'
 
 const browsers = [
@@ -20,19 +18,7 @@ const STATUS_REFRESH_MS = 5_000
 
 export function BrowserConnections({ locale }: { locale: string }) {
   const [status, setStatus] = useState<ConnectorStatus[] | null>()
-  const [localized, setLocalized] = useState<{ locale: string; messages: unknown }>()
-
-  useEffect(() => {
-    let active = true
-    void loadDesktopMessages(locale)
-      ?.then((messages) => {
-        if (active) setLocalized({ locale, messages })
-      })
-      .catch(() => undefined)
-    return () => {
-      active = false
-    }
-  }, [locale])
+  const label = useDesktopLabels(locale)
 
   useEffect(() => {
     let active = true
@@ -50,13 +36,10 @@ export function BrowserConnections({ locale }: { locale: string }) {
     }
   }, [])
 
-  const fallback = locale.toLowerCase().startsWith('zh') ? chinese.about : english.about
-  const label = (key: keyof typeof english.about) =>
-    (localized?.locale === locale && lookup(localized.messages, 'about.' + key)) || fallback[key]
   const observed = new Map(status?.map(({ browser, connected }) => [browser, connected]))
   return (
     <section className="product-browser-connections" aria-labelledby="browser-connections-title">
-      <h4 id="browser-connections-title">{label('browser-connections')}</h4>
+      <h4 id="browser-connections-title">{label('about.browser-connections')}</h4>
       <dl className="product-connection" aria-busy={status === undefined}>
         {browsers
           .filter(({ id, alwaysShow }) => alwaysShow || observed.has(id))
@@ -68,10 +51,10 @@ export function BrowserConnections({ locale }: { locale: string }) {
                 <dd>
                   <Badge tone={connected ? 'success' : 'neutral'}>
                     {status === undefined
-                      ? label('loading')
+                      ? label('about.loading')
                       : status === null
-                        ? label('unavailable')
-                        : label(connected ? 'browser-connected' : 'browser-disconnected')}
+                        ? label('about.unavailable')
+                        : label(connected ? 'about.browser-connected' : 'about.browser-disconnected')}
                   </Badge>
                 </dd>
               </div>
