@@ -70,8 +70,9 @@ pub struct RuntimeConfig {
 #[serde(default, rename_all = "camelCase")]
 pub struct ClipboardConfig {
     pub enable: bool,
-    /// Links copied in other applications open the add window at once (#793).
+    /// Detects clipboard changes even when Faster is not focused.
     pub background: bool,
+    pub auto_download: bool,
     pub http: bool,
     pub sftp: bool,
     pub magnet: bool,
@@ -86,6 +87,7 @@ impl Default for ClipboardConfig {
         Self {
             enable: true,
             background: true,
+            auto_download: true,
             http: true,
             sftp: true,
             magnet: true,
@@ -183,6 +185,7 @@ mod tests {
             "traySpeedometer": true,
             "dockBadgeSpeed": false,
             "showProgressBar": true,
+            "closeProgressOnComplete": false,
             "shutdownWhenComplete": true,
             "keepAwake": true,
             "allowRemoteAccess": true,
@@ -222,12 +225,21 @@ mod tests {
         let cfg: RuntimeConfig = serde_json::from_value(json).expect("deserialize");
         assert!(!cfg.speed_limit_enabled);
         assert!(cfg.clipboard.background);
+        assert!(cfg.clipboard.auto_download);
         assert!(cfg.tray_speedometer);
         assert!(!cfg.task_notification);
         #[cfg(target_os = "macos")]
         assert!(cfg.dock_badge_speed); // default true
         assert_eq!(cfg.speed_schedule_from, "00:00");
         assert_eq!(cfg.speed_schedule_to, "06:00");
+    }
+
+    #[test]
+    fn clipboard_auto_download_keeps_the_saved_override() {
+        let config: RuntimeConfig =
+            serde_json::from_value(serde_json::json!({"clipboard": {"autoDownload": false}}))
+                .expect("valid preferences");
+        assert!(!config.clipboard.auto_download);
     }
 
     // ── RuntimeConfigState ──────────────────────────────────────────

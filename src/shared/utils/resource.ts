@@ -5,6 +5,7 @@ import {
   DETECT_RESOURCE_MAX_CHARS,
   DETECT_RESOURCE_MAX_LINES,
 } from '@shared/constants'
+import downloadExtensions from '@shared/clipboardDownloadExtensions.json'
 import { parseAria2Input } from './batchHelpers'
 import type { ClipboardConfig } from '@shared/types'
 
@@ -34,32 +35,27 @@ function buildAllowedTags(filter?: ClipboardConfig): string[] {
   return tags
 }
 
-const WEB_PAGE_EXTENSIONS = new Set([
-  'html',
-  'htm',
-  'xhtml',
-  'shtml',
-  'php',
-  'asp',
-  'aspx',
-  'jsp',
-  'jspx',
-  'cfm',
-  'cgi',
-  'do',
-  'action',
-])
+const DOWNLOAD_EXTENSIONS = new Set(downloadExtensions)
 
-/** Whether an HTTP(S) URL names a file rather than a web page: its last path segment has a non-page extension. */
+/** Recognizes common download filenames and explicit attachment hints in HTTP(S) URLs. */
 export function isLikelyFileUrl(url: string): boolean {
-  let path: string
+  if (/[\s\\]/.test(url)) return false
+  let parsed: URL
   try {
-    path = new URL(url).pathname
+    parsed = new URL(url)
   } catch {
     return false
   }
-  const extension = /\.([A-Za-z0-9]{1,8})$/.exec(path.slice(path.lastIndexOf('/') + 1))?.[1]
-  return !!extension && !WEB_PAGE_EXTENSIONS.has(extension.toLowerCase())
+  for (const [key, value] of parsed.searchParams) {
+    if (
+      /^(response-content-disposition|rscd)$/i.test(key) &&
+      value.split(';', 1)[0]?.trim().toLowerCase() === 'attachment'
+    )
+      return true
+  }
+  const name = parsed.pathname.slice(parsed.pathname.lastIndexOf('/') + 1)
+  const dot = name.lastIndexOf('.')
+  return dot > 0 && DOWNLOAD_EXTENSIONS.has(name.slice(dot + 1).toLowerCase())
 }
 
 function lineMatchesAllowedResource(
@@ -91,7 +87,7 @@ function countMeaningfulInputLines(content: string): number {
  * Returns true if the clipboard content represents downloadable resource(s).
  *
  * Detection rules (all must hold):
- * 1. Content length ≤ 2048 characters (long payloads are not URLs).
+ * 1. Content length ≤ DETECT_RESOURCE_MAX_CHARS.
  * 2. Split into lines; ignore empty/whitespace-only lines.
  * 3. Every remaining line must start with a recognized protocol tag
  *    (`http://`, `https://`, `sftp://`, `magnet:`, `thunder://`)

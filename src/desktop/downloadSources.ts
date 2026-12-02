@@ -1,5 +1,13 @@
-import { normalizeUriLine } from '@shared/utils/batchHelpers'
+import { normalizeUriLine, normalizeUriLines } from '@shared/utils/batchHelpers'
 import { metadataSource, type AddSource } from './native'
+
+export function appendDownloadLinks(existing: string, incoming: string) {
+  const present = new Set(normalizeUriLines(existing))
+  const additions = normalizeUriLines(incoming).filter((uri) => !present.has(uri))
+  if (!additions.length) return existing
+  const separator = existing && !existing.endsWith('\n') ? '\n' : ''
+  return existing + separator + additions.join('\n')
+}
 
 export function validSource(value: string) {
   if (/^magnet:/i.test(value)) {

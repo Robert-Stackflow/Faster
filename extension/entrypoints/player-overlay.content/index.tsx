@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Button, Select, Spinner, UIProvider } from '@robert-stackflow/oneui';
+import { Accordion, Button, Select, Spinner, UIProvider } from '@robert-stackflow/oneui';
 import { ChevronDown, Download } from 'lucide-react';
 import { browser } from 'wxt/browser';
 import { z } from '@/lib/validation';
 import { parseDownloadSettings } from '@/lib/schema';
+import { parseDesktopActionResponse } from '@/lib/desktop';
 import { mediaSiteAllowed } from '@/lib/media/rules';
 import { mediaFailureKey, mediaSize, mediaTrackLabel } from '@/lib/media/presentation';
 import { selectionError, type MediaSelection } from '@/lib/media/contracts';
@@ -13,6 +14,7 @@ import {
   PlayerMediaItemsSchema,
   type PlayerMediaItem,
 } from '@/lib/media/player-overlay';
+import base from '@robert-stackflow/oneui/styles/base.css?inline';
 import minimal from '@robert-stackflow/oneui/styles/minimal.css?inline';
 import './overlay.css';
 
@@ -46,10 +48,14 @@ function VideoDownload({ host, container }: { host: HTMLElement; container: HTML
   const [items, setItems] = useState<PlayerMediaItem[]>([]);
   const [selected, setSelected] = useState('');
   const [selection, setSelection] = useState<MediaSelection>();
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const generation = useRef(0);
-  const active = items.find((item) => item.id === selected) ?? items[0];
+  const active =
+    items.find((item) => item.id === selected) ??
+    items.find((item) => item.kind !== 'fragment' && item.kind !== 'subtitle') ??
+    items[0];
   const presentation = active?.presentation;
   const menu = useRef<HTMLDivElement>(null);
   const control = useRef<HTMLDivElement>(null);
@@ -165,7 +171,10 @@ function VideoDownload({ host, container }: { host: HTMLElement; container: HTML
       });
       const response = responseSchema.parse(raw);
       if (!response.ok) throw new Error(response.error);
-      if (expected === generation.current) setItems(response.data);
+      if (expected === generation.current) {
+        if (action.action === 'workspace') setOpen(false);
+        else setItems(response.data);
+      }
     } catch (failure) {
       if (expected === generation.current)
         setError(mediaFailureKey(failure instanceof Error ? failure.message : 'operation_failed'));
@@ -180,6 +189,7 @@ function VideoDownload({ host, container }: { host: HTMLElement; container: HTML
     setItems([]);
     setSelected('');
     setSelection(undefined);
+    setOptionsOpen(false);
     void request({ action: 'list' }, expected);
     return () => {
       generation.current++;
@@ -217,8 +227,41 @@ function VideoDownload({ host, container }: { host: HTMLElement; container: HTML
     else void request({ action: 'probe', candidateId: active.id });
   }
 
+  async function openDesktop(event: MouseEvent<HTMLButtonElement>, start: boolean) {
+    if (!event.nativeEvent.isTrusted) return;
+    const expected = generation.current;
+    setBusy(true);
+    try {
+      const response = parseDesktopActionResponse(
+        await browser.runtime.sendMessage({ type: start ? 'START_DESKTOP' : 'OPEN_DESKTOP' }),
+      );
+      if (!response.ok) throw new Error(response.error);
+      if (expected !== generation.current) return;
+      if (start && active && isStream(active)) {
+        await request({ action: 'probe', candidateId: active.id }, expected);
+      } else {
+        setError('');
+      }
+    } catch {
+      if (expected === generation.current) setError('media_connection');
+    } finally {
+      if (expected === generation.current) setBusy(false);
+    }
+  }
+
   if (!enabled || !point || !source) return null;
   const selectedVideo = presentation?.tracks.find((track) => track.id === selection?.videoId);
+  const selectionSummary =
+    selection && presentation
+      ? [
+          ...[selection.videoId, selection.audioId]
+            .map((id) => presentation.tracks.find((track) => track.id === id))
+            .filter((track) => track !== undefined)
+            .map((track) => mediaTrackLabel(track, locale, t('media_includes_audio'))),
+          selection.format.toUpperCase(),
+        ].join(' · ')
+      : '';
+  const failure = error || (active?.state === 'failed' ? mediaFailureKey(active.error ?? '') : '');
   const choices = [
     {
       key: 'videoId',
@@ -296,84 +339,97 @@ function VideoDownload({ host, container }: { host: HTMLElement; container: HTML
               {active.title || active.kind.toUpperCase()}
             </strong>
           )}
+          {selectionSummary && <p>{selectionSummary}</p>}
           {presentation && selection && (
-            <div className="media-floating__choices">
-              {choices
-                .filter(
-                  ({ tracks, key }) =>
-                    tracks.length && !(key === 'audioId' && selectedVideo?.type === 'muxed'),
-                )
-                .map(({ key, label, empty, tracks }) => (
-                  <label key={key}>
-                    <span>{t(label)}</span>
+            <Accordion title={t('media_options')} open={optionsOpen} onChange={setOptionsOpen}>
+              <div className="media-floating__choices">
+                {choices
+                  .filter(
+                    ({ tracks, key }) =>
+                      tracks.length && !(key === 'audioId' && selectedVideo?.type === 'muxed'),
+                  )
+                  .map(({ key, label, empty, tracks }) => (
+                    <label key={key}>
+                      <span>{t(label)}</span>
+                      <Select
+                        label={t(label)}
+                        value={selection[key] ?? ''}
+                        portalContainer={container}
+                        options={[
+                          { value: '', label: t(empty) },
+                          ...tracks.map((track) => ({
+                            value: track.id,
+                            label: mediaTrackLabel(track, locale, t('media_includes_audio')),
+                          })),
+                        ]}
+                        onChange={(value) =>
+                          setSelection((current) => {
+                            if (!current) return current;
+                            const next = { ...current, [key]: value || null };
+                            if (
+                              key === 'videoId' &&
+                              (tracks.find((track) => track.id === value)?.type === 'muxed' ||
+                                presentation.tracks.find((track) => track.id === next.audioId)
+                                  ?.type === 'muxed')
+                            )
+                              next.audioId = null;
+                            return next;
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                {presentation.formats.length > 1 && (
+                  <label>
+                    <span>{t('media_format')}</span>
                     <Select
-                      label={t(label)}
-                      value={selection[key] ?? ''}
+                      label={t('media_format')}
+                      value={selection.format}
                       portalContainer={container}
-                      options={[
-                        { value: '', label: t(empty) },
-                        ...tracks.map((track) => ({
-                          value: track.id,
-                          label: mediaTrackLabel(track, locale, t('media_includes_audio')),
-                        })),
-                      ]}
-                      onChange={(value) =>
-                        setSelection((current) => {
-                          if (!current) return current;
-                          const next = { ...current, [key]: value || null };
-                          if (
-                            key === 'videoId' &&
-                            (tracks.find((track) => track.id === value)?.type === 'muxed' ||
-                              presentation.tracks.find((track) => track.id === next.audioId)
-                                ?.type === 'muxed')
-                          )
-                            next.audioId = null;
-                          return next;
-                        })
-                      }
+                      options={presentation.formats.map((value) => ({
+                        value,
+                        label: value.toUpperCase(),
+                      }))}
+                      onChange={(value) => {
+                        const format = presentation.formats.find((item) => item === value);
+                        if (format === 'vtt')
+                          setSelection({
+                            ...selection,
+                            format,
+                            videoId: null,
+                            audioId: null,
+                            subtitleId:
+                              selection.subtitleId ??
+                              presentation.tracks.find((track) => track.type === 'subtitle')?.id ??
+                              null,
+                          });
+                        else if (format) setSelection({ ...selection, format });
+                      }}
                     />
                   </label>
-                ))}
-              {presentation.formats.length > 1 && (
-                <label>
-                  <span>{t('media_format')}</span>
-                  <Select
-                    label={t('media_format')}
-                    value={selection.format}
-                    portalContainer={container}
-                    options={presentation.formats.map((value) => ({
-                      value,
-                      label: value.toUpperCase(),
-                    }))}
-                    onChange={(value) => {
-                      const format = presentation.formats.find((item) => item === value);
-                      if (format === 'vtt')
-                        setSelection({
-                          ...selection,
-                          format,
-                          videoId: null,
-                          audioId: null,
-                          subtitleId:
-                            selection.subtitleId ??
-                            presentation.tracks.find((track) => track.type === 'subtitle')?.id ??
-                            null,
-                        });
-                      else if (format) setSelection({ ...selection, format });
-                    }}
-                  />
-                </label>
-              )}
-            </div>
+                )}
+              </div>
+            </Accordion>
           )}
           {(busy || active?.state === 'probing') && (
             <div className="media-floating__status" role="status">
               <Spinner size={16} label={t('media_loading')} />
             </div>
           )}
-          {(error || active?.state === 'failed') && (
-            <p role="alert">{t(error || mediaFailureKey(active?.error ?? 'operation_failed'))}</p>
-          )}
+          {failure && <p role="alert">{t(failure)}</p>}
           {!busy && !error && !items.length && <p role="status">{t('media_none')}</p>}
+          {!busy &&
+            (!items.length || failure === 'media_ambiguous' || failure === 'media_expired') && (
+              <Button
+                size="small"
+                variant="secondary"
+                onClick={(event) => {
+                  if (event.nativeEvent.isTrusted) void request({ action: 'workspace' });
+                }}
+              >
+                {t('resources_expand')}
+              </Button>
+            )}
           {active && active.state !== 'probing' && (
             <div className="media-floating__actions">
               {active.state === 'sent' && <p role="status">{t('media_submitted')}</p>}
@@ -383,14 +439,20 @@ function VideoDownload({ host, container }: { host: HTMLElement; container: HTML
                   busy ||
                   Boolean(presentation && selection && selectionError(presentation, selection))
                 }
-                onClick={submit}
+                onClick={(event) => {
+                  if (failure === 'media_connection' || active.state === 'sent') {
+                    void openDesktop(event, failure === 'media_connection');
+                  } else submit(event);
+                }}
               >
                 {t(
-                  isStream(active) && !presentation
-                    ? 'media_inspect'
-                    : presentation?.live
-                      ? 'media_record'
-                      : 'media_download',
+                  failure === 'media_connection' || active.state === 'sent'
+                    ? 'popup_action_open'
+                    : isStream(active) && !presentation
+                      ? 'media_inspect'
+                      : presentation?.live
+                        ? 'media_record'
+                        : 'media_download',
                 )}
               </Button>
             </div>
@@ -414,7 +476,7 @@ export default defineContentScript({
       position: 'overlay',
       zIndex: 2147483000,
       anchor: 'body',
-      css: minimal.replaceAll(':root', '[data-faster-theme]'),
+      css: `${base}\n${minimal}`.replaceAll(':root', '[data-faster-theme]'),
       isolateEvents: ['keydown', 'keyup', 'click', 'pointerdown'],
       onMount(container, _, host) {
         container.dataset.fasterTheme = '';

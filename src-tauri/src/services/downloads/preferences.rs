@@ -14,6 +14,7 @@ use tauri_plugin_store::StoreExt;
 pub(crate) struct Preferences {
     pub(super) extension_download_behavior: ExtensionDownloadBehavior,
     pub(crate) dir: String,
+    pub(super) new_task_start_paused: bool,
     remember_save_location: bool,
     last_save_location: String,
     pub(crate) file_category_enabled: bool,

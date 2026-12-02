@@ -863,6 +863,7 @@ pub fn run() {
             commands::add_window_screen_height,
             services::add_window::progress_window_open,
             services::add_window::progress_window_tasks,
+            services::add_window::progress_window_fit,
             commands::take_pending_frontend_actions,
             commands::history_get_record,
             commands::history_transfer_details,
@@ -949,6 +950,7 @@ pub fn run() {
             commands::cancel_shutdown,
             commands::clipboard_baseline_wanted,
             commands::clipboard_offer,
+            services::clipboard_watch::clipboard_process,
         ])
         // ── Window event interception ─────────────────────────────────
         //

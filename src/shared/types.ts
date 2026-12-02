@@ -341,14 +341,14 @@ export type UpdateChannel = 'stable' | 'beta'
 
 export type ResolvedUpdateChannel = UpdateChannel
 
-/** Clipboard auto-detection filter: controls which protocol families
- *  trigger the "new task" dialog when a URL is detected in the clipboard. */
+/** Clipboard download behavior and protocol filters. */
 export interface ClipboardConfig {
   /** Master switch — when false, clipboard detection is fully disabled. */
   enable: boolean
-  /** Links copied while Rayburst is in the background open the add window at
-   *  once, not when its window is next focused (#793). */
+  /** Detect copied links even while Faster is in the background. */
   background: boolean
+  /** Submit detected links and display their progress without confirmation. */
+  autoDownload: boolean
   /** Detect http:// and https:// URLs. */
   http: boolean
   /** Detect sftp:// URLs. */
@@ -522,6 +522,7 @@ export interface AppConfig {
   /** OS notification when a download completes or BT enters seeding (gated by taskNotification). */
   notifyOnComplete: boolean
   showProgressBar: boolean
+  closeProgressOnComplete: boolean
   showTrayIcon: boolean
   traySpeedometer: boolean
   dockBadgeSpeed: boolean

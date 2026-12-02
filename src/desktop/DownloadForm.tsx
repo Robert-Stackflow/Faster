@@ -1,25 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 import { Button, Checkbox, Dialog, IconButton, Input, Select, Textarea, Tooltip } from '@robert-stackflow/oneui'
 import { Check, Clipboard, Copy, FolderOpen, Plus, X } from 'lucide-react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open } from '@tauri-apps/plugin-dialog'
 import { readFile } from '@tauri-apps/plugin-fs'
-import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager'
+import { readText } from '@tauri-apps/plugin-clipboard-manager'
 import type { FileCategory } from '@shared/types'
-import {
-  encodeBase64,
-  extractDecodedFilename,
-  normalizeUriLine,
-  normalizeUriLines,
-  safeFilename,
-} from '@shared/utils/batchHelpers'
-import { prepareSources, sourceId } from './downloadSources'
+import { encodeBase64, extractDecodedFilename, normalizeUriLine, safeFilename } from '@shared/utils/batchHelpers'
+import { appendDownloadLinks, prepareSources, sourceId } from './downloadSources'
 import { DownloadOptions } from './DownloadOptions'
 import { TorrentFiles } from './TorrentFiles'
 import { FileMark } from './TransferStrip'
 import { QueueMenu } from './QueueMenu'
 import type { AppConfig, DownloadProbeRecord, TorrentInspection } from '@shared/types'
-import { bytes, errorText, invoke, type AddSource } from './native'
+import { bytes, copyTaskLink, errorText, invoke, type AddSource } from './native'
 
 export type CreatedDownload = { gid: string; name: string }
 
@@ -31,7 +25,7 @@ function CopyDownloadLink({ uri, t, onError }: { uri: string; t: Props['text']; 
       size="small"
       label={copied ? t('Link copied', '已复制链接') : t('Copy download link', '复制下载链接')}
       onClick={() =>
-        void writeText(uri).then(
+        void copyTaskLink(uri).then(
           () => setCopied(true),
           (failure) => onError(errorText(failure)),
         )
@@ -46,14 +40,23 @@ type Props = {
   config: AppConfig
   text: (english: string, chinese: string) => string
   initial?: AddSource[]
+  links: string
+  setLinks: Dispatch<SetStateAction<string>>
   onClose: () => void
   onSubmitted: (tasks: CreatedDownload[], showProgress: boolean) => void
 }
 
 const emptySources: AddSource[] = []
 
-export function DownloadForm({ config, initial = emptySources, text: t, onClose, onSubmitted }: Props) {
-  const [links, setLinks] = useState('')
+export function DownloadForm({
+  config,
+  initial = emptySources,
+  links,
+  setLinks,
+  text: t,
+  onClose,
+  onSubmitted,
+}: Props) {
   const [addingLinks, setAddingLinks] = useState(false)
   const [overrideDir, setDirectory] = useState<string | null>(
     config.rememberSaveLocation && config.lastSaveLocation ? config.lastSaveLocation : null,
@@ -265,7 +268,7 @@ export function DownloadForm({ config, initial = emptySources, text: t, onClose,
       return
     }
     setError('')
-    setLinks((previous) => [...new Set(normalizeUriLines(previous + '\n' + value))].join('\n'))
+    setLinks((previous) => appendDownloadLinks(previous, value))
   }
 
   async function pickFolder() {

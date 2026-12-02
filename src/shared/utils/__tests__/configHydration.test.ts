@@ -39,7 +39,8 @@ describe('hydrateAppConfig', () => {
 
   it('uses the desktop defaults for missing settings and keeps saved choices', () => {
     expect(hydrateAppConfig({}).config).toMatchObject({
-      clipboard: { background: true },
+      clipboard: { background: true, autoDownload: true },
+      closeProgressOnComplete: true,
       autoHideWindow: true,
       keepWindowState: true,
       traySpeedometer: true,
@@ -51,6 +52,9 @@ describe('hydrateAppConfig', () => {
       autoHideWindow: false,
       taskNotification: true,
     })
+    expect(
+      hydrateAppConfig({ clipboard: { autoDownload: false }, closeProgressOnComplete: false }).config,
+    ).toMatchObject({ clipboard: { autoDownload: false }, closeProgressOnComplete: false })
   })
 
   it('preserves user-owned arrays including intentionally empty arrays', () => {

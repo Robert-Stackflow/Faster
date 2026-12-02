@@ -27,6 +27,7 @@ use crate::error::AppError;
 pub const PROGRESS_PREFIX: &str = "download-progress-";
 const SIZES: &str = "download-window-sizes.json";
 const PROGRESS_SIZE: &str = "progress";
+const PROGRESS_MIN_HEIGHT: f64 = 188.0;
 
 fn restore_size(app: &AppHandle, key: &str, config: &mut tauri::utils::config::WindowConfig) {
     if let Some([width, height]) = app
@@ -74,8 +75,8 @@ fn remember_size(
 
 #[derive(Clone, serde::Deserialize, serde::Serialize)]
 pub struct ProgressTask {
-    gid: String,
-    name: String,
+    pub(super) gid: String,
+    pub(super) name: String,
 }
 
 #[derive(Default)]
@@ -98,6 +99,14 @@ pub async fn progress_window_open(
     app: AppHandle,
     tasks: Vec<ProgressTask>,
 ) -> Result<(), AppError> {
+    open_progress(&app, tasks, true)
+}
+
+pub(super) fn open_progress(
+    app: &AppHandle,
+    tasks: Vec<ProgressTask>,
+    hide_add: bool,
+) -> Result<(), AppError> {
     if tasks.is_empty() {
         return Ok(());
     }
@@ -106,22 +115,24 @@ pub async fn progress_window_open(
         "{PROGRESS_PREFIX}{}",
         state.next.fetch_add(1, Ordering::Relaxed)
     );
-    let mut config = secondary_window_config(&app, &label)
+    let mut config = secondary_window_config(app, &label)
         .map_err(|error| AppError::Io(format!("progress window: {error}")))?;
     config.title = "Faster".into();
     config.width = 568.0;
     config.height = 344.0;
     config.min_width = Some(340.0);
-    config.min_height = Some(188.0);
+    config.min_height = Some(PROGRESS_MIN_HEIGHT);
     config.decorations = false;
     config.center = true;
     config.resizable = true;
     config.skip_taskbar = false;
     config.shadow = true;
-    restore_size(&app, PROGRESS_SIZE, &mut config);
-    if let Some(add) = app.get_webview_window(LABEL) {
-        add.hide()
-            .map_err(|error| AppError::Io(format!("progress window: {error}")))?;
+    restore_size(app, PROGRESS_SIZE, &mut config);
+    if hide_add {
+        if let Some(add) = app.get_webview_window(LABEL) {
+            add.hide()
+                .map_err(|error| AppError::Io(format!("progress window: {error}")))?;
+        }
     }
     state
         .tasks
@@ -129,7 +140,7 @@ pub async fn progress_window_open(
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .insert(label.clone(), tasks);
     let result =
-        WebviewWindowBuilder::from_config(&app, &config).and_then(WebviewWindowBuilder::build);
+        WebviewWindowBuilder::from_config(app, &config).and_then(WebviewWindowBuilder::build);
     if let Err(error) = result {
         state.remove(&label);
         return Err(AppError::Io(format!("progress window: {error}")));
@@ -149,6 +160,53 @@ pub fn progress_window_tasks(window: WebviewWindow) -> Result<Vec<ProgressTask>,
         .ok_or_else(|| AppError::NotFound("progress window".into()))
 }
 
+#[tauri::command]
+pub fn progress_window_fit(window: WebviewWindow, height: f64) -> Result<(), AppError> {
+    if !window.label().starts_with(PROGRESS_PREFIX) || !height.is_finite() || height < 0.0 {
+        return Err(AppError::InvalidInput(
+            "Invalid progress window height".into(),
+        ));
+    }
+    let window_error = |error: tauri::Error| AppError::Io(format!("progress window: {error}"));
+    if window.is_minimized().map_err(window_error)?
+        || window.is_maximized().map_err(window_error)?
+        || window.is_fullscreen().map_err(window_error)?
+    {
+        return Ok(());
+    }
+    let scale = window.scale_factor().map_err(window_error)?;
+    let inner = window.inner_size().map_err(window_error)?;
+    let outer = window.outer_size().map_err(window_error)?;
+    let chrome = outer.height.saturating_sub(inner.height);
+    let monitor = match window.current_monitor().map_err(window_error)? {
+        Some(monitor) => Some(monitor),
+        None => window.primary_monitor().map_err(window_error)?,
+    };
+    let maximum = monitor.as_ref().map_or(u32::MAX, |monitor| {
+        monitor.work_area().size.height.saturating_sub(chrome)
+    });
+    let target = progress_content_height(height, scale, maximum);
+    if inner.height == target {
+        return Ok(());
+    }
+    window
+        .set_size(PhysicalSize::new(inner.width, target))
+        .map_err(window_error)?;
+    if let (Some(monitor), Ok(position)) = (monitor, window.outer_position()) {
+        let area = monitor.work_area();
+        let outer = PhysicalSize::new(outer.width, target.saturating_add(chrome));
+        let target = clamped(position, outer, area.position, area.size);
+        if target != position {
+            window.set_position(target).map_err(window_error)?;
+        }
+    }
+    Ok(())
+}
+
+fn progress_content_height(height: f64, scale: f64, maximum: u32) -> u32 {
+    ((height.max(PROGRESS_MIN_HEIGHT) * scale).ceil() as u32).min(maximum.max(1))
+}
+
 #[cfg(target_os = "macos")]
 mod motion;
 
@@ -156,14 +214,13 @@ pub const LABEL: &str = "add";
 const INPUT_EVENT: &str = "add-window:inputs";
 /// How long a new window may take to load before it is given up.
 const READY_TIMEOUT: Duration = Duration::from_secs(10);
-/// Inputs for the add window: structured browser handoffs, plain links and
-/// torrent paths, batch items prepared by the main window, and a request for
-/// an empty dialog.
+/// Inputs for the add window, including clipboard text for its editable field.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AddWindowInputs {
     pub inputs: Vec<ExternalDownloadInput>,
     pub links: Vec<String>,
+    pub clipboard_texts: Vec<String>,
     /// Batch items built by the main window; their shape belongs to the frontend.
     pub items: Vec<serde_json::Value>,
     /// Opens the dialog even when there is nothing to add yet.
@@ -172,7 +229,11 @@ pub struct AddWindowInputs {
 
 impl AddWindowInputs {
     fn is_empty(&self) -> bool {
-        self.inputs.is_empty() && self.links.is_empty() && self.items.is_empty() && !self.manual
+        self.inputs.is_empty()
+            && self.links.is_empty()
+            && self.clipboard_texts.is_empty()
+            && self.items.is_empty()
+            && !self.manual
     }
 
     fn append(&mut self, other: AddWindowInputs) {
@@ -182,6 +243,7 @@ impl AddWindowInputs {
                 self.links.push(link);
             }
         }
+        self.clipboard_texts.extend(other.clipboard_texts);
         self.items.extend(other.items);
         self.manual |= other.manual;
     }
@@ -374,9 +436,10 @@ pub fn route(app: &AppHandle, batch: AddWindowInputs, source: &'static str) {
     };
     let mut inner = state.lock();
     log::info!(
-        "add_window:route source={source} inputs={} links={} items={} manual={} ready={} opening={}",
+        "add_window:route source={source} inputs={} links={} clipboard={} items={} manual={} ready={} opening={}",
         batch.inputs.len(),
         batch.links.len(),
+        batch.clipboard_texts.len(),
         batch.items.len(),
         batch.manual,
         inner.ready,
@@ -703,8 +766,18 @@ fn abandon(state: &AddWindowState, generation: u64) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{abandon, attach, centered, clamped, detach, AddWindowInputs, AddWindowState};
+    use super::{
+        abandon, attach, centered, clamped, detach, progress_content_height, AddWindowInputs,
+        AddWindowState,
+    };
     use tauri::{PhysicalPosition, PhysicalSize};
+
+    #[test]
+    fn progress_height_fits_content_and_respects_monitor_limits() {
+        assert_eq!(progress_content_height(224.0, 1.25, 800), 280);
+        assert_eq!(progress_content_height(162.0, 1.25, 800), 235);
+        assert_eq!(progress_content_height(850.0, 1.25, 720), 720);
+    }
 
     fn links(values: &[&str]) -> AddWindowInputs {
         AddWindowInputs {
@@ -735,6 +808,26 @@ mod tests {
         attach(&state);
         state.lock().queue.append(links(&["magnet:?xt=c"]));
         assert_eq!(detach(&state), links(&["magnet:?xt=c"]));
+        assert!(state.lock().ready);
+    }
+
+    #[test]
+    fn queued_clipboard_text_reaches_the_editable_field_as_its_own_input() {
+        let state = AddWindowState::default();
+        attach(&state);
+        let texts = vec![
+            "https://example.com/a.zip".to_owned(),
+            "https://example.com/b.zip".to_owned(),
+        ];
+        for text in &texts {
+            state.lock().queue.append(AddWindowInputs {
+                clipboard_texts: vec![text.clone()],
+                ..AddWindowInputs::default()
+            });
+        }
+        let batch = detach(&state);
+        assert_eq!(batch.clipboard_texts, texts);
+        assert!(batch.links.is_empty());
         assert!(state.lock().ready);
     }
 

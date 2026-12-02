@@ -28,6 +28,7 @@ import {
 } from '@robert-stackflow/oneui';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
+import { openMediaWorkspace } from '@/lib/media/workspace';
 import { z } from '@/lib/validation';
 import { NIcon } from 'naive-ui';
 import {
@@ -520,7 +521,7 @@ function action(value: string) {
   else if (value === 'copy' || value === 'clear') void batch(value);
 }
 async function openPage() {
-  await browser.tabs.create({ url: browser.runtime.getURL('/media.html') + `?tab=${tabId.value}` });
+  await openMediaWorkspace(tabId.value);
 }
 async function openSidebar() {
   if (import.meta.env.FIREFOX) {

@@ -353,9 +353,16 @@ body {
   min-height: 48px;
   padding-inline: var(--download-inset) 12px;
 }
+.standalone-download .download-titlebar header > :first-child {
+  gap: 8px;
+}
 .standalone-download .download-titlebar header > :first-child::before {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
+}
+.progress-window-header {
+  display: flow-root;
+  flex: none;
 }
 .standalone-download .form-actions {
   padding: 14px var(--download-inset);
@@ -368,7 +375,8 @@ body {
 .standalone-download .form-actions > .button-row:last-child {
   margin-inline-start: auto;
 }
-.standalone-download > .form-error {
+.standalone-download > .form-error,
+.progress-window-header .form-error {
   margin: 8px 20px;
 }
 .info-page h2,

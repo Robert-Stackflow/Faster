@@ -271,6 +271,7 @@ export const DEFAULT_APP_CONFIG = {
   hideDockOnMinimize: false, // macOS: hide Dock icon when minimized to tray
   lightweightMode: false, // destroy WebView on minimize-to-tray to free ~300MB RAM
   showProgressBar: true,
+  closeProgressOnComplete: true,
   showTrayIcon: true,
   traySpeedometer: true,
   dockBadgeSpeed: true, // macOS Dock badge on by default
@@ -328,6 +329,7 @@ export const DEFAULT_APP_CONFIG = {
   clipboard: {
     enable: true,
     background: true,
+    autoDownload: true,
     http: true,
     sftp: true,
     magnet: true,

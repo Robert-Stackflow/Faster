@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { prepareSources, validSource } from '../downloadSources'
+import { appendDownloadLinks, prepareSources, validSource } from '../downloadSources'
 import type { AddSource } from '../native'
 
 describe('download source planning', () => {
+  it('prefills copied links and adds later links without overwriting an edited draft', () => {
+    const first = 'https://example.org/one.zip'
+    const second = 'https://example.org/two.zip'
+    expect(appendDownloadLinks('', first)).toBe(first)
+    const draft = first + '\nediting this line\n'
+    expect(appendDownloadLinks(draft, first + '\n' + second)).toBe(draft + second)
+  })
+
   it('uses the same identities for pasted, captured, picked, and retried items', () => {
     const uri = 'https://example.org/file.zip'
     const sources: AddSource[] = [

@@ -248,6 +248,15 @@ handoffs while open and is put away after submission without raising the main
 window. Auto-submitted downloads use it invisibly and put it away when the engine
 accepted them. If it fails to open, its inputs wait for the next request.
 
+Clipboard monitoring starts recognized downloads and opens their progress window
+by default. Turn off **Automatically download copied links** in **General →
+Clipboard** to review and edit copied links in the add window first. With
+**Only links to files** enabled, Faster looks for common download extensions or
+explicit attachment hints in HTTP(S) URLs. Other links can still be pasted
+manually. **Close the progress window when downloads finish** is enabled by
+default under **Downloads → After downloading** and waits for all downloads in
+the window to finish.
+
 The optional progress window shows pause and resume controls during transfer,
 and file actions after the payload finishes. A failed transfer shows the
 failure reason and offers a retry when the source can be submitted again.

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { downloadDir } from '@tauri-apps/api/path'
+import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { load } from '@tauri-apps/plugin-store'
 import { formatOptionsForEngine } from '@shared/utils/config'
 import { mediaPercent } from '@shared/utils/media'
@@ -14,6 +15,7 @@ export type EngineState = { phase: string; failure?: { message: string } | null;
 export type AddInputs = {
   inputs?: ExternalDownloadInput[]
   links?: string[]
+  clipboardTexts?: string[]
   items?: { kind: string; source: string; payload?: string }[]
   manual?: boolean
 }
@@ -49,6 +51,11 @@ export const commands = {
 
 export function errorText(error: unknown) {
   return error instanceof Error ? error.message : String(error)
+}
+
+export async function copyTaskLink(text: string) {
+  await invoke('clipboard_offer', { text }).catch(() => undefined)
+  await writeText(text)
 }
 
 export function taskName(task: Aria2Task) {

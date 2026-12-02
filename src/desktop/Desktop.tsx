@@ -61,7 +61,7 @@ import {
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager'
+import { readText } from '@tauri-apps/plugin-clipboard-manager'
 import { normalizeUriLine } from '@shared/utils/batchHelpers'
 import { validSource } from './downloadSources'
 import { detectResource } from '@shared/utils/resource'
@@ -81,6 +81,7 @@ import type { AppConfig, Aria2Task, HistoryRecord, TaskSnapshot } from '@shared/
 import {
   bytes,
   commands,
+  copyTaskLink,
   ensureEngine,
   errorText,
   invoke,
@@ -492,8 +493,7 @@ export function Desktop({ config: initialConfig }: Props) {
         try {
           const text = (await readText().catch(() => ''))?.trim()
           if (disposed || !text || !detectResource(text, clipboard)) return
-          if (await invoke<boolean>('clipboard_offer', { text }))
-            await invoke('add_window_open', { batch: { links: [text] } })
+          await invoke('clipboard_process', { text })
         } catch (failure) {
           if (!disposed)
             notices.notify(errorText(failure), { id: 'action-error', tone: 'error', position: 'bottom-right' })
@@ -747,7 +747,7 @@ export function Desktop({ config: initialConfig }: Props) {
             {
               label: t('Copy link', '复制链接'),
               icon: <Copy size={15} />,
-              action: () => void perform(() => writeText(uri), false),
+              action: () => void perform(() => copyTaskLink(uri), false),
             },
           ]
         : []),

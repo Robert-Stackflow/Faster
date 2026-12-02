@@ -10,6 +10,11 @@ const candidate = { ...target, candidateId: z.uuid() };
 
 export const PlayerMediaCommandSchema = z.discriminatedUnion('action', [
   z.strictObject({ type: z.literal('MEDIA_PLAYER_OVERLAY'), action: z.literal('list'), ...target }),
+  z.strictObject({
+    type: z.literal('MEDIA_PLAYER_OVERLAY'),
+    action: z.literal('workspace'),
+    ...target,
+  }),
   ...(['probe', 'poll', 'download'] as const).map((action) =>
     z.strictObject({
       type: z.literal('MEDIA_PLAYER_OVERLAY'),

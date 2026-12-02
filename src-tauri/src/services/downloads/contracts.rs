@@ -13,7 +13,7 @@
 use crate::services::external_input::ExternalRequestHeader;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AddRequest {
     pub url: String,

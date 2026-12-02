@@ -21,7 +21,7 @@ import { FileMark, fileTypeLabel } from './TransferStrip'
 import { Copy, FolderOpen, Save } from 'lucide-react'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import type { AppConfig, Aria2BtTracker, Aria2Task, HistoryRecord } from '@shared/types'
-import { bytes, commands, errorText, invoke, progress, taskName } from './native'
+import { bytes, commands, copyTaskLink, errorText, invoke, progress, taskName } from './native'
 
 type RecaptureStatus = { state: 'waiting' | 'expired' } | { state: 'received'; url: string }
 
@@ -414,7 +414,7 @@ export function TaskDetails({
                         <IconButton
                           size="small"
                           label={t('Copy source', '复制链接')}
-                          onClick={() => void act(() => writeText(source))}
+                          onClick={() => void act(() => copyTaskLink(source))}
                         >
                           <Copy size={14} />
                         </IconButton>

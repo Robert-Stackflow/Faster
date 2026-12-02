@@ -2,7 +2,7 @@
   "name": "faster-connector",
   "description": "Browser companion for Faster",
   "private": true,
-  "version": "2.2.3",
+  "version": "2.2.4",
   "type": "module",
   "packageManager": "pnpm@10.34.1",
   "engines": {
@@ -17,6 +17,7 @@
     "build": "wxt build -b chromium",
     "build:firefox": "wxt build -b firefox --mv3",
     "zip": "wxt zip -b chromium --mode store",
+    "zip:release": "wxt zip -b chromium --config wxt.release.config.ts",
     "zip:firefox": "wxt zip -b firefox --mv3",
     "zip:all": "pnpm zip && pnpm zip:firefox",
     "compile": "vue-tsc --noEmit && tsc -p e2e",

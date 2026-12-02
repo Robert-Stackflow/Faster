@@ -409,6 +409,26 @@ pub async fn submit_metalink(
     Ok(gids)
 }
 
+pub(super) async fn submit_clipboard(
+    app: &AppHandle,
+    prefs: &preferences::Preferences,
+    uris: Vec<String>,
+) -> Result<String, AppError> {
+    let url = uris
+        .first()
+        .ok_or_else(|| AppError::InvalidInput("No clipboard links".into()))?;
+    let mut options = preferences::options(
+        prefs,
+        &AddRequest {
+            url: url.clone(),
+            ..Default::default()
+        },
+    )?;
+    options["pause"] = prefs.new_task_start_paused.to_string().into();
+    options["media-pause-after-probe"] = "false".into();
+    submit(app, TaskInput::Uris(uris), options, None, None).await
+}
+
 /// Creates a task. `request_id` names the browser download the add dialog
 /// confirms; it answers that download once the task exists.
 pub async fn submit(

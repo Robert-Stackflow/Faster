@@ -1,30 +1,28 @@
-//! Offers links copied in other applications while Rayburst stays in the
+//! Offers links copied in other applications while Faster stays in the
 //! background (#793, #797). The main window otherwise reads the clipboard
-//! only when it gains focus. Watching every copy is opt-in, as in other
-//! download managers.
-//!
-//! The add window takes the link: opened for manual entry, it reads the
-//! clipboard and applies the same filter as here (`detectResource`).
-use super::config::{ClipboardConfig, RuntimeConfigState};
+//! when it gains focus. Both paths use this service to submit the copied
+//! resources or pass the original snapshot to the add window.
+use super::{
+    add_window::{self, AddWindowInputs, ProgressTask},
+    config::{ClipboardConfig, RuntimeConfigState},
+    downloads,
+};
+use crate::{engine::supervisor::EngineOperationCause, error::AppError};
+use std::collections::HashSet;
+use std::sync::LazyLock;
 use std::time::Duration;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
 const TICK: Duration = Duration::from_millis(800);
 const MAX_CHARS: usize = 100_000;
 const MAX_LINES: usize = 200;
-const ALL_TAGS: [&str; 6] = [
-    "http://",
-    "https://",
-    "sftp://",
-    "magnet:",
-    "ed2k://",
-    "thunder://",
-];
-const WEB_PAGE_EXTENSIONS: [&str; 13] = [
-    "html", "htm", "xhtml", "shtml", "php", "asp", "aspx", "jsp", "jspx", "cfm", "cgi", "do",
-    "action",
-];
+static DOWNLOAD_EXTENSIONS: LazyLock<HashSet<&str>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!(
+        "../../../src/shared/clipboardDownloadExtensions.json"
+    ))
+    .expect("valid embedded clipboard download extensions")
+});
 
 /// A number that changes with every copy, where the system keeps one; reading
 /// it is far cheaper than reading the text.
@@ -79,36 +77,113 @@ pub fn spawn(app: AppHandle) {
                 crate::commands::clipboard_offer(text);
                 continue;
             }
-            // A copy inside Rayburst is not a link to download.
+            // The main window handles clipboard offers when Faster has focus.
             let focused = app
                 .webview_windows()
                 .values()
                 .any(|window| window.is_focused().unwrap_or(false));
-            if focused || !detect(&text, &config) || !crate::commands::clipboard_offer(text) {
+            if focused {
                 continue;
             }
-            log::info!("clipboard: a copied link opens the add window");
-            super::add_window::route(
-                &app,
-                super::add_window::AddWindowInputs {
-                    manual: true,
-                    ..Default::default()
-                },
-                "clipboard",
-            );
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                if let Err(error) = process(&app, text, &config).await {
+                    log::warn!("clipboard: download failed: {error}");
+                }
+            });
         }
     });
 }
 
+#[tauri::command]
+pub async fn clipboard_process(app: AppHandle, text: String) -> Result<(), AppError> {
+    let config = app.state::<RuntimeConfigState>().snapshot().await.clipboard;
+    process(&app, text, &config).await
+}
+
+async fn process(app: &AppHandle, text: String, config: &ClipboardConfig) -> Result<(), AppError> {
+    let Some(resources) = resources(&text, config) else {
+        return Ok(());
+    };
+    if !crate::commands::clipboard_offer(text.clone()) {
+        return Ok(());
+    }
+    if !config.auto_download {
+        add_window::route(
+            app,
+            AddWindowInputs {
+                clipboard_texts: vec![text],
+                ..Default::default()
+            },
+            "clipboard",
+        );
+        return Ok(());
+    }
+
+    crate::commands::database_initialize(app.clone()).await?;
+    crate::commands::engine_ensure_running(app.clone(), EngineOperationCause::Startup).await?;
+    let prefs = downloads::preferences::load(app)?;
+    let mut tasks = Vec::new();
+    let mut first_error = None;
+    let mut seen = HashSet::new();
+    for group in resources {
+        let uris: Vec<_> = group.iter().map(|uri| normalize_uri(uri)).collect();
+        if !seen.insert(uris[0].clone()) {
+            continue;
+        }
+        let name = url::Url::parse(group[0])
+            .ok()
+            .and_then(|url| url.path_segments()?.next_back().map(str::to_owned))
+            .filter(|name| !name.is_empty())
+            .map(|name| {
+                urlencoding::decode(&name)
+                    .map_or_else(|_| name.clone(), std::borrow::Cow::into_owned)
+            });
+        match downloads::submit_clipboard(app, &prefs, uris).await {
+            Ok(gid) => tasks.push(ProgressTask {
+                name: name.unwrap_or_else(|| gid.clone()),
+                gid,
+            }),
+            Err(error) => {
+                first_error.get_or_insert(error);
+            }
+        }
+    }
+    if !tasks.is_empty() {
+        let _ = app.emit("add-window:submitted", ());
+        add_window::open_progress(app, tasks, false)?;
+    }
+    first_error.map_or(Ok(()), Err)
+}
+
+fn normalize_uri(uri: &str) -> String {
+    match (info_hash(uri), uri.len()) {
+        (true, 64) => format!("magnet:?xt=urn:btmh:1220{uri}"),
+        (true, _) => format!("magnet:?xt=urn:btih:{uri}"),
+        _ => uri.to_owned(),
+    }
+}
+
 fn is_file_url(url: &str) -> bool {
+    if url.contains(|ch: char| ch.is_whitespace() || ch == '\\') {
+        return false;
+    }
     let Ok(url) = url::Url::parse(url) else {
         return false;
     };
+    if url.query_pairs().any(|(key, value)| {
+        (key.eq_ignore_ascii_case("response-content-disposition")
+            || key.eq_ignore_ascii_case("rscd"))
+            && value
+                .split(';')
+                .next()
+                .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("attachment"))
+    }) {
+        return true;
+    }
     let name = url.path().rsplit('/').next().unwrap_or_default();
-    name.rsplit_once('.').is_some_and(|(_, extension)| {
-        (1..=8).contains(&extension.len())
-            && extension.chars().all(|ch| ch.is_ascii_alphanumeric())
-            && !WEB_PAGE_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str())
+    name.rsplit_once('.').is_some_and(|(stem, extension)| {
+        !stem.is_empty() && DOWNLOAD_EXTENSIONS.contains(extension.to_ascii_lowercase().as_str())
     })
 }
 
@@ -149,11 +224,11 @@ fn resource(line: &str, tags: &[&str], hash: bool, files_only: bool) -> bool {
         || (hash && info_hash(line))
 }
 
-/// Whether the text is only links, as `detectResource` decides: one link or
-/// hash, or an aria2 input list whose lines are links and indented options.
-pub(crate) fn detect(text: &str, config: &ClipboardConfig) -> bool {
+/// Parses copied resources into separate tasks or tab-separated mirrors.
+/// Indented options are accepted as aria2 input syntax but never executed.
+fn resources<'a>(text: &'a str, config: &ClipboardConfig) -> Option<Vec<Vec<&'a str>>> {
     if !config.enable || text.is_empty() || text.chars().count() > MAX_CHARS {
-        return false;
+        return None;
     }
     let lines: Vec<&str> = text
         .lines()
@@ -161,17 +236,14 @@ pub(crate) fn detect(text: &str, config: &ClipboardConfig) -> bool {
         .filter(|line| !line.is_empty())
         .collect();
     if lines.is_empty() || lines.len() > MAX_LINES {
-        return false;
+        return None;
     }
+    let allowed = allowed_tags(config);
     if let [line] = lines[..] {
-        return resource(
-            line,
-            &allowed_tags(config),
-            config.bt_hash,
-            config.http_files_only,
-        );
+        return resource(line, &allowed, config.bt_hash, config.http_files_only)
+            .then(|| vec![vec![line]]);
     }
-    let mut entry = false;
+    let mut entries = Vec::new();
     for raw in text.lines() {
         let line = raw.trim();
         if line.is_empty() || line.starts_with('#') {
@@ -184,7 +256,7 @@ pub(crate) fn detect(text: &str, config: &ClipboardConfig) -> bool {
                     .chars()
                     .all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
         });
-        if indented && option && entry {
+        if indented && option && !entries.is_empty() {
             continue;
         }
         let uris: Vec<&str> = line
@@ -193,23 +265,24 @@ pub(crate) fn detect(text: &str, config: &ClipboardConfig) -> bool {
             .filter(|uri| !uri.is_empty())
             .collect();
         if uris.is_empty()
-            || !uris.iter().all(|uri| {
-                resource(uri, &ALL_TAGS, true, false)
-                    && (!config.http_files_only
-                        || !uri.to_ascii_lowercase().starts_with("http")
-                        || is_file_url(uri))
-            })
+            || !uris
+                .iter()
+                .all(|uri| resource(uri, &allowed, config.bt_hash, config.http_files_only))
         {
-            return false;
+            return None;
         }
-        entry = true;
+        entries.push(uris);
     }
-    entry
+    (!entries.is_empty()).then_some(entries)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn detect(text: &str, config: &ClipboardConfig) -> bool {
+        resources(text, config).is_some()
+    }
 
     fn config() -> ClipboardConfig {
         ClipboardConfig {
@@ -224,6 +297,14 @@ mod tests {
         assert!(detect("https://example.com/a.zip", &config));
         assert!(!detect("https://example.com/page.html", &config));
         assert!(!detect("https://example.com/", &config));
+        assert!(!detect("https://example.com/news/release.v2", &config));
+        assert!(!detect("https://example.com/not a link.zip", &config));
+        assert!(detect("https://example.com/image.AppImage", &config));
+        assert!(detect(
+            "https://example.com/object?response-content-disposition=attachment%3Bfilename%3Da",
+            &config
+        ));
+        assert!(!detect("https://example.com/object?rscd=inline", &config));
         assert!(detect("magnet:?xt=urn:btih:abc", &config));
         assert!(detect(&"a".repeat(40), &config));
         assert!(!detect("see https://example.com/a.zip", &config));
@@ -242,5 +323,34 @@ mod tests {
             ..config
         };
         assert!(detect("https://example.com/", &pages));
+    }
+
+    #[test]
+    fn copied_batches_keep_mirrors_but_never_apply_copied_options() {
+        let text = "https://example.com/a.zip\thttps://mirror.example/a.zip\n  out=a.zip\nhttps://example.com/b.zip";
+        assert_eq!(
+            resources(text, &config()),
+            Some(vec![
+                vec!["https://example.com/a.zip", "https://mirror.example/a.zip"],
+                vec!["https://example.com/b.zip"],
+            ]),
+        );
+        let no_http = ClipboardConfig {
+            http: false,
+            ..config()
+        };
+        assert!(!detect(text, &no_http));
+    }
+
+    #[test]
+    fn wraps_bare_hashes_for_native_task_creation() {
+        let v1 = "a".repeat(40);
+        let v2 = "b".repeat(64);
+        assert_eq!(normalize_uri(&v1), format!("magnet:?xt=urn:btih:{v1}"));
+        assert_eq!(normalize_uri(&v2), format!("magnet:?xt=urn:btmh:1220{v2}"));
+        assert_eq!(
+            normalize_uri("https://example.com/a.zip"),
+            "https://example.com/a.zip"
+        );
     }
 }

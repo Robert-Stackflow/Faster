@@ -10,6 +10,7 @@ import { errorText, fromInputs, invoke, observe, readConfig, type AddInputs, typ
 import { Desktop } from './Desktop'
 import { DownloadForm, type CreatedDownload } from './DownloadForm'
 import { DownloadProgress } from './DownloadProgress'
+import { appendDownloadLinks } from './downloadSources'
 import '@robert-stackflow/oneui/styles/themes.css'
 import '@robert-stackflow/oneui/styles/base.css'
 import './desktop.css'
@@ -66,39 +67,109 @@ function ProgressWindow({ config }: { config: AppConfig }) {
   const { chinese, text } = useText(config)
   const [tasks, setTasks] = useState<CreatedDownload[]>([])
   const [error, setError] = useState('')
+  const [ready, setReady] = useState(false)
+  const [presented, setPresented] = useState(false)
+  const header = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
   const title = text('Download progress', '下载进度')
   useEffect(() => {
+    let cancelled = false
     const window = getCurrentWindow()
     async function open() {
       try {
         await window.setDecorations(config.systemTitleBar)
         await window.setTitle(title + ' · Faster')
-        setTasks(await invoke<CreatedDownload[]>('progress_window_tasks'))
+        const downloads = await invoke<CreatedDownload[]>('progress_window_tasks')
+        if (!cancelled) setTasks(downloads)
       } catch (failure) {
-        setError(errorText(failure))
+        if (!cancelled) setError(errorText(failure))
       }
-      await window.show()
-      await window.setFocus()
+      if (!cancelled) setReady(true)
     }
-    void open().catch((failure) => setError(errorText(failure)))
+    void open()
+    return () => {
+      cancelled = true
+    }
   }, [config.systemTitleBar, title])
+  useEffect(() => {
+    const chrome = header.current
+    const body = content.current
+    if (!ready || !chrome) return
+    const window = getCurrentWindow()
+    let cancelled = false
+    let pending = false
+    let shown = false
+    let frame = 0
+    let previousHeight = -1
+
+    async function fit() {
+      if (pending || cancelled) return
+      const height = Math.ceil(
+        (chrome?.getBoundingClientRect().height ?? 0) + (body?.getBoundingClientRect().height ?? 0),
+      )
+      if (height === previousHeight) return
+      previousHeight = height
+      pending = true
+      try {
+        await invoke('progress_window_fit', { height })
+      } catch (failure) {
+        if (!cancelled) setError(errorText(failure))
+      } finally {
+        pending = false
+      }
+      if (cancelled) return
+      if (!shown) {
+        shown = true
+        try {
+          await window.show()
+          if (!cancelled) {
+            setPresented(true)
+            await window.setFocus()
+          }
+        } catch (failure) {
+          if (!cancelled) setError(errorText(failure))
+        }
+      }
+      if (!cancelled) schedule()
+    }
+
+    function schedule() {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => void fit())
+    }
+
+    // Observe intrinsic content so fitting the viewport cannot feed back into itself.
+    const observer = new ResizeObserver(schedule)
+    observer.observe(chrome)
+    if (body) observer.observe(body)
+    void fit()
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [ready, tasks])
   return (
     <ThemeProvider theme="minimal" mode={config.theme === 'auto' ? 'system' : config.theme}>
       <UIProvider locale={chinese ? 'zh-CN' : 'en-US'}>
         <section className="standalone-download">
-          {!config.systemTitleBar && (
-            <DownloadTitleBar title={title} closeLabel={text('Close', '关闭')} onError={setError} />
-          )}
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
+          <div ref={header} className="progress-window-header">
+            {!config.systemTitleBar && (
+              <DownloadTitleBar title={title} closeLabel={text('Close', '关闭')} onError={setError} />
+            )}
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
           {!!tasks.length && (
             <DownloadProgress
               tasks={tasks}
+              contentRef={content}
               iec={config.iecSizeUnits}
               taskbarProgress={config.showProgressBar}
+              autoClose={presented && config.closeProgressOnComplete}
               text={text}
             />
           )}
@@ -111,6 +182,7 @@ function ProgressWindow({ config }: { config: AppConfig }) {
 function AddWindow({ config }: { config: AppConfig }) {
   const { chinese, text } = useText(config)
   const [sources, setSources] = useState<AddSource[]>([])
+  const [links, setLinks] = useState('')
   const [error, setError] = useState('')
   const needsFocus = useRef(true)
   const title = text('New download', '新建下载')
@@ -121,16 +193,22 @@ function AddWindow({ config }: { config: AppConfig }) {
     })
   }
   const [formId, setFormId] = useState(0)
+  function acceptInputs(batch: AddInputs): boolean {
+    const incoming = fromInputs(batch)
+    const clipboardText = batch.clipboardTexts?.join('\n')
+    if (!incoming.length && !clipboardText && !batch.manual) return false
+    if (incoming.length) setSources((previous) => [...previous, ...incoming])
+    if (clipboardText) setLinks((previous) => appendDownloadLinks(previous, clipboardText))
+    return true
+  }
+
   useEffect(() => {
     const controller = new AbortController()
     const report = (failure: unknown) => {
       if (!controller.signal.aborted) setError(errorText(failure))
     }
     function receive(batch: AddInputs) {
-      if (controller.signal.aborted) return
-      const incoming = fromInputs(batch)
-      if (!incoming.length && !batch.manual) return
-      setSources((previous) => [...previous, ...incoming])
+      if (controller.signal.aborted || !acceptInputs(batch)) return
       const focus = needsFocus.current
       needsFocus.current = false
       void invoke('add_window_present', { animate: false })
@@ -162,6 +240,7 @@ function AddWindow({ config }: { config: AppConfig }) {
       let queued = await invoke<AddInputs>('add_window_detach')
       needsFocus.current = true
       setSources([])
+      setLinks('')
       setError('')
       setFormId((value) => value + 1)
       if (submitted) void emit('add-window:submitted').catch(() => undefined)
@@ -171,18 +250,16 @@ function AddWindow({ config }: { config: AppConfig }) {
           await invoke('progress_window_open', { tasks: progressTasks })
         } catch (failure) {
           setError(errorText(failure))
-          setSources(fromInputs(queued))
+          acceptInputs(queued)
           await invoke('add_window_present', { animate: false })
           return
         }
       }
-      if (!queued.manual && !fromInputs(queued).length) {
+      if (!queued.manual && !queued.clipboardTexts?.length && !fromInputs(queued).length) {
         if (!progressTasks.length) await invoke('add_window_leave')
         queued = await invoke<AddInputs>('add_window_park')
       }
-      const incoming = fromInputs(queued)
-      if (queued.manual || incoming.length) {
-        setSources((previous) => [...previous, ...incoming])
+      if (acceptInputs(queued)) {
         await invoke('add_window_present', { animate: false })
         needsFocus.current = false
         focusForm()
@@ -211,6 +288,8 @@ function AddWindow({ config }: { config: AppConfig }) {
             config={config}
             text={text}
             initial={sources}
+            links={links}
+            setLinks={setLinks}
             onClose={() => void dismiss(false)}
             onSubmitted={(tasks, show) => void dismiss(true, show ? tasks : [])}
           />

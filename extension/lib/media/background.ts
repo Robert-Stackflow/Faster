@@ -6,6 +6,7 @@ import { browser, type Browser } from 'wxt/browser';
 import type { DesktopApiClient } from '../api';
 import { MediaApiError } from '../api';
 import { updateMediaSettings } from '../storage';
+import { openMediaWorkspace } from './workspace';
 import {
   type ConnectionConfig,
   type DownloadSettings,
@@ -197,6 +198,10 @@ export function startMediaBackground(options: {
             (item) => allowed(item.pageUrl, item.url),
           );
         return (async () => {
+          if (message.action === 'workspace') {
+            await openMediaWorkspace(tabId);
+            return { ok: true, data: [] };
+          }
           await options.ensureConfig();
           await synchronizeTab(tabId);
           if (message.action !== 'list') {

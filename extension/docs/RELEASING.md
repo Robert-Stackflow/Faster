@@ -1,5 +1,17 @@
 # Release configuration
 
+The root [Faster release workflow](../../.github/workflows/release.yml) attaches
+`faster-connector-<version>-chromium-mv3-unpacked.zip` to each published Faster release.
+Download and extract it, enable Developer mode in `edge://extensions` or
+`chrome://extensions`, then choose **Load unpacked** and select the directory
+containing `manifest.json`.
+
+Run `pnpm zip:release` in `extension/` to build the same package locally in
+`.output/release/`. This package keeps the Chromium key so manually loaded
+copies use the ID allowed by the desktop app.
+
+## Browser store packages
+
 `pnpm zip:all` builds local packages. It does not upload them to a browser store.
 
 `browser-identity.json` owns the local Chromium public key and ID, the Firefox ID,
@@ -27,11 +39,10 @@ Store listing copy is in `docs/store`. Capture real Rayburst screenshots for eac
 store's current requirements. Source packaging and the native store APIs remain in
 `scripts/actions`; no release or submission runs as part of local verification.
 
-CI checks source code. The release workflow runs `pnpm zip:all` once and uploads
-both browser packages. Store publishing downloads those packages without rebuilding
-or repeating CI. Firefox receives the source archive from the resolved release commit. Publishing tools run from the
-workflow commit, independently of the package version. Run the workflow from `main`
-to use current fixes with an existing release. Draft releases are not accepted.
+The store packaging and submission recipes are separate from the root release
+workflow. GitHub Actions discovers workflows only under the repository root
+`.github/workflows/`. Before enabling store submission in this repository,
+configure the listing identities and wire those recipes into the root workflows.
 
 Edge uses Publish API v1.1 with `EDGE_CLIENT_ID` and `EDGE_API_KEY`; the endpoint
 path still starts with `/v1`. A 401 or 403 requires checking those credentials in

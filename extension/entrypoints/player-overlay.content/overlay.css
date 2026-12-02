@@ -22,8 +22,10 @@
 }
 
 .media-floating__panel {
+  --select-width: 100%;
   box-sizing: border-box;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   inline-size: min(320px, calc(100vw - 16px));
   max-inline-size: 100%;
@@ -68,6 +70,7 @@
 
 .media-floating__panel p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .media-floating__panel p[role='alert'] {

@@ -89,7 +89,11 @@ function topic(group: Group, key: string, t: Translate) {
       return t('Appearance and language', '外观与语言')
     case 'downloads':
       if (/limit|schedule/i.test(key)) return t('Bandwidth', '带宽与限速')
-      if (/share|sharing|delete|deletion|retention|clear|shutdown|postDownload|keepAwake/i.test(key))
+      if (
+        /share|sharing|delete|deletion|retention|clear|shutdown|postDownload|keepAwake|closeProgressOnComplete/i.test(
+          key,
+        )
+      )
         return t('After downloading', '下载完成后')
       if (/dir|location|category|categories|allocation/i.test(key)) return t('Storage', '文件存储')
       return t('Transfer behavior', '传输行为')

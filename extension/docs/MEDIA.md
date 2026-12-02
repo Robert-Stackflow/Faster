@@ -20,8 +20,12 @@ Each row offers copy, inspection, preview and download. The preview has its own 
 download button, link copying and an optional QR code. When discovery is enabled, hovering
 or focusing an eligible web video shows a download button in the upper-right corner. It
 lists sources matched to that player's document and displays the video, audio, subtitle
-and output choices returned by probing the selected source. A blob-backed player uses
-document-level matches only when it is the sole video in its frame.
+and output choices returned by probing the selected source. The panel shows the
+default tracks and format up front, with the full selection under Media Options.
+A blob-backed player uses document-level matches only when it is the sole video
+in its frame. If the player cannot be matched, open the workspace from the panel
+to review all media captured on that page. The panel can start Faster if the
+connection is unavailable, or open it after creating a download.
 
 HLS/DASH inspection opens native track selection. Quick download uses the native defaults for finite sources without track choices; multiple choices and live sources require confirmation. Choose video, audio, subtitles,
 container and a finite time range or live recording limit. Confirmation starts the

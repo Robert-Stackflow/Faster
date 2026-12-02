@@ -6,6 +6,7 @@ import type { ClipboardConfig } from '@shared/types'
 const allProtocols: ClipboardConfig = {
   enable: true,
   background: false,
+  autoDownload: false,
   http: true,
   sftp: true,
   magnet: true,
@@ -67,6 +68,13 @@ describe('Resource detection contract', () => {
     expect(detectResource('https://example.com/news/article', files)).toBe(false)
     expect(detectResource('https://example.com/', files)).toBe(false)
     expect(detectResource('https://example.com/index.php', files)).toBe(false)
+    expect(detectResource('https://example.com/news/release.v2', files)).toBe(false)
+    expect(detectResource('https://example.com/not a link.zip', files)).toBe(false)
+    expect(detectResource('https://example.com/image.AppImage', files)).toBe(true)
+    expect(
+      detectResource('https://example.com/object?response-content-disposition=attachment%3Bfilename%3Da', files),
+    ).toBe(true)
+    expect(detectResource('https://example.com/object?rscd=inline', files)).toBe(false)
     expect(detectResource('https://example.com/a.iso\nhttps://example.com/about', files)).toBe(false)
     expect(detectResource('magnet:?xt=urn:btih:abc123', files)).toBe(true)
     expect(detectResource('https://example.com/news/article', allProtocols)).toBe(true)

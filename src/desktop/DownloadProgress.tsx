@@ -1,6 +1,6 @@
 import { getDownloadPieces, type DownloadPieces } from './downloadPieces'
 import { DownloadProgressBar, formatPieceSize } from './DownloadProgressBar'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { Banner, Button, Select } from '@robert-stackflow/oneui'
 import { ArrowDown, ExternalLink, FolderOpen, Pause, Play, RotateCcw } from 'lucide-react'
 import { FileMark } from './TransferStrip'
@@ -12,16 +12,28 @@ import type { Aria2Task, HistoryRecord } from '@shared/types'
 import type { CreatedDownload } from './DownloadForm'
 import { bytes, commands, errorText, invoke, progress, remaining, retryDownload } from './native'
 import { downloadFailureMessage } from './downloadFailure'
+import { trackProgressCompletion } from './progressCompletion'
 
 type Props = {
   tasks: CreatedDownload[]
   iec: boolean
   text: (english: string, chinese: string) => string
   taskbarProgress: boolean
+  autoClose: boolean
+  contentRef: Ref<HTMLDivElement>
 }
 const terminal = (status: string) => ['complete', 'error', 'removed'].includes(status)
+const finishedDownloading = (task: Aria2Task) => task.status === 'complete' || getTaskSharingPhase(task) === 'active'
 
-export function DownloadProgress({ tasks, iec, text: t, taskbarProgress }: Props) {
+async function readProgressTask(gid: string) {
+  return commands.details(gid).catch(async (failure) => {
+    const record = await invoke<HistoryRecord | null>('history_get_record', { gid })
+    if (!record) throw failure
+    return historyRecordToTask(record)
+  })
+}
+
+export function DownloadProgress({ tasks, iec, text: t, taskbarProgress, autoClose, contentRef }: Props) {
   const [gid, select] = useState(tasks[0].gid)
   const [entries, setEntries] = useState(tasks)
   const [pollRevision, setPollRevision] = useState(0)
@@ -41,11 +53,7 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress }: Props
     setError('')
     async function poll() {
       try {
-        const task = await commands.details(current).catch(async (failure) => {
-          const record = await invoke<HistoryRecord | null>('history_get_record', { gid: current })
-          if (!record) throw failure
-          return historyRecordToTask(record)
-        })
+        const task = await readProgressTask(current)
         if (cancelled) return
         if (task.followedBy?.[0] && task.followedBy[0] !== current) {
           current = task.followedBy[0]
@@ -67,6 +75,40 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress }: Props
       clearTimeout(timer)
     }
   }, [gid, pollRevision])
+
+  const selectedFinished = !!task && finishedDownloading(task)
+  useEffect(() => {
+    if (!autoClose || !selectedFinished || busy) return
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout>
+    const complete = trackProgressCompletion(entries.map((entry) => entry.gid))
+
+    async function check() {
+      try {
+        const finished = await complete(async (gid) => {
+          const task = await readProgressTask(gid)
+          return { finished: finishedDownloading(task), followedBy: task.followedBy }
+        }, controller.signal)
+        if (finished && !controller.signal.aborted) {
+          await getCurrentWindow()
+            .close()
+            .catch((failure) => {
+              if (!controller.signal.aborted) setError(errorText(failure))
+            })
+          return
+        }
+      } catch {
+        // An unresolved task or transient engine failure must leave the window open.
+      }
+      if (!controller.signal.aborted) timer = setTimeout(() => void check(), 750)
+    }
+
+    void check()
+    return () => {
+      controller.abort()
+      clearTimeout(timer)
+    }
+  }, [autoClose, busy, entries, selectedFinished])
 
   const pct = task?.status === 'complete' ? 100 : task ? progress(task) : 0
   const taskStatus = task?.status
@@ -141,7 +183,7 @@ export function DownloadProgress({ tasks, iec, text: t, taskbarProgress }: Props
 
   return (
     <main ref={body} className="download-progress" tabIndex={-1}>
-      <div>
+      <div ref={contentRef}>
         <div className="progress-identity">
           <FileMark name={selectedEntry.name} />
           <div>
