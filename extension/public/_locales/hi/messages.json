@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Faster को भेजें"
+  },
+  "popup_clear_finished": {
+    "message": "समाप्त कार्य साफ़ करें"
+  },
+  "popup_clear_finished_hint": {
+    "message": "डाउनलोड की गई फ़ाइलें रखी जाएँगी।"
+  },
+  "popup_delete_files_permanent": {
+    "message": "डाउनलोड की गई फ़ाइलें स्थायी रूप से हटाएँ"
+  },
+  "popup_remove_record": {
+    "message": "केवल डाउनलोड रिकॉर्ड हटाएँ"
+  },
+  "popup_remove_task": {
+    "message": "Task Delete करें"
+  },
+  "popup_move_files_to_trash": {
+    "message": "फ़ाइलें ट्रैश में भेजें"
+  },
+  "popup_remove_failed": {
+    "message": "Tasks delete नहीं हुए"
   }
 }

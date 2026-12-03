@@ -2,6 +2,7 @@
 use super::{
     category::{self, Candidate, Category},
     contracts::AddRequest,
+    DownloadBehavior,
 };
 use crate::error::AppError;
 use serde::Deserialize;
@@ -12,7 +13,7 @@ use tauri_plugin_store::StoreExt;
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct Preferences {
-    pub(super) extension_download_behavior: ExtensionDownloadBehavior,
+    pub(super) extension_download_behavior: DownloadBehavior,
     pub(super) extension_torrent_action: ExtensionTorrentAction,
     pub(crate) dir: String,
     pub(super) new_task_start_paused: bool,
@@ -32,15 +33,6 @@ pub(crate) struct Preferences {
 
 fn enabled() -> bool {
     true
-}
-#[derive(Default, Deserialize, PartialEq)]
-#[serde(rename_all = "lowercase")]
-pub(super) enum ExtensionDownloadBehavior {
-    Confirm,
-    #[default]
-    Background,
-    Progress,
-    Show,
 }
 #[derive(Default, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -505,19 +497,17 @@ mod tests {
     #[test]
     fn browser_handoff_defaults_to_automatic_and_keeps_explicit_confirmation() {
         let default: super::Preferences = serde_json::from_value(serde_json::json!({})).unwrap();
-        assert!(
-            default.extension_download_behavior == super::ExtensionDownloadBehavior::Background
-        );
+        assert!(default.extension_download_behavior == super::DownloadBehavior::Background);
         let saved: super::Preferences = serde_json::from_value(serde_json::json!({
             "extensionDownloadBehavior": "confirm"
         }))
         .unwrap();
-        assert!(saved.extension_download_behavior == super::ExtensionDownloadBehavior::Confirm);
+        assert!(saved.extension_download_behavior == super::DownloadBehavior::Confirm);
         let progress: super::Preferences = serde_json::from_value(serde_json::json!({
             "extensionDownloadBehavior": "progress"
         }))
         .unwrap();
-        assert!(progress.extension_download_behavior == super::ExtensionDownloadBehavior::Progress);
+        assert!(progress.extension_download_behavior == super::DownloadBehavior::Progress);
     }
     use super::*;
 

@@ -11,6 +11,7 @@ import {
 } from '@shared/constants'
 import { hydrateAppConfig } from '@shared/utils/configHydration'
 import { NUMERIC_CONFIG_CONSTRAINTS } from '@shared/configConstraints'
+import { DOWNLOAD_BEHAVIORS } from '@shared/downloadBehavior'
 import type { AppConfig } from '@shared/types'
 
 describe('hydrateAppConfig', () => {
@@ -39,7 +40,7 @@ describe('hydrateAppConfig', () => {
 
   it('uses the desktop defaults for missing settings and keeps saved choices', () => {
     expect(hydrateAppConfig({}).config).toMatchObject({
-      clipboard: { background: true, autoDownload: true },
+      clipboard: { background: true, downloadBehavior: 'progress' },
       extensionDownloadBehavior: 'background',
       closeProgressOnComplete: true,
       openAtLogin: true,
@@ -63,7 +64,21 @@ describe('hydrateAppConfig', () => {
     expect(hydrateAppConfig(custom).config).toMatchObject(custom)
     expect(
       hydrateAppConfig({ clipboard: { autoDownload: false }, closeProgressOnComplete: false }).config,
-    ).toMatchObject({ clipboard: { autoDownload: false }, closeProgressOnComplete: false })
+    ).toMatchObject({ clipboard: { downloadBehavior: 'confirm' }, closeProgressOnComplete: false })
+  })
+
+  it.each(DOWNLOAD_BEHAVIORS)('keeps explicit clipboard behavior %s ahead of the old switch', (downloadBehavior) => {
+    const result = hydrateAppConfig({ clipboard: { downloadBehavior, autoDownload: false } })
+    expect(result.config.clipboard.downloadBehavior).toBe(downloadBehavior)
+    expect(result.config.clipboard).not.toHaveProperty('autoDownload')
+    expect(result.repairs).toContain('clipboard.downloadBehavior')
+  })
+
+  it('preserves old auto-download and repairs unrecognised clipboard behavior', () => {
+    expect(hydrateAppConfig({ clipboard: { autoDownload: true } }).config.clipboard.downloadBehavior).toBe('progress')
+    const repaired = hydrateAppConfig({ clipboard: { downloadBehavior: 'unknown' } })
+    expect(repaired.config.clipboard.downloadBehavior).toBe('progress')
+    expect(repaired.repairs).toContain('clipboard.downloadBehavior')
   })
 
   it('preserves user-owned arrays including intentionally empty arrays', () => {

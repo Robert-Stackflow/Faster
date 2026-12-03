@@ -108,6 +108,12 @@
     "choose-file": "Bestand kiezen"
   },
   "preferences": {
+    "task-removal-behavior": "Taken verwijderen",
+    "task-removal-confirm": "Elke keer bevestigen",
+    "task-removal-record": "Alleen de vermelding direct verwijderen",
+    "task-removal-trash": "Taak verwijderen en bestanden direct naar de prullenbak verplaatsen",
+    "task-removal-permanent": "Taak en bestanden direct definitief verwijderen",
+    "undo-changes": "Wijzigingen ongedaan maken",
     "general": "Algemeen",
     "downloads": "Downloads",
     "bt": "BitTorrent",

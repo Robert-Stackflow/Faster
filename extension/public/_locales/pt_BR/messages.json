@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Enviar para Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Limpar tarefas encerradas"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Os arquivos baixados serão mantidos."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Excluir permanentemente os arquivos baixados"
+  },
+  "popup_remove_record": {
+    "message": "Remover apenas o registro do download"
+  },
+  "popup_remove_task": {
+    "message": "Excluir tarefa"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Mover os arquivos para a Lixeira"
+  },
+  "popup_remove_failed": {
+    "message": "Falha na exclusão em lote"
   }
 }

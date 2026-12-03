@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { readConfig } from '../native'
+import { persistPreferencePatch, readConfig } from '../native'
 
 const store = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), save: vi.fn() }))
 vi.mock('@tauri-apps/plugin-store', () => ({ load: async () => store }))
@@ -21,4 +21,18 @@ it('persists first-run secrets before the engine or a second WebView reads them'
   store.get.mockResolvedValue(first)
   expect(await readConfig()).toEqual(first)
   expect(store.save).toHaveBeenCalledOnce()
+})
+
+it('reloads the remembered removal choice without changing direct deletion or engine settings', async () => {
+  vi.stubGlobal('navigator', { locks: { request: (_name: string, action: () => Promise<unknown>) => action() } })
+  let saved: unknown = null
+  store.get.mockImplementation(async () => saved)
+  store.set.mockImplementation(async (_key: string, value: unknown) => {
+    saved = value
+  })
+  const previous = await readConfig()
+  await persistPreferencePatch({ removeFilesByDefault: true })
+  expect(await readConfig()).toEqual({ ...previous, removeFilesByDefault: true })
+  await persistPreferencePatch({ removeFilesByDefault: false })
+  expect(await readConfig()).toEqual(previous)
 })

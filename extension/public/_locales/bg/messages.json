@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Изпращане към Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Изчисти приключилите задачи"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Изтеглените файлове ще се запазят."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Изтрий изтеглените файлове окончателно"
+  },
+  "popup_remove_record": {
+    "message": "Премахване само на записа за изтеглянето"
+  },
+  "popup_remove_task": {
+    "message": "Изтрий задача"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Премести файловете в кошчето"
+  },
+  "popup_remove_failed": {
+    "message": "Неуспешно изтриване"
   }
 }

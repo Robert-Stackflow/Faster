@@ -1,4 +1,5 @@
 //! Browser download handoff and native task creation.
+mod behavior;
 pub mod category;
 pub mod contracts;
 mod handoff;
@@ -12,9 +13,9 @@ use crate::{
     error::AppError,
     services::tasks::{TaskService, TaskServiceState},
 };
+pub(super) use behavior::DownloadBehavior;
 use contracts::{Ack, AddRequest, AddResponse, FallbackReason};
 pub use handoff::Handoffs;
-use preferences::ExtensionDownloadBehavior;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -151,7 +152,7 @@ pub async fn dispatch(app: &AppHandle, mut request: AddRequest) -> Result<AddRes
     let open_torrent = is_torrent
         && prefs.bittorrent_enabled
         && prefs.extension_torrent_action == preferences::ExtensionTorrentAction::Open;
-    if prefs.extension_download_behavior == ExtensionDownloadBehavior::Confirm || open_torrent {
+    if prefs.extension_download_behavior == DownloadBehavior::Confirm || open_torrent {
         return confirm(app, &request, size, observation, open_torrent).await;
     }
     let gid = submit(
@@ -162,28 +163,19 @@ pub async fn dispatch(app: &AppHandle, mut request: AddRequest) -> Result<AddRes
         observation,
     )
     .await?;
-    match prefs.extension_download_behavior {
-        ExtensionDownloadBehavior::Progress => {
-            let task = super::add_window::ProgressTask {
+    prefs.extension_download_behavior.present(
+        app,
+        || {
+            vec![super::add_window::ProgressTask {
                 name: request
                     .filename
                     .filter(|name| !name.is_empty())
                     .unwrap_or_else(|| gid.clone()),
                 gid: gid.clone(),
-            };
-            // The engine already owns the download. A window error must not trigger browser fallback.
-            if let Err(error) = super::add_window::open_progress(app, vec![task], false) {
-                log::warn!("downloads: failed to show browser download progress: {error}");
-            }
-        }
-        ExtensionDownloadBehavior::Show => super::frontend_action::dispatch_frontend_action(
-            app,
-            super::frontend_action::FrontendActionChannel::TrayMenuAction,
-            super::frontend_action::FrontendActionKind::ShowDownloads,
-            "http-api",
-        ),
-        ExtensionDownloadBehavior::Background | ExtensionDownloadBehavior::Confirm => {}
-    }
+            }]
+        },
+        "http-api",
+    );
     Ok(AddResponse::added(gid))
 }
 

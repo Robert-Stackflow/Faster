@@ -799,6 +799,8 @@ pub fn run() {
         .manage(std::sync::Arc::new(ShutdownCancelState::new()))
         .invoke_handler(tauri::generate_handler![
             commands::replace_system_config,
+            commands::config::task_removal_policy,
+            commands::config::remember_task_removal,
             commands::read_settings_backup_file,
             commands::write_settings_backup_file,
             commands::engine_supervisor_state,

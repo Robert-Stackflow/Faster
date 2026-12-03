@@ -108,6 +108,12 @@
     "choose-file": "Вибрати файл"
   },
   "preferences": {
+    "task-removal-behavior": "Видалення завдань",
+    "task-removal-confirm": "Підтверджувати щоразу",
+    "task-removal-record": "Одразу видалити лише запис",
+    "task-removal-trash": "Одразу видалити завдання й перемістити файли до кошика",
+    "task-removal-permanent": "Одразу видалити завдання й остаточно видалити файли",
+    "undo-changes": "Скасувати зміни",
     "general": "Загальні",
     "downloads": "Завантаження",
     "bt": "BitTorrent",

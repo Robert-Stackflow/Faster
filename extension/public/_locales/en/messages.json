@@ -1291,5 +1291,26 @@
   },
   "page_send": {
     "message": "Send to Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Clear finished tasks"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Downloaded files will be kept."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Permanently delete downloaded files"
+  },
+  "popup_remove_record": {
+    "message": "Remove download record only"
+  },
+  "popup_remove_task": {
+    "message": "Delete Task"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Move files to Trash"
+  },
+  "popup_remove_failed": {
+    "message": "Failed to delete tasks"
   }
 }

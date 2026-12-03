@@ -6,16 +6,20 @@
  * exponential backoff. Theme, locale, and settings sync live through
  * browser.storage.onChanged.
  */
-import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, provide, ref, shallowRef, watch } from 'vue';
 import { browser } from 'wxt/browser';
 import { NConfigProvider, NIcon } from 'naive-ui';
 import { AlertCircleOutline } from '@vicons/ionicons5';
 import {
   DesktopApiClient,
   checkConnection,
+  taskRemovalActions,
   type DesktopIdentity,
   type DesktopTask,
   type StatResponse,
+  type TaskRemovalAction,
+  type TaskRemovalChoice,
+  type TaskRemovalPolicy,
 } from '@/lib/api';
 import { legacyDesktopName } from '@/lib/legacy';
 import LegacyDesktopNotice from '@/shared/components/LegacyDesktopNotice.vue';
@@ -49,11 +53,21 @@ import { createI18n, I18N_KEY, useNaiveLocale } from '@/shared/i18n/engine';
 import PopupHeader from './components/PopupHeader.vue';
 import StatDashboard from './components/StatDashboard.vue';
 import TaskList from './components/TaskList.vue';
+import TaskRemovalPopover from './components/TaskRemovalPopover.vue';
 import MediaPanel from './components/MediaPanel.vue';
 import { createElement as el } from 'react';
 import OneControl from '@/shared/components/OneControl.vue';
 import { provideExtensionToasts } from '@/shared/toasts';
-import { Power, ArrowUpRight, ArrowDownToLine, ScanLine, Pause, Play, Rocket } from 'lucide-react';
+import {
+  Power,
+  ArrowUpRight,
+  ArrowDownToLine,
+  ScanLine,
+  Pause,
+  Play,
+  Rocket,
+  Trash2,
+} from 'lucide-react';
 import { IconButton, Button, BlockedTab, Spinner } from '@robert-stackflow/oneui';
 import { usePopupNavigation } from './use-navigation';
 
@@ -64,7 +78,7 @@ provide(I18N_KEY, i18nCtx);
 const { t: i18n, tSub: i18nSub, effectiveLocale } = i18nCtx;
 const { naiveLocale, naiveDateLocale } = useNaiveLocale(effectiveLocale);
 const theme = useAppTheme();
-const { renderToasts } = provideExtensionToasts();
+const { toast, renderToasts } = provideExtensionToasts();
 
 // ─── State ──────────────────────────────────────────────
 
@@ -84,6 +98,16 @@ const activationFailed = ref(false);
 const connectionPort = ref(DEFAULT_CONNECTION_CONFIG.port);
 const remoteDesktop = ref(false);
 const globalStat = ref<StatResponse | null>(null);
+const removalPolicy = ref<TaskRemovalPolicy>();
+const removal = shallowRef<{
+  task: DesktopTask | null;
+  anchor: { current: globalThis.HTMLButtonElement };
+  action: TaskRemovalAction;
+  actions: readonly TaskRemovalAction[];
+  legacyPermanent?: boolean;
+}>();
+const removalOpen = ref(false);
+const removing = ref(false);
 const tasks = ref<DesktopTask[]>([]);
 const enabled = ref(true);
 const mediaEnabled = ref(true);
@@ -94,6 +118,7 @@ const switchLabel = computed(() =>
 const opening = ref(false);
 const checking = ref(false);
 const { view, count: resourceCount, ready: navigationReady } = usePopupNavigation();
+watch(view, closeRemoval);
 const settingsReady = ref(false);
 /** The popup opens once the first check settles, so it does not reshape right away. */
 const firstCheckDone = ref(false);
@@ -120,12 +145,15 @@ const canResumeAll = computed(() =>
 const apiClient = new DesktopApiClient({ ...DEFAULT_CONNECTION_CONFIG });
 let stopPolling: (() => void) | null = null;
 let stopStorageListener: (() => void) | null = null;
+let connectionRevision = 0;
 
 // ─── Data Fetching ──────────────────────────────────────
 
 async function fetchData(): Promise<boolean> {
+  const revision = connectionRevision;
   try {
     const result = await checkConnection(apiClient);
+    if (revision !== connectionRevision) return false;
     version.value = result.version;
     errorType.value = result.status === 'disconnected' ? result.error : null;
     if (result.status === 'connected') {
@@ -143,6 +171,7 @@ async function fetchData(): Promise<boolean> {
     }
     return false;
   } catch {
+    if (revision !== connectionRevision) return false;
     if (phase.value !== 'launching' && phase.value !== 'failed') phase.value = 'disconnected';
     return false;
   }
@@ -172,12 +201,19 @@ function applyPending(list: DesktopTask[]): DesktopTask[] {
 
 /** Keeps the last list when the desktop is briefly busy. */
 async function refreshTasks(): Promise<void> {
+  const revision = connectionRevision;
   if (legacyDesktop.value) {
     tasks.value = [];
+    removalPolicy.value = undefined;
     return;
   }
   try {
-    tasks.value = applyPending((await apiClient.getTasks()).tasks);
+    const result = await apiClient.getTasks();
+    if (revision !== connectionRevision) return;
+    tasks.value = applyPending(result.tasks);
+    removalPolicy.value = result.removal;
+    const gid = removal.value?.task?.gid;
+    if (!result.removal || (gid && !result.tasks.some((task) => task.gid === gid))) closeRemoval();
   } catch {
     // The next poll retries.
   }
@@ -185,11 +221,73 @@ async function refreshTasks(): Promise<void> {
 
 // ─── Actions ────────────────────────────────────────────
 
-async function controlTask(gid: string, action: 'pause' | 'resume' | 'reveal'): Promise<void> {
+const hasFinishedTasks = computed(() =>
+  tasks.value.some(({ status }) => ['complete', 'error', 'removed'].includes(status)),
+);
+
+function closeRemoval() {
+  removalOpen.value = false;
+}
+
+function requestRemoval(task: DesktopTask | null, anchor: globalThis.HTMLButtonElement) {
+  const policy = removalPolicy.value;
+  if (!policy || removing.value) return;
+  if (removalOpen.value && removal.value?.anchor.current === anchor) {
+    closeRemoval();
+    return;
+  }
+  if (task && !policy.confirm) {
+    closeRemoval();
+    void removeTask(task);
+    return;
+  }
+  const legacyFileAction = policy.permanent ? 'permanent' : 'trash';
+  removal.value = {
+    task,
+    anchor: { current: anchor },
+    action: policy.action ?? (policy.deleteFiles ? legacyFileAction : 'record'),
+    actions: policy.action ? taskRemovalActions : ['record', legacyFileAction],
+    legacyPermanent: policy.action ? undefined : policy.permanent,
+  };
+  removalOpen.value = true;
+}
+
+function chooseRemoval(action: TaskRemovalAction) {
+  if (removal.value) removal.value = { ...removal.value, action };
+}
+
+async function removeTask(task: DesktopTask | null, choice?: TaskRemovalChoice) {
+  if (removing.value) return;
+  removing.value = true;
+  try {
+    if (task) await apiClient.removeTask(task.gid, choice);
+    else await apiClient.clearFinishedTasks();
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : '';
+    toast.error([i18n('popup_remove_failed'), detail].filter(Boolean).join(' · '));
+  } finally {
+    closeRemoval();
+    removing.value = false;
+    void browser.runtime.sendMessage({ type: 'REFRESH_DOWNLOAD_BADGE' }).catch(() => undefined);
+    await refreshTasks();
+  }
+}
+
+function confirmRemoval() {
+  const request = removal.value;
+  if (!request || !removalOpen.value) return;
+  const choice =
+    request.legacyPermanent === undefined
+      ? request.action
+      : { deleteFiles: request.action !== 'record', permanent: request.legacyPermanent };
+  void removeTask(request.task, choice);
+}
+
+async function controlTask(gid: string, action: 'pause' | 'resume'): Promise<void> {
   if (controlling.has(gid)) return;
   controlling.add(gid);
   const task = tasks.value.find((candidate) => candidate.gid === gid);
-  if (task && action !== 'reveal') {
+  if (task) {
     // A resumed task queues first; the desktop reports when it starts.
     const to = action === 'pause' ? 'paused' : 'waiting';
     pendingStatus.set(gid, { from: task.status, to, until: Date.now() + PENDING_STATUS_MS });
@@ -197,18 +295,28 @@ async function controlTask(gid: string, action: 'pause' | 'resume' | 'reveal'): 
   }
   try {
     if (action === 'pause') await apiClient.pauseTask(gid);
-    else if (action === 'resume') await apiClient.resumeTask(gid);
-    else await apiClient.revealTask(gid);
+    else await apiClient.resumeTask(gid);
   } catch {
     // The list shows the state the desktop reports next.
     pendingStatus.delete(gid);
   } finally {
     controlling.delete(gid);
   }
-  if (action !== 'reveal') {
-    void browser.runtime.sendMessage({ type: 'REFRESH_DOWNLOAD_BADGE' }).catch(() => undefined);
-  }
+  void browser.runtime.sendMessage({ type: 'REFRESH_DOWNLOAD_BADGE' }).catch(() => undefined);
   await refreshTasks();
+}
+
+async function showTaskContent(gid: string, action: 'open' | 'reveal'): Promise<void> {
+  if (remoteDesktop.value || controlling.has(gid)) return;
+  controlling.add(gid);
+  try {
+    if (action === 'open') await apiClient.openTask(gid);
+    else await apiClient.revealTask(gid);
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : i18n('popup_task_failed'));
+  } finally {
+    controlling.delete(gid);
+  }
 }
 
 async function pauseAll(): Promise<void> {
@@ -329,6 +437,11 @@ function bindStorageChanges(): void {
       openLink.value = settings.desktopUnavailable.openLink;
     }
     if (changes.connection?.newValue) {
+      connectionRevision++;
+      removal.value = undefined;
+      closeRemoval();
+      removalPolicy.value = undefined;
+      tasks.value = [];
       const connection = parseConnectionConfig(changes.connection.newValue);
       connectionPort.value = connection.port;
       remoteDesktop.value = !isLocalApiHost(connection.host);
@@ -352,6 +465,7 @@ function bindStorageChanges(): void {
 // ─── Lifecycle ──────────────────────────────────────────
 
 onMounted(async () => {
+  void browser.runtime.sendMessage({ type: 'REFRESH_DOWNLOAD_BADGE' }).catch(() => undefined);
   const [data, memory] = await Promise.all([loadSnapshot(), loadDesktopMemory()]);
   noticeDismissed.value = memory.noticeDismissed;
   enabled.value = data.settings.enabled;
@@ -391,6 +505,18 @@ onUnmounted(() => {
     inline-theme-disabled
   >
     <OneControl :render="renderToasts" />
+    <TaskRemovalPopover
+      v-if="removal"
+      :open="removalOpen"
+      :anchor="removal.anchor"
+      :task-name="removal.task?.name ?? null"
+      :action="removal.action"
+      :actions="removal.actions"
+      :busy="removing"
+      @update:action="chooseRemoval"
+      @close="closeRemoval"
+      @confirm="confirmRemoval"
+    />
     <div class="popup-root" :dir="['ar', 'fa'].includes(effectiveLocale) ? 'rtl' : 'ltr'">
       <div class="popup-content">
         <div
@@ -445,6 +571,26 @@ onUnmounted(() => {
                         onClick: pauseAll,
                       },
                       el(Pause, { size: 15 }),
+                    )
+                "
+              />
+              <OneControl
+                v-if="removalPolicy"
+                :render="
+                  () =>
+                    el(
+                      IconButton,
+                      {
+                        size: 'small',
+                        label: i18n('popup_clear_finished'),
+                        disabled: !hasFinishedTasks || removing,
+                        'aria-haspopup': 'dialog',
+                        'aria-expanded': removalOpen && removal?.task === null,
+                        'aria-controls':
+                          removalOpen && removal?.task === null ? 'popup-task-removal' : undefined,
+                        onClick: (event) => requestRemoval(null, event.currentTarget),
+                      },
+                      el(Trash2, { size: 15 }),
                     )
                 "
               />
@@ -602,9 +748,15 @@ onUnmounted(() => {
                       v-if="!legacyDesktop"
                       :tasks="tasks"
                       :remote="remoteDesktop"
+                      :can-remove="!!removalPolicy"
+                      :confirm-removal="removalPolicy?.confirm"
+                      :active-removal="removalOpen ? removal?.task?.gid : undefined"
+                      :removing="removing"
                       @pause="(gid) => controlTask(gid, 'pause')"
                       @resume="(gid) => controlTask(gid, 'resume')"
-                      @reveal="(gid) => controlTask(gid, 'reveal')"
+                      @reveal="(gid) => showTaskContent(gid, 'reveal')"
+                      @open="(gid) => showTaskContent(gid, 'open')"
+                      @remove="requestRemoval"
                     />
                   </section>
 

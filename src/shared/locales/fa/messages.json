@@ -108,6 +108,12 @@
     "choose-file": "انتخاب فایل"
   },
   "preferences": {
+    "task-removal-behavior": "حذف کارها",
+    "task-removal-confirm": "هر بار تأیید شود",
+    "task-removal-record": "حذف فوری فقط سابقه",
+    "task-removal-trash": "حذف فوری کار و انتقال فایل‌ها به سطل زباله",
+    "task-removal-permanent": "حذف فوری کار و حذف دائمی فایل‌ها",
+    "undo-changes": "واگردانی تغییرات",
     "general": "عمومی",
     "downloads": "دانلودها",
     "bt": "BitTorrent",

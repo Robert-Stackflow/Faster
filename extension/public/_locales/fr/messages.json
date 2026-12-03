@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Envoyer à Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Effacer les tâches terminées"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Les fichiers téléchargés seront conservés."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Supprimer définitivement les fichiers téléchargés"
+  },
+  "popup_remove_record": {
+    "message": "Supprimer uniquement l’entrée de téléchargement"
+  },
+  "popup_remove_task": {
+    "message": "Supprimer la tâche"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Déplacer les fichiers vers la corbeille"
+  },
+  "popup_remove_failed": {
+    "message": "Échec de la suppression"
   }
 }

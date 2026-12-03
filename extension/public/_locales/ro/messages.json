@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Trimite către Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Curăță sarcinile încheiate"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Fișierele descărcate vor fi păstrate."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Șterge definitiv fișierele descărcate"
+  },
+  "popup_remove_record": {
+    "message": "Elimină doar înregistrarea descărcării"
+  },
+  "popup_remove_task": {
+    "message": "Șterge sarcina"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Mută fișierele în coș"
+  },
+  "popup_remove_failed": {
+    "message": "Ștergerea a eșuat"
   }
 }

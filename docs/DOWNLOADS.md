@@ -140,7 +140,10 @@ add dialog for review. The browser keeps its original page and downloads.
 `GET /tasks` lists unfinished tasks in queue order and the ten latest finished
 ones with the global statistics; `POST /tasks/{gid}/pause` and `…/resume` control
 one task, and `…/reveal` shows its file, or its folder, on the desktop. These serve
-the extension popup. The desktop's Browser Extension dialog uses authenticated
+the extension popup. The popup can remove a task using the desktop's deletion
+preferences and can clear ended task records while retaining their files.
+`GET /tasks?view=transfer` limits toolbar progress polling to unfinished tasks.
+The desktop's Browser Extension dialog uses authenticated
 Connector requests to `/tasks` and `/stat` to show recent connections by browser.
 A browser becomes disconnected after two minutes without a matching request.
 
@@ -191,8 +194,12 @@ Other GIDs referencing the same path protect that file. No task operation infers
 ownership of a whole directory or removes another record by content hash. A failed
 file deletion retains its history record for retry.
 
-The removal dialog can remember whether to delete downloaded files or keep them
-and remove only the record. The default can also be changed under **Downloads**.
+Single and batch removal share the same confirmation dialog. The application
+and browser extension share the last confirmed choice to keep files, move them
+to the trash, or delete them permanently. **Downloads → Task actions** lets users
+choose confirmation, immediate record removal, moving files to the trash, or
+permanently deleting files along with their records. Queue cleanup actions
+keep downloaded files.
 
 After deleting files, native cleanup removes empty parent directories below the
 task's save directory, deepest first. Download roots, category directories, shared
@@ -392,8 +399,8 @@ automatic downloading that opens the task list.
 Closing a confirmation finalizes every owned request ID, including URLs removed
 from the form.
 
-**Downloads → Clipboard** offers confirmation or automatic downloading with a
-progress window. Automatic downloading is the default for recognized copied links.
+**Downloads → Clipboard** offers the same four behaviors. The default for
+recognized copied links is automatic downloading with a progress window.
 
 For browser torrent links, **Open** shows the torrent in the add window and
 allows file selection. **Save** treats the torrent as a regular file and follows

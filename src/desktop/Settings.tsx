@@ -53,6 +53,8 @@ import type { AppConfig, SystemProxyInfo } from '@shared/types'
 import { loadDesktopMessages, lookup } from './localization'
 import { errorText, invoke, saveConfig } from './native'
 import { settingsPageOrder, settingsPages, type SettingsPage } from './settingsFields'
+import { taskRemovalBehavior, taskRemovalBehaviors, withTaskRemovalBehavior } from './taskRemoval'
+import { DOWNLOAD_BEHAVIORS } from '@shared/downloadBehavior'
 
 type Translate = (english: string, chinese: string) => string
 type Group = SettingsPage
@@ -82,7 +84,7 @@ const groupIcons = {
   ed2k: <Radio />,
   advanced: <SlidersHorizontal />,
 }
-const choices: Record<string, string[]> = {
+const choices: Record<string, readonly string[]> = {
   theme: ['auto', 'light', 'dark'],
   taskCardMode: ['full', 'compact'],
   closeBehavior: ['ask', 'tray', 'quit'],
@@ -90,14 +92,14 @@ const choices: Record<string, string[]> = {
   sharingMode: ['limits', 'always'],
   mediaDefaultFormat: ['mp4', 'mkv'],
   fileAllocation: ['none', 'trunc', 'prealloc', 'falloc'],
-  fileDeletionMode: ['trash', 'permanent'],
+  taskRemovalBehavior: [...taskRemovalBehaviors],
   'proxy.mode': ['direct', 'system', 'manual'],
   btTransport: ['both', 'tcp', 'utp'],
   btEncryption: ['preferred', 'required', 'disabled'],
   btBlocklistScope: ['peers', 'peers-and-trackers', 'all'],
   magnetFileSelectionPolicy: ['prompt', 'manual', 'download-all'],
-  extensionDownloadBehavior: ['confirm', 'background', 'progress', 'show'],
-  'clipboard.downloadBehavior': ['confirm', 'progress'],
+  extensionDownloadBehavior: DOWNLOAD_BEHAVIORS,
+  'clipboard.downloadBehavior': DOWNLOAD_BEHAVIORS,
   extensionTorrentAction: ['open', 'save'],
   logLevel: ['trace', 'debug', 'info', 'warn', 'error', 'off'],
   aria2LogLevel: ['debug', 'info', 'notice', 'warn', 'error'],
@@ -106,7 +108,7 @@ const choiceMessagePrefixes: Partial<Record<string, string>> = {
   extensionDownloadBehavior: 'preferences.extension-behavior-',
   'clipboard.downloadBehavior': 'preferences.extension-behavior-',
   extensionTorrentAction: 'preferences.extension-torrent-',
-  fileDeletionMode: 'preferences.file-deletion-mode-',
+  taskRemovalBehavior: 'preferences.task-removal-',
 }
 const optionLabels: Record<string, string> = {
   auto: '跟随系统',
@@ -145,7 +147,6 @@ const optionLabels: Record<string, string> = {
 
 const preferredLabels: Record<string, [string, string]> = {
   'clipboard.types': ['Clipboard link types', '剪贴板链接类型'],
-  deleteFilesWhenSkipConfirm: ['Also delete files if skipping confirmation', '跳过确认时同时删除文件'],
   newTaskStartPaused: ['Create downloads paused', '新任务默认暂停'],
   speedLimitEnabled: ['Enable speed limits', '启用限速'],
   maxOverallDownloadLimit: ['Global download speed limit', '全局下载限速'],
@@ -193,9 +194,9 @@ const collectionColumns: Record<string, ListColumn[]> = {
 
 function getField(config: AppConfig, key: string): FieldValue {
   const [head, tail] = key.split('.')
+  if (key === 'taskRemovalBehavior') return taskRemovalBehavior(config)
   if (key === 'sharingMode') return config.keepSharing ? 'always' : 'limits'
   if (key === 'closeBehavior') return config.quitOnClose ? 'quit' : config.minimizeToTrayOnClose ? 'tray' : 'ask'
-  if (key === 'clipboard.downloadBehavior') return config.clipboard.autoDownload ? 'progress' : 'confirm'
   return tail ? (config[head] as Item | undefined)?.[tail] : config[head]
 }
 
@@ -203,8 +204,6 @@ function updateField(config: AppConfig, key: string, value: FieldValue): AppConf
   if (key === 'sharingMode') return { ...config, keepSharing: value === 'always' }
   if (key === 'closeBehavior')
     return { ...config, quitOnClose: value === 'quit', minimizeToTrayOnClose: value === 'tray' }
-  if (key === 'clipboard.downloadBehavior')
-    return { ...config, clipboard: { ...config.clipboard, autoDownload: value === 'progress' } }
   const [head, tail] = key.split('.')
   return { ...config, [head]: tail ? { ...(config[head] as Item), [tail]: value } : value }
 }
@@ -553,7 +552,11 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
   function change(key: string, value: FieldValue) {
     setInvalidKey('')
     setError('')
-    setDraft((previous) => updateField(previous, key, value))
+    setDraft((previous) =>
+      key === 'taskRemovalBehavior'
+        ? withTaskRemovalBehavior(previous, value, config)
+        : updateField(previous, key, value),
+    )
   }
   async function run(labelText: string, action: () => Promise<unknown>, commandFeedback = true) {
     if (activity) return
@@ -665,7 +668,10 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
   function fieldControl(key: string, title: string) {
     const current = getField(draft, key)
     const available = options(key)
-    if (available && (key === 'extensionDownloadBehavior' || key === 'clipboard.downloadBehavior'))
+    if (
+      available &&
+      (key === 'extensionDownloadBehavior' || key === 'clipboard.downloadBehavior' || key === 'taskRemovalBehavior')
+    )
       return (
         <Select label={title} value={String(current)} options={available} onChange={(value) => change(key, value)} />
       )
@@ -910,7 +916,6 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
           if (currentPlatform !== 'linux' && key === 'hardwareRendering') return false
           if (currentPlatform !== 'macos' && (key === 'dockBadgeSpeed' || key === 'hideDockOnMinimize')) return false
           if (currentPlatform === 'linux' && key === 'showProgressBar') return false
-          if (key === 'deleteFilesWhenSkipConfirm' && !draft.noConfirmBeforeDeleteTask) return false
           if (section.id === 'proxy' && key !== 'proxy.mode') {
             if (draft.proxy.mode === 'direct') return false
             if (draft.proxy.mode === 'system' && key !== 'proxy.scope') return false
@@ -955,7 +960,7 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
               setError('')
             }}
           >
-            {t('Discard', '放弃修改')}
+            {lookup(messages, 'preferences.undo-changes') || t('Undo changes', '撤销修改')}
           </Button>
           <Button variant="primary" loading={saving} disabled={!dirty || Boolean(activity)} onClick={() => void save()}>
             <Save size={15} />
@@ -1014,6 +1019,7 @@ export function Settings({ config, text: t, onSave, open: visible, target, onClo
                         <div key={key} data-setting-key={key} aria-invalid={invalidKey === key || undefined}>
                           <SettingRow
                             title={name}
+                            controlWidth={key === 'taskRemovalBehavior' ? 280 : undefined}
                             description={
                               invalidKey === key
                                 ? error

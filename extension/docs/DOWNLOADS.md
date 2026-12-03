@@ -111,6 +111,19 @@ An older desktop gets an update notice with a download link: in the popup it
 can be closed and stays closed for that desktop and version; at the top of the
 connection settings it stays.
 
+The popup task list shares its filename recognition, icons, and file colors
+with the desktop. The toolbar ring aggregates known sizes across downloading,
+queued, and paused tasks, so pausing a task preserves its progress.
+
+Completed tasks can be shown in their folder. When connected to a local
+desktop with an API key, the popup can also open completed or sharing
+downloads in the system's default application.
+
+Task removal in the popup uses the desktop's Task actions setting. When
+confirmation is enabled, the removal popover offers record-only removal,
+moving files to the trash, or permanent deletion and remembers the choice
+on the desktop. Clearing finished tasks keeps the files.
+
 Every context records the desktop that answered last (storage key `desktop`,
 not a setting). The settings read it for their notice without a connection
 test, and the worker tries that desktop's native host first: Rayburst's

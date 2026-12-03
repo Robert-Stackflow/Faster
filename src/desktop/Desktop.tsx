@@ -9,6 +9,7 @@ import {
   Badge,
   Button,
   Checkbox,
+  RadioGroup,
   Dialog,
   IconButton,
   Input,
@@ -78,7 +79,7 @@ import { getVersion } from '@tauri-apps/api/app'
 import { canRestart, checkTaskIsSharing, getTaskSharingKind, resolveOpenTarget } from '@shared/utils/task'
 import { applyManualOrder, sortTasks, stepManualOrder, type SortDirection } from '@/composables/useTaskSort'
 import { mergeHistoryIntoTasks } from '@/composables/useTaskLifecycle'
-import type { AppConfig, Aria2Task, HistoryRecord, TaskSnapshot } from '@shared/types'
+import type { AppConfig, Aria2Task, FileDeletionMode, HistoryRecord, TaskSnapshot } from '@shared/types'
 import {
   bytes,
   commands,
@@ -98,6 +99,7 @@ import {
 import { TaskDetails } from './TaskDetails'
 import { Settings } from './Settings'
 import { canOpenTaskContent, dragTaskContent } from './taskContent'
+import { isTaskRemovalAction, taskRemovalActions, type TaskRemovalAction } from './taskRemoval'
 import { transferActionLabel, useTransferActions, waitingForConnection } from './transferActions'
 
 const PRODUCT = 'Faster'
@@ -210,12 +212,13 @@ export function Desktop({ config: initialConfig }: Props) {
     setPanel('settings')
   }
   const [closeChoice, setCloseChoice] = useState(false)
-  const [remove, setRemove] = useState<Aria2Task | null>(null)
+  const [remove, setRemove] = useState<Aria2Task[] | null>(null)
   const [selection, setSelection] = useState<string[]>([])
   const [history, setHistory] = useState<HistoryRecord[]>([])
   const [fileStates, setFileStates] = useState<Record<string, string>>({})
-  const [removeFiles, setRemoveFiles] = useState(false)
-  const [rememberRemoval, setRememberRemoval] = useState(false)
+  const [removalAction, setRemovalAction] = useState<TaskRemovalAction>('record')
+  const [savingRemoval, setSavingRemoval] = useState(false)
+  const readingRemovalPolicy = useRef(false)
   const cancelRemoval = useRef<HTMLButtonElement>(null)
   const [confirmation, setConfirmation] = useState<{
     title: string
@@ -229,6 +232,11 @@ export function Desktop({ config: initialConfig }: Props) {
     .toLowerCase()
     .startsWith('zh')
   const t = (english: string, chineseText: string) => (chinese ? chineseText : english)
+  const removalLabels: Record<TaskRemovalAction, string> = {
+    record: t('Remove download record only', '仅删除下载记录'),
+    trash: t('Move files to the recycle bin', '将文件移入回收站'),
+    permanent: t('Permanently delete files', '永久删除文件'),
+  }
   const transfers = useTransferActions(
     snapshot.tasks,
     () => {
@@ -780,25 +788,53 @@ export function Desktop({ config: initialConfig }: Props) {
         label: t('Delete task', '删除任务'),
         icon: <Trash2 size={15} />,
         danger: true,
-        action: () => {
-          if (config.noConfirmBeforeDeleteTask) {
-            void perform(() => deleteTask(task.gid, config.deleteFilesWhenSkipConfirm))
-            return
-          }
-          setRemoveFiles(config.removeFilesByDefault)
-          setRememberRemoval(false)
-          setRemove(task)
-        },
+        action: () => requestTaskRemoval([task]),
       },
     ]
   }
 
-  function deleteTask(gid: string, files: boolean) {
-    return invoke('aria2_delete_task', { gid, deleteMode: files ? config.fileDeletionMode : null })
+  function executeTaskRemoval(tasks: Aria2Task[], action: TaskRemovalAction) {
+    const deleteMode = action === 'record' ? null : action
+    return perform(() =>
+      tasks.length === 1 ? commands.remove(tasks[0].gid, deleteMode) : removeTasksFromQueue(tasks, deleteMode),
+    )
   }
 
-  async function removeTasksFromQueue(list: Aria2Task[], deleteFiles = false) {
-    const deleteMode = deleteFiles ? config.fileDeletionMode : null
+  function requestTaskRemoval(tasks: Aria2Task[]) {
+    if (!tasks.length || remove || readingRemovalPolicy.current) return
+    readingRemovalPolicy.current = true
+    void perform(async () => {
+      try {
+        const policy = await invoke<{ confirm: boolean; action: TaskRemovalAction }>('task_removal_policy')
+        if (policy.confirm) {
+          setRemovalAction(policy.action)
+          setRemove(tasks)
+        } else {
+          await executeTaskRemoval(tasks, policy.action)
+        }
+      } finally {
+        readingRemovalPolicy.current = false
+      }
+    }, false)
+  }
+
+  async function confirmTaskRemoval(tasks: Aria2Task[], action: TaskRemovalAction) {
+    setSavingRemoval(true)
+    try {
+      await invoke('remember_task_removal', { action })
+    } catch (error) {
+      notices.notify(t('Could not remember the removal choice.', '未能记住删除方式。') + ' ' + errorText(error), {
+        id: 'removal-preference-error',
+        tone: 'error',
+      })
+    } finally {
+      setSavingRemoval(false)
+    }
+    setRemove(null)
+    await executeTaskRemoval(tasks, action)
+  }
+
+  async function removeTasksFromQueue(list: Aria2Task[], deleteMode: FileDeletionMode | null = null) {
     const result = await invoke<{ failed: { gid: string; message: string }[] }>('aria2_batch_delete_tasks', {
       tasks: list.map((task) => ({ gid: task.gid, deleteMode })),
     })
@@ -927,13 +963,7 @@ export function Desktop({ config: initialConfig }: Props) {
         label: t('Delete selected tasks', '删除所选任务'),
         disabled: !list.length,
         danger: true,
-        action: () => {
-          if (config.noConfirmBeforeDeleteTask) {
-            void perform(() => removeTasksFromQueue(list, config.deleteFilesWhenSkipConfirm))
-          } else {
-            confirmTaskCleanup(list, t('Delete these tasks and keep their files?', '删除这些任务并保留文件？'))
-          }
-        },
+        action: () => requestTaskRemoval(list),
       },
     ]
   }
@@ -1732,53 +1762,58 @@ export function Desktop({ config: initialConfig }: Props) {
               initialFocus={cancelRemoval}
               variant="confirm"
               tone="danger"
+              busy={savingRemoval}
               onClose={() => setRemove(null)}
               footer={
                 <div className="button-row">
-                  <Button ref={cancelRemoval} variant="secondary" onClick={() => setRemove(null)}>
+                  <Button
+                    ref={cancelRemoval}
+                    variant="secondary"
+                    disabled={savingRemoval}
+                    onClick={() => setRemove(null)}
+                  >
                     {t('Cancel', '取消')}
                   </Button>
                   <Button
                     variant="danger"
-                    onClick={() => {
-                      const gid = remove.gid
-                      setRemove(null)
-                      void perform(async () => {
-                        await deleteTask(gid, removeFiles)
-                        if (rememberRemoval && removeFiles !== config.removeFilesByDefault) {
-                          await persistPreferencePatch({ removeFilesByDefault: removeFiles })
-                          setConfig((current) => ({ ...current, removeFilesByDefault: removeFiles }))
-                        }
-                      })
-                    }}
+                    loading={savingRemoval}
+                    onClick={() => void confirmTaskRemoval(remove, removalAction)}
                   >
-                    {removeFiles
-                      ? t('Remove and delete files', '移除并删除文件')
-                      : t('Remove download record only', '仅删除下载记录')}
+                    {removalLabels[removalAction]}
                   </Button>
                 </div>
               }
             >
-              <div className="remove-task-summary">
-                <FileMark name={taskName(remove)} />
-                <div>
-                  <strong>{taskName(remove)}</strong>
-                  <small>
-                    {fileTypeLabel(taskName(remove), t)}
-                    {Number(remove.totalLength) > 0 && ' · ' + bytes(remove.totalLength, config.iecSizeUnits)}
-                  </small>
+              {remove.length === 1 ? (
+                <div className="remove-task-summary">
+                  <FileMark name={taskName(remove[0])} />
+                  <div>
+                    <strong>{taskName(remove[0])}</strong>
+                    <small>
+                      {fileTypeLabel(taskName(remove[0]), t)}
+                      {Number(remove[0].totalLength) > 0 && ' · ' + bytes(remove[0].totalLength, config.iecSizeUnits)}
+                    </small>
+                  </div>
                 </div>
+              ) : (
+                <div className="remove-task-summary">
+                  <strong>
+                    {t('Selected tasks', '所选任务')} · {remove.length}
+                  </strong>
+                </div>
+              )}
+              <div className="remove-task-options">
+                <RadioGroup
+                  label={t('What to remove', '删除范围')}
+                  orientation="vertical"
+                  value={removalAction}
+                  options={taskRemovalActions.map((value) => ({ value, label: removalLabels[value] }))}
+                  disabled={savingRemoval}
+                  onChange={(value) => {
+                    if (isTaskRemovalAction(value)) setRemovalAction(value)
+                  }}
+                />
               </div>
-              <Checkbox
-                label={t('Also delete downloaded files', '同时删除已下载文件')}
-                checked={removeFiles}
-                onChange={setRemoveFiles}
-              />
-              <Checkbox
-                label={t('Remember this choice', '记住此选择')}
-                checked={rememberRemoval}
-                onChange={setRememberRemoval}
-              />
             </Dialog>
           )}
         </ToastProvider>

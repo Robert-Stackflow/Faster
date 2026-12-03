@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "An Faster senden"
+  },
+  "popup_clear_finished": {
+    "message": "Beendete Aufgaben bereinigen"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Heruntergeladene Dateien bleiben erhalten."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Heruntergeladene Dateien endgültig löschen"
+  },
+  "popup_remove_record": {
+    "message": "Nur den Download-Eintrag entfernen"
+  },
+  "popup_remove_task": {
+    "message": "Aufgabe löschen"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Dateien in den Papierkorb verschieben"
+  },
+  "popup_remove_failed": {
+    "message": "Löschen fehlgeschlagen"
   }
 }

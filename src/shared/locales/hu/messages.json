@@ -108,6 +108,12 @@
     "choose-file": "Fájl kiválasztása"
   },
   "preferences": {
+    "task-removal-behavior": "Feladatok törlése",
+    "task-removal-confirm": "Megerősítés minden alkalommal",
+    "task-removal-record": "Csak a bejegyzés azonnali törlése",
+    "task-removal-trash": "Feladat törlése, a fájlok áthelyezése a lomtárba",
+    "task-removal-permanent": "Feladat és fájlok azonnali végleges törlése",
+    "undo-changes": "Módosítások visszavonása",
     "general": "Általános",
     "downloads": "Letöltések",
     "bt": "BitTorrent",

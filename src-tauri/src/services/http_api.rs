@@ -24,6 +24,8 @@ use tokio::sync::Mutex;
 use tower_http::cors::CorsLayer;
 
 mod connector_activity;
+mod task_content;
+mod task_removal;
 use connector_activity::ConnectorActivity;
 pub use connector_activity::ConnectorStatus;
 
@@ -85,6 +87,8 @@ pub struct PopupTask {
     pub error_message: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub piece_progress: Option<Vec<u8>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub can_open: Option<bool>,
 }
 
 /// GET /tasks response.
@@ -92,6 +96,8 @@ pub struct PopupTask {
 pub struct TasksResponse {
     pub stat: StatResponse,
     pub tasks: Vec<PopupTask>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    removal: Option<super::tasks::removal::RemovalPolicy>,
 }
 
 /// Finished tasks the popup lists after the unfinished ones, newest first.
@@ -186,7 +192,10 @@ pub fn build_router(ctx: Arc<ApiContext>) -> Router {
         .route("/tasks", get(handle_tasks))
         .route("/tasks/{gid}/pause", post(handle_task_pause))
         .route("/tasks/{gid}/resume", post(handle_task_resume))
-        .route("/tasks/{gid}/reveal", post(handle_task_reveal))
+        .route("/tasks/{gid}/reveal", post(task_content::reveal))
+        .route("/tasks/{gid}/open", post(task_content::open))
+        .route("/tasks/{gid}/remove", post(task_removal::remove))
+        .route("/tasks/clear-finished", post(task_removal::clear_finished))
         .route("/pause-all", post(handle_pause_all))
         .route("/resume-all", post(handle_resume_all))
         .layer(axum::extract::DefaultBodyLimit::max(256 * 1024))
@@ -614,21 +623,31 @@ fn popup_piece_progress(task: &crate::aria2::types::Aria2Task) -> Option<Vec<u8>
     )
 }
 
+#[derive(Deserialize)]
+struct TaskView {
+    view: Option<String>,
+}
+
 /// GET /tasks — unfinished tasks in queue order, then the latest finished.
 async fn handle_tasks(
     State(ctx): State<Arc<ApiContext>>,
+    peer: task_content::Peer,
     headers: HeaderMap,
+    axum::extract::Query(query): axum::extract::Query<TaskView>,
 ) -> Result<Json<TasksResponse>, (StatusCode, Json<serde_json::Value>)> {
-    validate_bearer_token(&headers, &read_api_secret(&ctx.app))
+    let secret = read_api_secret(&ctx.app);
+    validate_bearer_token(&headers, &secret)
         .map_err(|status| (status, Json(serde_json::Value::Null)))?;
     ctx.observe_connector(&headers);
     let aria2 = ctx
         .app
         .try_state::<TaskServiceState>()
         .ok_or_else(|| engine_unavailable(&ctx.app))?;
+    let transfer_view = query.view.as_deref() == Some("transfer");
+    let can_open = !transfer_view && task_content::can_open_from(&peer, &headers, &secret);
     let (stat, tasks) = aria2
         .0
-        .snapshot(true)
+        .snapshot(!transfer_view)
         .await
         .map_err(|_| engine_unavailable(&ctx.app))?;
     let (finished, unfinished): (Vec<_>, Vec<_>) = tasks
@@ -638,8 +657,17 @@ async fn handle_tasks(
         .into_iter()
         .chain(finished.into_iter().rev().take(POPUP_FINISHED_TASKS))
         .map(|task| PopupTask {
-            piece_progress: popup_piece_progress(&task),
-            name: super::monitor::TaskEvent::extract_name(&task),
+            can_open: (can_open && task_content::can_open_task(&task)).then_some(true),
+            piece_progress: if transfer_view {
+                None
+            } else {
+                popup_piece_progress(&task)
+            },
+            name: if transfer_view {
+                String::new()
+            } else {
+                super::monitor::TaskEvent::extract_name(&task)
+            },
             gid: task.gid,
             status: task.status,
             total_length: task.total_length,
@@ -651,6 +679,9 @@ async fn handle_tasks(
     Ok(Json(TasksResponse {
         stat: stat.into(),
         tasks,
+        removal: (!transfer_view)
+            .then(|| task_removal::policy(&ctx.app))
+            .flatten(),
     }))
 }
 
@@ -670,47 +701,6 @@ async fn handle_task_resume(
     axum::extract::Path(gid): axum::extract::Path<String>,
 ) -> Result<Json<ActionResponse>, (StatusCode, Json<serde_json::Value>)> {
     task_action(&ctx, &headers, &gid, true).await
-}
-
-/// POST /tasks/{gid}/reveal — shows the task's file, or its folder, on the desktop.
-async fn handle_task_reveal(
-    State(ctx): State<Arc<ApiContext>>,
-    headers: HeaderMap,
-    axum::extract::Path(gid): axum::extract::Path<String>,
-) -> Result<Json<ActionResponse>, (StatusCode, Json<serde_json::Value>)> {
-    validate_bearer_token(&headers, &read_api_secret(&ctx.app))
-        .map_err(|status| (status, Json(serde_json::Value::Null)))?;
-    let aria2 = ctx
-        .app
-        .try_state::<TaskServiceState>()
-        .ok_or_else(|| engine_unavailable(&ctx.app))?;
-    let result = match aria2.0.tell_status(&gid).await {
-        Ok(task) => {
-            let output = super::monitor::TaskEvent::from_aria2(&task).output_path();
-            let folder = std::path::PathBuf::from(&task.dir);
-            let target = [output, folder].into_iter().find(|path| path.exists());
-            match target {
-                Some(path) => tauri::async_runtime::spawn_blocking(move || {
-                    crate::commands::show_item_in_dir(path.to_string_lossy().into_owned())
-                })
-                .await
-                .map_err(|error| error.to_string())
-                .and_then(|result| result.map_err(|error| error.to_string())),
-                None => Err("The download is no longer on disk".to_string()),
-            }
-        }
-        Err(error) => Err(error.to_string()),
-    };
-    Ok(Json(match result {
-        Ok(()) => ActionResponse {
-            status: "ok".to_string(),
-            error: None,
-        },
-        Err(error) => ActionResponse {
-            status: "error".to_string(),
-            error: Some(error),
-        },
-    }))
 }
 
 async fn task_action(

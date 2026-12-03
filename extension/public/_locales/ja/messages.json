@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Faster に送る"
+  },
+  "popup_clear_finished": {
+    "message": "終了したタスクを消去"
+  },
+  "popup_clear_finished_hint": {
+    "message": "ダウンロード済みのファイルは保持されます。"
+  },
+  "popup_delete_files_permanent": {
+    "message": "ダウンロード済みのファイルを完全に削除"
+  },
+  "popup_remove_record": {
+    "message": "ダウンロード履歴のみ削除"
+  },
+  "popup_remove_task": {
+    "message": "タスク削除"
+  },
+  "popup_move_files_to_trash": {
+    "message": "ファイルをゴミ箱に移動"
+  },
+  "popup_remove_failed": {
+    "message": "一括削除に失敗しました"
   }
 }

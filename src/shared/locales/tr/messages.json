@@ -108,6 +108,12 @@
     "choose-file": "Dosya seç"
   },
   "preferences": {
+    "task-removal-behavior": "Görev silme",
+    "task-removal-confirm": "Her seferinde onayla",
+    "task-removal-record": "Yalnızca kaydı hemen sil",
+    "task-removal-trash": "Görevi hemen sil ve dosyaları Çöp Kutusu’na taşı",
+    "task-removal-permanent": "Görevi ve dosyaları hemen kalıcı olarak sil",
+    "undo-changes": "Değişiklikleri geri al",
     "general": "Genel",
     "downloads": "İndirmeler",
     "bt": "BitTorrent",

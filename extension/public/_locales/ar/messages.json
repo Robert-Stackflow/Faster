@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "إرسال إلى Faster"
+  },
+  "popup_clear_finished": {
+    "message": "مسح المهام المنتهية"
+  },
+  "popup_clear_finished_hint": {
+    "message": "ستبقى الملفات المنزّلة."
+  },
+  "popup_delete_files_permanent": {
+    "message": "حذف الملفات المنزّلة نهائيًا"
+  },
+  "popup_remove_record": {
+    "message": "إزالة سجل التنزيل فقط"
+  },
+  "popup_remove_task": {
+    "message": "حذف المهمة"
+  },
+  "popup_move_files_to_trash": {
+    "message": "نقل الملفات إلى سلة المهملات"
+  },
+  "popup_remove_failed": {
+    "message": "فشل الحذف"
   }
 }

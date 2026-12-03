@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "ส่งไปยัง Faster"
+  },
+  "popup_clear_finished": {
+    "message": "ล้างงานที่สิ้นสุดแล้ว"
+  },
+  "popup_clear_finished_hint": {
+    "message": "ไฟล์ที่ดาวน์โหลดแล้วจะถูกเก็บไว้"
+  },
+  "popup_delete_files_permanent": {
+    "message": "ลบไฟล์ที่ดาวน์โหลดแล้วอย่างถาวร"
+  },
+  "popup_remove_record": {
+    "message": "ลบเฉพาะรายการดาวน์โหลด"
+  },
+  "popup_remove_task": {
+    "message": "ลบงาน"
+  },
+  "popup_move_files_to_trash": {
+    "message": "ย้ายไฟล์ไปถังขยะ"
+  },
+  "popup_remove_failed": {
+    "message": "ลบไม่สำเร็จ"
   }
 }

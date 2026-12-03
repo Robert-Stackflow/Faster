@@ -11,6 +11,8 @@ use serde::Deserialize;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
+use super::downloads::DownloadBehavior;
+
 pub const DEFAULT_EXTENSION_API_PORT: u16 = 29111;
 
 /// Subset of `AppConfig` fields consumed by Rust runtime services.
@@ -74,7 +76,9 @@ pub struct ClipboardConfig {
     pub enable: bool,
     /// Detects clipboard changes even when Faster is not focused.
     pub background: bool,
-    pub auto_download: bool,
+    #[serde(deserialize_with = "deserialize_clipboard_behavior")]
+    download_behavior: Option<DownloadBehavior>,
+    auto_download: Option<bool>,
     pub http: bool,
     pub sftp: bool,
     pub magnet: bool,
@@ -89,7 +93,8 @@ impl Default for ClipboardConfig {
         Self {
             enable: true,
             background: true,
-            auto_download: true,
+            download_behavior: None,
+            auto_download: None,
             http: true,
             sftp: true,
             magnet: true,
@@ -98,6 +103,22 @@ impl Default for ClipboardConfig {
             bt_hash: true,
             http_files_only: true,
         }
+    }
+}
+
+fn deserialize_clipboard_behavior<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<DownloadBehavior>, D::Error> {
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(serde_json::from_value(value).ok())
+}
+
+impl ClipboardConfig {
+    pub(super) fn behavior(&self) -> DownloadBehavior {
+        self.download_behavior.unwrap_or(match self.auto_download {
+            Some(false) => DownloadBehavior::Confirm,
+            _ => DownloadBehavior::Progress,
+        })
     }
 }
 
@@ -229,7 +250,7 @@ mod tests {
         let cfg: RuntimeConfig = serde_json::from_value(json).expect("deserialize");
         assert!(!cfg.speed_limit_enabled);
         assert!(cfg.clipboard.background);
-        assert!(cfg.clipboard.auto_download);
+        assert_eq!(cfg.clipboard.behavior(), DownloadBehavior::Progress);
         assert!(cfg.tray_speedometer);
         assert!(!cfg.task_notification);
         #[cfg(target_os = "macos")]
@@ -239,11 +260,42 @@ mod tests {
     }
 
     #[test]
-    fn clipboard_auto_download_keeps_the_saved_override() {
-        let config: RuntimeConfig =
-            serde_json::from_value(serde_json::json!({"clipboard": {"autoDownload": false}}))
-                .expect("valid preferences");
-        assert!(!config.clipboard.auto_download);
+    fn clipboard_behavior_accepts_all_modes_and_retains_legacy_choices() {
+        for (value, expected) in [
+            (
+                serde_json::json!({ "autoDownload": false }),
+                DownloadBehavior::Confirm,
+            ),
+            (
+                serde_json::json!({ "autoDownload": true }),
+                DownloadBehavior::Progress,
+            ),
+            (
+                serde_json::json!({ "downloadBehavior": "confirm" }),
+                DownloadBehavior::Confirm,
+            ),
+            (
+                serde_json::json!({ "downloadBehavior": "background", "autoDownload": false }),
+                DownloadBehavior::Background,
+            ),
+            (
+                serde_json::json!({ "downloadBehavior": "progress" }),
+                DownloadBehavior::Progress,
+            ),
+            (
+                serde_json::json!({ "downloadBehavior": "show" }),
+                DownloadBehavior::Show,
+            ),
+            (
+                serde_json::json!({ "downloadBehavior": "unknown" }),
+                DownloadBehavior::Progress,
+            ),
+        ] {
+            let config: RuntimeConfig =
+                serde_json::from_value(serde_json::json!({ "clipboard": value }))
+                    .expect("valid preferences");
+            assert_eq!(config.clipboard.behavior(), expected);
+        }
     }
 
     // ── RuntimeConfigState ──────────────────────────────────────────

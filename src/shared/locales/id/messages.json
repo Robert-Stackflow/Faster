@@ -108,6 +108,12 @@
     "choose-file": "Pilih file"
   },
   "preferences": {
+    "task-removal-behavior": "Penghapusan tugas",
+    "task-removal-confirm": "Konfirmasi setiap kali",
+    "task-removal-record": "Langsung hapus catatan",
+    "task-removal-trash": "Langsung hapus tugas dan pindahkan berkas ke Sampah",
+    "task-removal-permanent": "Langsung hapus tugas dan berkas secara permanen",
+    "undo-changes": "Urungkan perubahan",
     "general": "Umum",
     "downloads": "Unduhan",
     "bt": "BitTorrent",

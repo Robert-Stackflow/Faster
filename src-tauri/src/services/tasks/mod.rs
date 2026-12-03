@@ -3,6 +3,7 @@ pub mod bittorrent;
 pub mod files;
 mod policy;
 pub mod queues;
+pub(crate) mod removal;
 use crate::{
     aria2::{rpc::RpcClient, types::*},
     error::AppError,

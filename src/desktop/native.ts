@@ -8,7 +8,7 @@ import { resubmitTask, type TaskResubmissionMode } from './resubmit'
 import { DEFAULT_APP_CONFIG } from '@shared/constants'
 import { buildSystemConfigFromAppConfig } from '@shared/utils/systemConfig'
 import { hydrateAppConfig } from '@shared/utils/configHydration'
-import type { AppConfig, Aria2Task, ExternalDownloadInput, TaskSnapshot } from '@shared/types'
+import type { AppConfig, Aria2Task, ExternalDownloadInput, FileDeletionMode, TaskSnapshot } from '@shared/types'
 
 export type EngineState = { phase: string; failure?: { message: string } | null; error?: string }
 export type AddInputs = {
@@ -37,7 +37,7 @@ export const commands = {
   fileStates: (gids: string[]) => invoke<Record<string, string>>('task_file_states', { gids }),
   pause: (gid: string) => invoke('aria2_force_pause', { gid }),
   resume: (gid: string) => invoke('aria2_unpause', { gid }),
-  remove: (gid: string) => invoke('aria2_delete_task', { gid, deleteMode: null }),
+  remove: (gid: string, deleteMode: FileDeletionMode | null = null) => invoke('aria2_delete_task', { gid, deleteMode }),
   done: (gid: string) => invoke('aria2_finish_sharing', { gid }),
   finishMedia: (gid: string) => invoke('aria2_finish_media', { gid }),
   pauseAll: () => invoke('aria2_force_pause_all'),
@@ -112,10 +112,12 @@ export function remaining(task: Aria2Task) {
   return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
 }
 
+const preferencesLock = 'faster-initialize-preferences'
+
 export async function readConfig(): Promise<AppConfig> {
   // All WebViews share the preferences store. Persist first-run secrets before
   // returning them to an engine caller or another window.
-  return navigator.locks.request('faster-initialize-preferences', async () => {
+  return navigator.locks.request(preferencesLock, async () => {
     const store = await load('config.json')
     const saved = await store.get<Partial<AppConfig>>('preferences')
     const { config, repairs } = hydrateAppConfig(saved ?? {})
@@ -136,19 +138,22 @@ const scheduledEngineKeys = new Set([
   'max-upload-limit',
 ])
 
-export async function persistPreferencePatch(patch: Partial<AppConfig>) {
-  const store = await load('config.json')
-  const current = await store.get<Partial<AppConfig>>('preferences')
-  await store.set('preferences', { ...current, ...patch })
-  await store.save()
-  await invoke('refresh_runtime_config')
+export function persistPreferencePatch(patch: Partial<Pick<AppConfig, 'taskManualOrder' | 'removeFilesByDefault'>>) {
+  return navigator.locks.request(preferencesLock, async () => {
+    const store = await load('config.json')
+    const current = await store.get<Partial<AppConfig>>('preferences')
+    await store.set('preferences', { ...current, ...patch })
+    await store.save()
+  })
 }
 
 export async function saveConfig(config: AppConfig, onPreferencesSaved?: () => void) {
   const [preferences, system] = await Promise.all([load('config.json'), load('system.json')])
   const options = buildSystemConfigFromAppConfig(config)
-  await preferences.set('preferences', config)
-  await preferences.save()
+  await navigator.locks.request(preferencesLock, async () => {
+    await preferences.set('preferences', config)
+    await preferences.save()
+  })
   onPreferencesSaved?.()
   await invoke('replace_system_config', { config: { ...Object.fromEntries(await system.entries()), ...options } })
   await invoke('refresh_runtime_config')

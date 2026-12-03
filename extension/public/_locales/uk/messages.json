@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Надіслати до Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Очистити завершені завдання"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Завантажені файли буде збережено."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Видалити завантажені файли назавжди"
+  },
+  "popup_remove_record": {
+    "message": "Видалити лише запис про завантаження"
+  },
+  "popup_remove_task": {
+    "message": "Видалити завдання"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Перемістити файли до кошика"
+  },
+  "popup_remove_failed": {
+    "message": "Не вдалося видалити"
   }
 }

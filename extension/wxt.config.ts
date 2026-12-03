@@ -8,6 +8,7 @@ import { buildExtensionManifest } from './shared/manifest';
 import { localesPlugin } from './shared/i18n/locales-plugin';
 
 const chromiumProfile = resolve('.wxt/chrome-data');
+const taskUi = resolve('../src/shared/task-ui');
 // The runner opens its log files before Chrome creates a fresh profile directory.
 mkdirSync(chromiumProfile, { recursive: true });
 
@@ -32,7 +33,13 @@ export default defineConfig({
     artifactTemplate: '{{name}}-{{version}}-{{browser}}-mv3.zip',
   },
   manifest: ({ browser, mode }) => buildExtensionManifest(browser, mode),
+  alias: {
+    '@task-ui': taskUi,
+    // Resolve icons from the extension even when only its dependencies are installed.
+    'lucide-react': resolve('node_modules/lucide-react'),
+  },
   vite: () => ({
+    server: { fs: { allow: [resolve('.'), taskUi] } },
     build: {
       // WXT builds the service worker as an IIFE, so manual code-splitting is
       // not valid for every entrypoint. Keep the warning threshold explicit.

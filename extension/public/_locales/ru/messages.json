@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Отправить в Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Очистить завершённые задачи"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Скачанные файлы будут сохранены."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Удалить скачанные файлы навсегда"
+  },
+  "popup_remove_record": {
+    "message": "Удалить только запись о загрузке"
+  },
+  "popup_remove_task": {
+    "message": "Удалить задачу"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Переместить файлы в корзину"
+  },
+  "popup_remove_failed": {
+    "message": "Не удалось удалить задачи"
   }
 }

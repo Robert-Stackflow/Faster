@@ -108,6 +108,12 @@
     "choose-file": "Choisir un fichier"
   },
   "preferences": {
+    "task-removal-behavior": "Suppression des tâches",
+    "task-removal-confirm": "Confirmer à chaque fois",
+    "task-removal-record": "Supprimer la fiche immédiatement",
+    "task-removal-trash": "Supprimer la tâche et mettre les fichiers à la corbeille",
+    "task-removal-permanent": "Supprimer la tâche et effacer les fichiers définitivement",
+    "undo-changes": "Annuler les modifications",
     "general": "Général",
     "downloads": "Téléchargements",
     "bt": "BitTorrent",

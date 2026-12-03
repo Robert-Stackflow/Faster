@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "傳送至 Faster"
+  },
+  "popup_clear_finished": {
+    "message": "清空已結束的任務"
+  },
+  "popup_clear_finished_hint": {
+    "message": "已下載的檔案會保留。"
+  },
+  "popup_delete_files_permanent": {
+    "message": "永久刪除已下載的檔案"
+  },
+  "popup_remove_record": {
+    "message": "僅刪除下載記錄"
+  },
+  "popup_remove_task": {
+    "message": "刪除任務"
+  },
+  "popup_move_files_to_trash": {
+    "message": "將檔案移至垃圾桶"
+  },
+  "popup_remove_failed": {
+    "message": "批次刪除失敗"
   }
 }

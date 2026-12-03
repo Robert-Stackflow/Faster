@@ -108,6 +108,12 @@
     "choose-file": "Επιλογή αρχείου"
   },
   "preferences": {
+    "task-removal-behavior": "Διαγραφή εργασιών",
+    "task-removal-confirm": "Επιβεβαίωση κάθε φορά",
+    "task-removal-record": "Άμεση διαγραφή μόνο της εγγραφής",
+    "task-removal-trash": "Άμεση διαγραφή εργασίας και μεταφορά των αρχείων στον κάδο",
+    "task-removal-permanent": "Άμεση οριστική διαγραφή εργασίας και αρχείων",
+    "undo-changes": "Αναίρεση αλλαγών",
     "general": "Γενικά",
     "downloads": "Λήψεις",
     "bt": "BitTorrent",

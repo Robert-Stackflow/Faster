@@ -330,7 +330,7 @@ export const DEFAULT_APP_CONFIG = {
   clipboard: {
     enable: true,
     background: true,
-    autoDownload: true,
+    downloadBehavior: 'progress' as const,
     http: true,
     sftp: true,
     magnet: true,

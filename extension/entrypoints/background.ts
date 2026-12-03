@@ -90,7 +90,7 @@ export default defineBackground(() => {
   const transferAction = createTransferAction(
     async () => {
       await ensureConfigLoaded();
-      return desktopClient.getTasks();
+      return desktopClient.getTasks('transfer');
     },
     (kind) => {
       if (kind === 'active') return bgI18n.t('popup_stat_active', 'Active');

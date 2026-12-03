@@ -18,6 +18,7 @@ import {
 import { getAllowedColorSchemeIds, normalizeCustomColorScheme } from '@shared/utils/colorSchemeConfig'
 import { normalizeProxyMode } from '@shared/utils/proxy'
 import type { AppConfig, ClipboardConfig, ProxyConfig } from '@shared/types'
+import { DOWNLOAD_BEHAVIORS, isDownloadBehavior } from '@shared/downloadBehavior'
 import { normalizeSiteRules } from './siteRules'
 import { normalizeFileCategory } from '@shared/utils/fileCategory'
 import { isValidOptionalIpAddress } from '@shared/utils/ipAddress'
@@ -122,13 +123,19 @@ function normalizeProxy(value: unknown, repairs: string[]): ProxyConfig {
   }
 }
 
-function normalizeClipboard(value: unknown): ClipboardConfig {
+function normalizeClipboard(value: unknown, repairs: string[]): ClipboardConfig {
   const defaults = DEFAULT_APP_CONFIG.clipboard
   const saved = isRecord(value) ? value : {}
+  const legacyBehavior =
+    typeof saved.autoDownload === 'boolean' ? (saved.autoDownload ? 'progress' : 'confirm') : defaults.downloadBehavior
+  const downloadBehavior = isDownloadBehavior(saved.downloadBehavior) ? saved.downloadBehavior : legacyBehavior
+  if ('autoDownload' in saved || ('downloadBehavior' in saved && saved.downloadBehavior !== downloadBehavior)) {
+    repairs.push('clipboard.downloadBehavior')
+  }
   return {
     enable: typeof saved.enable === 'boolean' ? saved.enable : defaults.enable,
     background: typeof saved.background === 'boolean' ? saved.background : defaults.background,
-    autoDownload: typeof saved.autoDownload === 'boolean' ? saved.autoDownload : defaults.autoDownload,
+    downloadBehavior,
     http: typeof saved.http === 'boolean' ? saved.http : defaults.http,
     sftp: typeof saved.sftp === 'boolean' ? saved.sftp : defaults.sftp,
     magnet: typeof saved.magnet === 'boolean' ? saved.magnet : defaults.magnet,
@@ -207,7 +214,7 @@ function normalizeScalarValues(config: Record<string, unknown>, repairs: string[
   repairEnum(
     config,
     'extensionDownloadBehavior',
-    ['confirm', 'background', 'progress', 'show'],
+    DOWNLOAD_BEHAVIORS,
     DEFAULT_APP_CONFIG.extensionDownloadBehavior,
     repairs,
   )
@@ -345,7 +352,7 @@ function normalizeFileCategories(config: AppConfig, repairs: string[]): void {
  *
  * Only current preference keys are accepted. Unknown keys are discarded.
  */
-export function hydrateAppConfig(saved?: Partial<AppConfig> | null): HydratedAppConfig {
+export function hydrateAppConfig(saved?: unknown): HydratedAppConfig {
   const defaults = createDefaultAppConfig()
   const raw = saved && isRecord(saved) ? clonePlain(saved) : null
   const repairs: string[] = []
@@ -362,7 +369,7 @@ export function hydrateAppConfig(saved?: Partial<AppConfig> | null): HydratedApp
   const record = merged as Record<string, unknown>
 
   merged.proxy = normalizeProxy(input?.proxy ?? merged.proxy, repairs)
-  merged.clipboard = normalizeClipboard(input?.clipboard ?? merged.clipboard)
+  merged.clipboard = normalizeClipboard(input?.clipboard ?? merged.clipboard, repairs)
   merged.taskManualOrder = normalizeTaskManualOrder(input?.taskManualOrder ?? merged.taskManualOrder, repairs)
   merged.taskSort = normalizeTaskSort(input?.taskSort ?? merged.taskSort, repairs)
 

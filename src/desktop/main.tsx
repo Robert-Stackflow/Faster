@@ -13,6 +13,7 @@ import { DownloadProgress } from './DownloadProgress'
 import { appendDownloadLinks } from './downloadSources'
 import '@robert-stackflow/oneui/styles/themes.css'
 import '@robert-stackflow/oneui/styles/base.css'
+import '@shared/task-ui/taskAppearance.css'
 import './desktop.css'
 
 function useText(config: AppConfig) {

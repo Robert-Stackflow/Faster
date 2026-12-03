@@ -156,20 +156,7 @@ export const settingsPages: Record<SettingsPage, readonly SettingsSection[]> = {
     {
       id: 'removal',
       title: 'preferences.task-actions-section',
-      fields: [
-        [
-          'removeFilesByDefault',
-          'preferences.remove-files-by-default',
-          'preferences.settings-remove-files-default-desc',
-        ],
-        ['fileDeletionMode', 'preferences.file-deletion-mode', 'preferences.settings-deletion-mode-desc'],
-        [
-          'noConfirmBeforeDeleteTask',
-          'preferences.no-confirm-before-delete-task',
-          'preferences.settings-deletion-confirm-desc',
-        ],
-        ['deleteFilesWhenSkipConfirm', '', 'preferences.settings-deletion-files-desc'],
-      ],
+      fields: [['taskRemovalBehavior', 'preferences.task-removal-behavior']],
     },
     {
       id: 'retention',

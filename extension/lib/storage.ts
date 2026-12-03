@@ -71,8 +71,15 @@ export async function loadDesktopMemory(): Promise<DesktopMemory> {
 
 // ─── Writes (validated + normalized on the way in) ──────
 
-export async function saveConnectionConfig(config: ConnectionConfig): Promise<void> {
-  await storage.setItem(local('connection'), parseConnectionConfig(config));
+export async function updateConnectionConfig(
+  patch: Partial<ConnectionConfig>,
+): Promise<ConnectionConfig> {
+  return navigator.locks.request('settings', async () => {
+    const current = parseConnectionConfig(await storage.getItem(local('connection')));
+    const next = parseConnectionConfig({ ...current, ...patch });
+    await storage.setItem(local('connection'), next);
+    return next;
+  });
 }
 
 async function saveSettings(settings: DownloadSettings): Promise<void> {

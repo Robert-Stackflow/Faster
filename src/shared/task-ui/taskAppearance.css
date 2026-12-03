@@ -1,0 +1,57 @@
+.file-mark {
+  color: var(--muted);
+  background: var(--soft);
+}
+
+[data-file-kind='video'] {
+  color: light-dark(#714999, #d7b7fa);
+  background: light-dark(#ede5f8, #382c46);
+}
+
+[data-file-kind='archive'] {
+  color: light-dark(#865620, #e8bb80);
+  background: light-dark(#f7ead5, #3d3020);
+}
+
+[data-file-kind='audio'],
+[data-file-kind='image'] {
+  color: light-dark(#386780, #a2cfe7);
+  background: light-dark(#dfedf5, #233742);
+}
+
+[data-file-kind='doc'] {
+  color: light-dark(#955847, #edb19d);
+  background: light-dark(#f6e4df, #3f2b25);
+}
+
+[data-file-kind='disk'] {
+  color: light-dark(#466c55, #aed6bc);
+  background: light-dark(#dfede3, #273b30);
+}
+
+[data-file-kind='web'] {
+  color: light-dark(#99531d, #e7a779);
+  background: light-dark(#fae8da, #3c2c23);
+}
+
+[data-file-kind='app'] {
+  color: light-dark(#4e5c9a, #b8c3f2);
+  background: light-dark(#e4e8fa, #2c334c);
+}
+
+[data-file-kind='sheet'] {
+  color: light-dark(#3e7451, #a5dbb7);
+  background: light-dark(#dceee4, #253b30);
+}
+
+.task-transfer-progress {
+  --task-progress-color: var(--accent-ink, var(--accent));
+}
+
+.task-transfer-progress[data-status='complete'] {
+  --task-progress-color: var(--success);
+}
+
+.task-transfer-progress[data-status='error'] {
+  --task-progress-color: var(--danger);
+}

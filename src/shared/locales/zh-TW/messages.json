@@ -108,6 +108,12 @@
     "choose-file": "選擇檔案"
   },
   "preferences": {
+    "task-removal-behavior": "刪除行為",
+    "task-removal-confirm": "每次確認",
+    "task-removal-record": "直接刪除下載記錄",
+    "task-removal-trash": "直接刪除任務並將檔案移至資源回收筒",
+    "task-removal-permanent": "直接刪除任務並永久刪除檔案",
+    "undo-changes": "復原變更",
     "general": "一般",
     "downloads": "下載",
     "bt": "BitTorrent",

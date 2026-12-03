@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Faster로 보내기"
+  },
+  "popup_clear_finished": {
+    "message": "종료된 작업 비우기"
+  },
+  "popup_clear_finished_hint": {
+    "message": "다운로드한 파일은 유지됩니다."
+  },
+  "popup_delete_files_permanent": {
+    "message": "다운로드한 파일 영구 삭제"
+  },
+  "popup_remove_record": {
+    "message": "다운로드 기록만 삭제"
+  },
+  "popup_remove_task": {
+    "message": "작업 삭제"
+  },
+  "popup_move_files_to_trash": {
+    "message": "파일을 휴지통으로 이동"
+  },
+  "popup_remove_failed": {
+    "message": "일괄 삭제 실패"
   }
 }

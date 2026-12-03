@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing';
 import type { DesktopTask } from '@/lib/api';
-import { createHandoffPopup, transferBadge } from '@/lib/transfer-action';
+import { createHandoffPopup, transferIconState } from '@/lib/transfer-action';
 
 function task(status: string, totalLength = '0', completedLength = '0'): DesktopTask {
   return {
@@ -21,21 +21,30 @@ afterEach(() => {
 });
 
 describe('transfer action', () => {
-  it('weights active progress by bytes and excludes completed tasks', () => {
+  it('weights unfinished progress by bytes and excludes completed tasks', () => {
     expect(
-      transferBadge([
+      transferIconState([
         task('active', '20', '10'),
-        task('active', '80', '5'),
+        task('paused', '80', '5'),
+        task('waiting'),
         task('complete', '1000', '1000'),
       ]),
-    ).toEqual({ kind: 'active', text: '15%' });
-    expect(transferBadge([task('active')])).toEqual({ kind: 'active', text: '↓' });
-    expect(transferBadge([task('paused')])).toEqual({ kind: 'paused', text: 'Ⅱ' });
-    expect(transferBadge([task('paused'), task('waiting')])).toEqual({
+    ).toEqual({ kind: 'active', percent: 15 });
+    expect(transferIconState([task('active')])).toEqual({ kind: 'active' });
+    expect(transferIconState([task('paused')])).toEqual({ kind: 'paused' });
+    expect(transferIconState([task('paused'), task('waiting')])).toEqual({
       kind: 'waiting',
-      text: '…',
     });
-    expect(transferBadge([task('complete')])).toBeNull();
+    expect(transferIconState([task('complete')])).toBeNull();
+  });
+
+  it('keeps the same percentage when the same bytes pause, queue, and resume', () => {
+    for (const kind of ['active', 'paused', 'waiting', 'active']) {
+      expect(transferIconState([task(kind, '80', '35'), task('paused', '20', '2')])).toEqual({
+        kind,
+        percent: 37,
+      });
+    }
   });
 
   it('uses a browser panel if the unpinned action cannot open its toolbar popup', async () => {

@@ -108,6 +108,12 @@
     "choose-file": "फ़ाइल चुनें"
   },
   "preferences": {
+    "task-removal-behavior": "कार्य हटाना",
+    "task-removal-confirm": "हर बार पुष्टि करें",
+    "task-removal-record": "रिकॉर्ड तुरंत हटाएँ",
+    "task-removal-trash": "कार्य तुरंत हटाएँ और फ़ाइलें ट्रैश में भेजें",
+    "task-removal-permanent": "कार्य तुरंत हटाएँ और फ़ाइलें स्थायी रूप से मिटाएँ",
+    "undo-changes": "बदलाव पूर्ववत करें",
     "general": "सामान्य",
     "downloads": "डाउनलोड",
     "bt": "BitTorrent",

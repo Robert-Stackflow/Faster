@@ -1,5 +1,7 @@
 /** @fileoverview Core type definitions for Aria2 JSON-RPC responses and application configuration. */
 
+import type { DownloadBehavior } from './downloadBehavior'
+
 /** Task lifecycle status as reported by aria2 RPC. */
 export type TaskStatus = 'active' | 'waiting' | 'paused' | 'error' | 'complete' | 'removed'
 
@@ -347,8 +349,8 @@ export interface ClipboardConfig {
   enable: boolean
   /** Detect copied links even while Faster is in the background. */
   background: boolean
-  /** Submit detected links and display their progress without confirmation. */
-  autoDownload: boolean
+  /** How to submit detected clipboard links and present the download. */
+  downloadBehavior: DownloadBehavior
   /** Detect http:// and https:// URLs. */
   http: boolean
   /** Detect sftp:// URLs. */
@@ -535,7 +537,7 @@ export interface AppConfig {
   proxy: ProxyConfig
   clipboard: ClipboardConfig
   /** One policy owns confirmation and window activation for extension downloads. */
-  extensionDownloadBehavior: 'confirm' | 'background' | 'progress' | 'show'
+  extensionDownloadBehavior: DownloadBehavior
   /** Browser .torrent links: open the torrent's content, or save the file like any download. */
   extensionTorrentAction: 'open' | 'save'
   trackerSource: string[]

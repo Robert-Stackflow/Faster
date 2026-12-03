@@ -6,7 +6,7 @@ import type { ClipboardConfig } from '@shared/types'
 const allProtocols: ClipboardConfig = {
   enable: true,
   background: false,
-  autoDownload: false,
+  downloadBehavior: 'confirm',
   http: true,
   sftp: true,
   magnet: true,

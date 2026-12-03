@@ -108,6 +108,12 @@
     "choose-file": "Избор на файл"
   },
   "preferences": {
+    "task-removal-behavior": "Изтриване на задачи",
+    "task-removal-confirm": "Потвърждавай всеки път",
+    "task-removal-record": "Изтривай само записа веднага",
+    "task-removal-trash": "Изтрий задачата и премести файловете в кошчето веднага",
+    "task-removal-permanent": "Изтрий задачата и файловете окончателно веднага",
+    "undo-changes": "Отмени промените",
     "general": "Общи",
     "downloads": "Изтегляния",
     "bt": "BitTorrent",

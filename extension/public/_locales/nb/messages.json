@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Send til Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Fjern avsluttede oppgaver"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Nedlastede filer beholdes."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Slett nedlastede filer permanent"
+  },
+  "popup_remove_record": {
+    "message": "Fjern bare nedlastingsoppføringen"
+  },
+  "popup_remove_task": {
+    "message": "Slett oppgave"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Flytt filer til papirkurven"
+  },
+  "popup_remove_failed": {
+    "message": "Sletting mislyktes"
   }
 }

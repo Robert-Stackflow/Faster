@@ -1,7 +1,7 @@
 {
   "name": "faster",
   "private": true,
-  "version": "5.0.1",
+  "version": "5.0.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -26,7 +26,7 @@
   "dependencies": {
     "@formatjs/intl-localematcher": "~0.8.13",
     "@material/material-color-utilities": "^0.4.0",
-    "@robert-stackflow/oneui": "0.6.63",
+    "@robert-stackflow/oneui": "0.6.64",
     "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/plugin-clipboard-manager": "^2.3.2",
     "@tauri-apps/plugin-deep-link": "^2.4.9",

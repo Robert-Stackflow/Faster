@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Küldés a Faster alkalmazásba"
+  },
+  "popup_clear_finished": {
+    "message": "Befejezett feladatok törlése"
+  },
+  "popup_clear_finished_hint": {
+    "message": "A letöltött fájlok megmaradnak."
+  },
+  "popup_delete_files_permanent": {
+    "message": "A letöltött fájlok végleges törlése"
+  },
+  "popup_remove_record": {
+    "message": "Csak a letöltési bejegyzés eltávolítása"
+  },
+  "popup_remove_task": {
+    "message": "Feladat törlése"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Fájlok áthelyezése a kukába"
+  },
+  "popup_remove_failed": {
+    "message": "A törlés sikertelen"
   }
 }

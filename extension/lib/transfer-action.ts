@@ -1,47 +1,69 @@
 import { browser } from 'wxt/browser';
 import type { DesktopTask, TasksResponse } from './api';
+import { setTransferIcon, type TransferIconState } from './transfer-icon';
 
 const DOWNLOAD_BADGE_ALARM = 'faster-download-badge';
 export const HANDOFF_VIEW_KEY = 'faster-handoff-download-view';
-const ACTIVE_REFRESH_MS = 3_000;
+const ACTIVE_REFRESH_MS = 900;
+const IDLE_REFRESH_MS = 5_000;
 const COLORS = { active: '#6550A0', waiting: '#735A17', paused: '#676075', media: '#7B3ED1' };
-type TransferState = { kind: 'active' | 'waiting' | 'paused'; text: string };
 
-export function transferBadge(tasks: DesktopTask[]): TransferState | null {
-  const active = tasks.filter((task) => task.status === 'active');
-  if (active.length) {
-    let total = 0;
-    let complete = 0;
-    for (const task of active) {
-      const length = Number(task.totalLength);
-      if (!Number.isFinite(length) || length <= 0) return { kind: 'active', text: '↓' };
-      total += length;
-      complete += Math.max(0, Math.min(length, Number(task.completedLength) || 0));
-    }
-    return { kind: 'active', text: `${Math.floor((complete / total) * 100)}%` };
+export function transferIconState(tasks: readonly DesktopTask[]): TransferIconState | null {
+  const unfinished = tasks.filter(
+    ({ status }) => status === 'active' || status === 'waiting' || status === 'paused',
+  );
+  if (!unfinished.length) return null;
+  const kind = unfinished.some(({ status }) => status === 'active')
+    ? 'active'
+    : unfinished.some(({ status }) => status === 'waiting')
+      ? 'waiting'
+      : 'paused';
+
+  let total = 0;
+  let complete = 0;
+  for (const task of unfinished) {
+    const length = Number(task.totalLength);
+    if (!Number.isFinite(length) || length <= 0) continue;
+    total += length;
+    const downloaded = Number(task.completedLength);
+    if (Number.isFinite(downloaded)) complete += Math.max(0, Math.min(length, downloaded));
   }
-  if (tasks.some((task) => task.status === 'waiting')) return { kind: 'waiting', text: '…' };
-  if (tasks.some((task) => task.status === 'paused')) return { kind: 'paused', text: 'Ⅱ' };
-  return null;
+  return total > 0 ? { kind, percent: Math.floor((complete / total) * 100) } : { kind };
+}
+
+function fallbackBadge(state: TransferIconState | null) {
+  if (!state) return '';
+  if (state.percent !== undefined) return `${state.percent}%`;
+  return { active: '↓', waiting: '…', paused: 'Ⅱ' }[state.kind];
 }
 
 export function createTransferAction(
   fetchTasks: () => Promise<TasksResponse>,
-  statusLabel: (kind: TransferState['kind']) => string,
+  statusLabel: (kind: TransferIconState['kind']) => string,
 ) {
   const mediaCounts = new Map<number, number>();
-  let current: ReturnType<typeof transferBadge> = null;
+  let current: TransferIconState | null = null;
   let polling: Promise<void> | undefined;
+  let refreshAgain = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let initialized = false;
+  let usingBadge = false;
+  let missedUpdates = 0;
 
   async function renderTab(tabId: number, mediaCount: number) {
     await browser.action.setBadgeText({
       tabId,
-      text:
-        current?.text ?? (mediaCount ? (mediaCount > 99 ? '99+' : String(mediaCount)) : undefined),
+      text: current
+        ? usingBadge
+          ? fallbackBadge(current)
+          : ''
+        : mediaCount
+          ? mediaCount > 99
+            ? '99+'
+            : String(mediaCount)
+          : undefined,
     });
-    if (current || mediaCount) {
+    if ((current && usingBadge) || (!current && mediaCount)) {
       await browser.action.setBadgeBackgroundColor({
         tabId,
         color: COLORS[current?.kind ?? 'media'],
@@ -52,27 +74,60 @@ export function createTransferAction(
   async function refreshBadge() {
     clearTimeout(timer);
     const snapshot = await fetchTasks().catch(() => null);
-    const next = transferBadge(snapshot?.tasks ?? []);
-    const changed = current?.kind !== next?.kind || current?.text !== next?.text;
+    if (snapshot) missedUpdates = 0;
+    else if (current && ++missedUpdates <= 2) {
+      timer = setTimeout(() => void refresh(), ACTIVE_REFRESH_MS);
+      return;
+    }
+    const next = transferIconState(snapshot?.tasks ?? []);
+    const changed = current?.kind !== next?.kind || current?.percent !== next?.percent;
     current = next;
     if (!initialized || changed) {
       initialized = true;
+      usingBadge = false;
+      try {
+        await setTransferIcon(next);
+      } catch {
+        usingBadge = true;
+      }
       await Promise.allSettled([
-        browser.action.setBadgeText({ text: next?.text ?? '' }),
+        browser.action.setBadgeText({ text: usingBadge ? fallbackBadge(next) : '' }),
         browser.action.setTitle({
           title: next
-            ? `Faster Connector · ${statusLabel(next.kind)} ${next.text}`
+            ? [
+                'Faster Connector',
+                statusLabel(next.kind),
+                next.percent === undefined ? '' : `${next.percent}%`,
+              ]
+                .filter(Boolean)
+                .join(' · ')
             : 'Faster Connector',
         }),
-        ...(next ? [browser.action.setBadgeBackgroundColor({ color: COLORS[next.kind] })] : []),
+        ...(next && usingBadge
+          ? [browser.action.setBadgeBackgroundColor({ color: COLORS[next.kind] })]
+          : []),
         ...[...mediaCounts].map(([tabId, count]) => renderTab(tabId, count)),
       ]);
     }
-    if (next?.kind === 'active') timer = setTimeout(() => void refresh(), ACTIVE_REFRESH_MS);
+    if (snapshot) {
+      timer = setTimeout(
+        () => void refresh(),
+        next?.kind === 'active' || next?.kind === 'waiting' ? ACTIVE_REFRESH_MS : IDLE_REFRESH_MS,
+      );
+    }
   }
 
   function refresh() {
-    polling ??= refreshBadge().finally(() => {
+    if (polling) {
+      refreshAgain = true;
+      return polling;
+    }
+    polling = (async () => {
+      do {
+        refreshAgain = false;
+        await refreshBadge();
+      } while (refreshAgain);
+    })().finally(() => {
       polling = undefined;
     });
     return polling;

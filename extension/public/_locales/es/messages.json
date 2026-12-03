@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Enviar a Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Limpiar tareas finalizadas"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Se conservarán los archivos descargados."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Eliminar permanentemente los archivos descargados"
+  },
+  "popup_remove_record": {
+    "message": "Eliminar solo el registro de descarga"
+  },
+  "popup_remove_task": {
+    "message": "Eliminar tarea"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Mover los archivos a la papelera"
+  },
+  "popup_remove_failed": {
+    "message": "Error al eliminar tareas"
   }
 }

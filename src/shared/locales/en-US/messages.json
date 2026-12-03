@@ -108,6 +108,12 @@
     "choose-file": "Choose file"
   },
   "preferences": {
+    "task-removal-behavior": "Task removal",
+    "task-removal-confirm": "Confirm every time",
+    "task-removal-record": "Remove record immediately",
+    "task-removal-trash": "Remove task and move files to Trash",
+    "task-removal-permanent": "Remove task and permanently delete files",
+    "undo-changes": "Undo changes",
     "general": "General",
     "downloads": "Downloads",
     "bt": "BitTorrent",

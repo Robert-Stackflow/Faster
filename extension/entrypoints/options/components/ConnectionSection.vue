@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 /** Connection settings section. */
-import { computed } from 'vue';
-import { createElement as el } from 'react';
+import { computed, ref, watch } from 'vue';
+import { createElement as el, type KeyboardEvent } from 'react';
 import PreferenceRow from './PreferenceRow.vue';
 import { Input, NumberInput } from '@robert-stackflow/oneui';
 import { NButton } from 'naive-ui';
@@ -33,10 +33,37 @@ import { useI18n } from '@/shared/i18n/engine';
 
 const { t: i18n } = useI18n();
 
+function editableValue(read: () => string) {
+  const input = ref(read());
+  watch(read, (next, previous) => {
+    if (input.value === previous) input.value = next;
+  });
+  return input;
+}
+
+const hostInput = editableValue(() => props.host);
+const secretInput = editableValue(() => props.secret);
 /** Downloads carry cookies and sign-in headers to whatever machine this names. */
-const hostValid = computed(() => isValidApiHost(props.host));
-const remote = computed(() => hostValid.value && !isLocalApiHost(props.host));
+const hostValid = computed(() => isValidApiHost(hostInput.value.trim()));
+const remote = computed(() => hostValid.value && !isLocalApiHost(hostInput.value.trim()));
 const legacyDesktop = computed(() => props.desktop && legacyDesktopName(props.desktop));
+
+function commitHost() {
+  const host = hostInput.value.trim();
+  hostInput.value = host;
+  if (hostValid.value && host !== props.host) emit('update:host', host);
+}
+
+function commitSecret() {
+  if (secretInput.value !== props.secret) emit('update:secret', secretInput.value);
+}
+
+function commitOnEnter(event: KeyboardEvent<globalThis.HTMLInputElement>) {
+  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+    event.preventDefault();
+    event.currentTarget.blur();
+  }
+}
 </script>
 
 <template>
@@ -52,10 +79,12 @@ const legacyDesktop = computed(() => props.desktop && legacyDesktopName(props.de
             el(Input, {
               id: 'api-host',
               'aria-label': i18n('options_api_host_label'),
-              value: host,
+              value: hostInput,
               placeholder: DEFAULT_API_HOST,
               'aria-invalid': !hostValid,
-              onChange: (e) => emit('update:host', e.currentTarget.value.trim()),
+              onChange: (e) => (hostInput = e.currentTarget.value),
+              onBlur: commitHost,
+              onKeyDown: commitOnEnter,
             })
         "
       />
@@ -85,9 +114,11 @@ const legacyDesktop = computed(() => props.desktop && legacyDesktopName(props.de
               'aria-label': i18n('options_api_secret_label'),
               type: 'password',
               autoComplete: 'off',
-              value: secret,
+              value: secretInput,
               placeholder: i18n('options_api_secret_placeholder'),
-              onChange: (e) => emit('update:secret', e.currentTarget.value),
+              onChange: (e) => (secretInput = e.currentTarget.value),
+              onBlur: commitSecret,
+              onKeyDown: commitOnEnter,
             })
         "
       />
@@ -110,7 +141,7 @@ const legacyDesktop = computed(() => props.desktop && legacyDesktopName(props.de
     </p>
 
     <div class="section__row">
-      <NButton type="primary" :loading="testing" @click="emit('test')">
+      <NButton type="primary" :loading="testing" :disabled="!hostValid" @click="emit('test')">
         <Transition :name="testing ? 'text-swap' : 'text-swap-reverse'" mode="out-in">
           <span v-if="testing" key="testing">
             {{ i18n('options_testing_connection', 'Testing...') }}

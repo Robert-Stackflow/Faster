@@ -68,6 +68,54 @@ describe('DesktopApiClient', () => {
     client = new DesktopApiClient({ port: 29111, secret: 'secret' });
   });
 
+  it('sends authenticated removal choices and requests compact transfer updates', async () => {
+    desktop({
+      '/tasks': () =>
+        Response.json({
+          stat,
+          tasks: [],
+          removal: { confirm: true, deleteFiles: false, permanent: false },
+        }),
+      '/tasks/gid/remove': () => Response.json({ status: 'ok' }),
+      '/tasks/clear-finished': () => Response.json({ status: 'error', error: 'Task changed' }),
+    });
+    const update = await client.getTasks('transfer');
+    expect(update.removal?.confirm).toBe(true);
+    expect(new URL(requestTo('/tasks').url).searchParams.get('view')).toBe('transfer');
+    await client.removeTask('gid', { deleteFiles: true, permanent: false });
+    const removal = requestTo('/tasks/gid/remove');
+    expect(removal.headers.get('Authorization')).toBe('Bearer secret');
+    expect(await jsonBody(removal)).toEqual({ deleteFiles: true, permanent: false });
+    await expect(client.clearFinishedTasks()).rejects.toThrow('Task changed');
+  });
+
+  it('uses the desktop selection and sends the confirmed action explicitly', async () => {
+    desktop({
+      '/tasks': () =>
+        Response.json({
+          stat,
+          tasks: [],
+          removal: { confirm: true, action: 'trash', deleteFiles: true, permanent: false },
+        }),
+      '/tasks/gid/remove': () => Response.json({ status: 'ok' }),
+    });
+    expect((await client.getTasks()).removal?.action).toBe('trash');
+    await client.removeTask('gid', 'permanent');
+    expect(await jsonBody(requestTo('/tasks/gid/remove'))).toEqual({ action: 'permanent' });
+  });
+
+  it('uses the native file commands and reports missing files', async () => {
+    desktop({
+      '/tasks/gid/open': () =>
+        Response.json({ status: 'error', error: 'The download is no longer on disk' }),
+      '/tasks/gid/reveal': () => Response.json({ status: 'ok' }),
+    });
+    await expect(client.openTask('gid')).rejects.toThrow('The download is no longer on disk');
+    await client.revealTask('gid');
+    expect(requestTo('/tasks/gid/open').method).toBe('POST');
+    expect(requestTo('/tasks/gid/reveal').headers.get('Authorization')).toBe('Bearer secret');
+  });
+
   it('preserves the desktop version when its engine is unavailable', async () => {
     const result = await checkConnection({
       ping: async () => ({ product: 'faster', version: '4.0.0' }),

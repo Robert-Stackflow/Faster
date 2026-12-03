@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Wyślij do Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Wyczyść zakończone zadania"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Pobrane pliki zostaną zachowane."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Usuń trwale pobrane pliki"
+  },
+  "popup_remove_record": {
+    "message": "Usuń tylko wpis pobierania"
+  },
+  "popup_remove_task": {
+    "message": "Usuń zadanie"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Przenieś pliki do kosza"
+  },
+  "popup_remove_failed": {
+    "message": "Usuwanie nie powiodło się"
   }
 }

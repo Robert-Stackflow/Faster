@@ -181,7 +181,8 @@ async fn process(app: &AppHandle, text: String, config: &ClipboardConfig) -> Res
             }
         }
     }
-    if !config.auto_download {
+    let behavior = config.behavior();
+    if behavior == downloads::DownloadBehavior::Confirm {
         add_window::route(
             app,
             AddWindowInputs {
@@ -225,7 +226,7 @@ async fn process(app: &AppHandle, text: String, config: &ClipboardConfig) -> Res
     if !tasks.is_empty() {
         log::info!("clipboard: created {} download tasks", tasks.len());
         let _ = app.emit("add-window:submitted", ());
-        add_window::open_progress(app, tasks, false)?;
+        behavior.present(app, || tasks, "clipboard");
     }
     first_error.map_or(Ok(()), Err)
 }
@@ -475,10 +476,7 @@ mod tests {
     }
 
     fn config() -> ClipboardConfig {
-        ClipboardConfig {
-            background: true,
-            ..ClipboardConfig::default()
-        }
+        ClipboardConfig::default()
     }
 
     #[test]
@@ -501,10 +499,8 @@ mod tests {
             &config
         ));
         assert!(!detect("https://example.com/a.zip\nhello", &config));
-        let off = ClipboardConfig {
-            http: false,
-            ..config.clone()
-        };
+        let mut off = config.clone();
+        off.http = false;
         assert!(!detect("https://example.com/a.zip", &off));
     }
 
@@ -587,10 +583,8 @@ mod tests {
                 vec!["https://example.com/b.zip"],
             ]),
         );
-        let no_http = ClipboardConfig {
-            http: false,
-            ..config()
-        };
+        let mut no_http = config();
+        no_http.http = false;
         assert!(!detect(text, &no_http));
     }
 

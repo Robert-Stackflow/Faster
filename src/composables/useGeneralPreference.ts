@@ -32,7 +32,7 @@ export interface GeneralForm {
   // Links picked up from the clipboard.
   clipboardEnable: boolean
   clipboardBackground: boolean
-  clipboardAutoDownload: boolean
+  clipboardDownloadBehavior: AppConfig['clipboard']['downloadBehavior']
   clipboardHttp: boolean
   clipboardSftp: boolean
   clipboardMagnet: boolean
@@ -81,7 +81,7 @@ export function buildGeneralForm(config: AppConfig): GeneralForm {
     lightweightMode: config.lightweightMode,
     clipboardEnable: config.clipboard.enable,
     clipboardBackground: config.clipboard.background,
-    clipboardAutoDownload: config.clipboard.autoDownload,
+    clipboardDownloadBehavior: config.clipboard.downloadBehavior,
     clipboardHttp: config.clipboard.http,
     clipboardSftp: config.clipboard.sftp,
     clipboardMagnet: config.clipboard.magnet,
@@ -101,7 +101,7 @@ export function transformGeneralForStore(form: GeneralForm): Partial<AppConfig> 
   const {
     clipboardEnable,
     clipboardBackground,
-    clipboardAutoDownload,
+    clipboardDownloadBehavior,
     clipboardHttp,
     clipboardSftp,
     clipboardMagnet,
@@ -116,7 +116,7 @@ export function transformGeneralForStore(form: GeneralForm): Partial<AppConfig> 
     clipboard: {
       enable: clipboardEnable,
       background: clipboardBackground,
-      autoDownload: clipboardAutoDownload,
+      downloadBehavior: clipboardDownloadBehavior,
       http: clipboardHttp,
       sftp: clipboardSftp,
       magnet: clipboardMagnet,

@@ -108,6 +108,12 @@
     "choose-file": "اختيار ملف"
   },
   "preferences": {
+    "task-removal-behavior": "حذف المهام",
+    "task-removal-confirm": "التأكيد كل مرة",
+    "task-removal-record": "حذف السجل مباشرة",
+    "task-removal-trash": "حذف المهمة ونقل الملفات إلى سلة المهملات فورًا",
+    "task-removal-permanent": "حذف المهمة والملفات نهائيًا فورًا",
+    "undo-changes": "التراجع عن التغييرات",
     "general": "عام",
     "downloads": "التنزيلات",
     "bt": "BitTorrent",

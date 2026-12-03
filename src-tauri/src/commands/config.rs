@@ -1,8 +1,19 @@
 use crate::engine;
 use crate::error::AppError;
+use crate::services::tasks::removal::{self, RemovalAction, RemovalPolicy};
 use serde_json::Value;
 use tauri::AppHandle;
 use tauri_plugin_store::StoreExt;
+
+#[tauri::command]
+pub(crate) fn task_removal_policy(app: AppHandle) -> Result<RemovalPolicy, AppError> {
+    removal::policy(&app)
+}
+
+#[tauri::command]
+pub(crate) fn remember_task_removal(app: AppHandle, action: RemovalAction) -> Result<(), AppError> {
+    removal::remember(&app, action)
+}
 
 /// Reads the generated engine-option snapshot from `system.json`.
 pub(crate) fn read_engine_config_snapshot(app: AppHandle) -> Result<Value, AppError> {

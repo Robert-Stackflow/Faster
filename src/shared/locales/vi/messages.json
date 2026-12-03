@@ -108,6 +108,12 @@
     "choose-file": "Chọn tệp"
   },
   "preferences": {
+    "task-removal-behavior": "Xóa tác vụ",
+    "task-removal-confirm": "Xác nhận mỗi lần",
+    "task-removal-record": "Xóa ngay bản ghi",
+    "task-removal-trash": "Xóa ngay tác vụ và chuyển tệp vào Thùng rác",
+    "task-removal-permanent": "Xóa ngay tác vụ và xóa vĩnh viễn tệp",
+    "undo-changes": "Hoàn tác thay đổi",
     "general": "Chung",
     "downloads": "Tải xuống",
     "bt": "BitTorrent",

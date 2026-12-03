@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Envia a Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Neteja les tasques finalitzades"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Es conservaran els fitxers baixats."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Suprimeix definitivament els fitxers baixats"
+  },
+  "popup_remove_record": {
+    "message": "Elimina només el registre de baixada"
+  },
+  "popup_remove_task": {
+    "message": "Eliminar tasca"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Mou els fitxers a la paperera"
+  },
+  "popup_remove_failed": {
+    "message": "Error en l'eliminació"
   }
 }

@@ -108,6 +108,12 @@
     "choose-file": "ファイルを選択"
   },
   "preferences": {
+    "task-removal-behavior": "タスクの削除",
+    "task-removal-confirm": "毎回確認する",
+    "task-removal-record": "履歴だけをすぐに削除",
+    "task-removal-trash": "タスクをすぐ削除し、ファイルをゴミ箱に移す",
+    "task-removal-permanent": "タスクとファイルをすぐ完全に削除する",
+    "undo-changes": "変更を元に戻す",
     "general": "一般",
     "downloads": "ダウンロード",
     "bt": "BitTorrent",

@@ -108,6 +108,12 @@
     "choose-file": "Alege fișierul"
   },
   "preferences": {
+    "task-removal-behavior": "Ștergerea sarcinilor",
+    "task-removal-confirm": "Confirmă de fiecare dată",
+    "task-removal-record": "Șterge imediat doar înregistrarea",
+    "task-removal-trash": "Șterge sarcina și mută imediat fișierele în Coș",
+    "task-removal-permanent": "Șterge sarcina și șterge imediat fișierele definitiv",
+    "undo-changes": "Anulează modificările",
     "general": "General",
     "downloads": "Descărcări",
     "bt": "BitTorrent",

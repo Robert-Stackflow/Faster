@@ -1,6 +1,6 @@
 [package]
 name = "faster"
-version = "5.0.1"
+version = "5.0.2"
 description = "Redefining the open-source download manager"
 authors = ["AnInsomniacy"]
 license = "MIT"

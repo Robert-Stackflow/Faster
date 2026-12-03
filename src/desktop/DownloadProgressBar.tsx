@@ -40,7 +40,7 @@ export function DownloadProgressBar({
     )
   return (
     <div
-      className={progressStyles.progress + ' piece-map'}
+      className={progressStyles.progress + ' piece-map task-transfer-progress'}
       role="progressbar"
       aria-label={label}
       aria-valuenow={Math.floor(value)}

@@ -19,8 +19,8 @@ describe('Advanced preference ownership', () => {
 describe('General preference ownership', () => {
   it('persists the flattened clipboard switches as the clipboard object', () => {
     const form = buildGeneralForm(createDefaultAppConfig())
-    const stored = transformGeneralForStore({ ...form, clipboardAutoDownload: false, clipboardSftp: false })
-    expect(stored.clipboard).toMatchObject({ autoDownload: false, sftp: false })
+    const stored = transformGeneralForStore({ ...form, clipboardDownloadBehavior: 'show', clipboardSftp: false })
+    expect(stored.clipboard).toMatchObject({ downloadBehavior: 'show', sftp: false })
     expect(stored).not.toHaveProperty('clipboardSftp')
     expect(stored).not.toHaveProperty('extensionDownloadBehavior')
     expect(stored.taskNotification).toBe(form.taskNotification)

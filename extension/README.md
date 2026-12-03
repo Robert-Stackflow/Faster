@@ -61,6 +61,9 @@ Then load the unpacked extension:
 2. Click **Load Temporary Add-on...**
 3. Select `.output/firefox-mv3/manifest.json`
 
+Settings apply automatically. Connection address and API secret edits apply when
+you leave the field or press Enter.
+
 ## FAQ
 
 <details>

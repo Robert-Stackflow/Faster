@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Naar Faster sturen"
+  },
+  "popup_clear_finished": {
+    "message": "Afgeronde taken wissen"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Gedownloade bestanden blijven behouden."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Gedownloade bestanden definitief verwijderen"
+  },
+  "popup_remove_record": {
+    "message": "Alleen het downloaditem verwijderen"
+  },
+  "popup_remove_task": {
+    "message": "Taak verwijderen"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Bestanden naar de prullenbak verplaatsen"
+  },
+  "popup_remove_failed": {
+    "message": "Verwijderen mislukt"
   }
 }

@@ -108,6 +108,12 @@
     "choose-file": "Elegir archivo"
   },
   "preferences": {
+    "task-removal-behavior": "Eliminación de tareas",
+    "task-removal-confirm": "Confirmar siempre",
+    "task-removal-record": "Eliminar el registro directamente",
+    "task-removal-trash": "Eliminar la tarea y mover los archivos a la papelera",
+    "task-removal-permanent": "Eliminar la tarea y borrar los archivos permanentemente",
+    "undo-changes": "Deshacer cambios",
     "general": "General",
     "downloads": "Descargas",
     "bt": "BitTorrent",

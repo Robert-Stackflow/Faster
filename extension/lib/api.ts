@@ -154,12 +154,23 @@ const DesktopTaskSchema = z.object({
   completedLength: z.string(),
   downloadSpeed: z.string(),
   errorMessage: z.string().optional(),
+  canOpen: z.boolean().optional(),
   pieceProgress: z.array(z.number().int().min(0).max(100)).max(48).optional().catch(undefined),
+});
+
+export const taskRemovalActions = ['record', 'trash', 'permanent'] as const;
+const TaskRemovalActionSchema = z.enum(taskRemovalActions);
+const TaskRemovalPolicySchema = z.object({
+  confirm: z.boolean(),
+  deleteFiles: z.boolean(),
+  permanent: z.boolean(),
+  action: TaskRemovalActionSchema.optional(),
 });
 
 const TasksResponseSchema = z.object({
   stat: StatResponseSchema,
   tasks: z.array(DesktopTaskSchema),
+  removal: TaskRemovalPolicySchema.optional(),
 });
 
 export type { DesktopIdentity, DesktopProduct, DesktopProtocol };
@@ -167,6 +178,11 @@ export type PingResponse = Omit<DesktopIdentity, 'protocol'>;
 export type StatResponse = z.output<typeof StatResponseSchema>;
 export type DesktopTask = z.output<typeof DesktopTaskSchema>;
 export type TasksResponse = z.output<typeof TasksResponseSchema>;
+export type TaskRemovalPolicy = z.output<typeof TaskRemovalPolicySchema>;
+export type TaskRemovalAction = z.output<typeof TaskRemovalActionSchema>;
+export type TaskRemovalChoice =
+  | TaskRemovalAction
+  | Pick<TaskRemovalPolicy, 'deleteFiles' | 'permanent'>;
 type ActionResponse = z.output<typeof ActionResponseSchema>;
 
 // ─── Client ─────────────────────────────────────────────
@@ -359,13 +375,41 @@ export class DesktopApiClient {
     }
   }
 
-  async getTasks(): Promise<TasksResponse> {
+  async getTasks(view?: 'transfer'): Promise<TasksResponse> {
     return this.request(
       'tasks',
       TasksResponseSchema,
-      { method: 'GET', headers: this.authHeaders() },
+      {
+        method: 'GET',
+        headers: this.authHeaders(),
+        ...(view ? { searchParams: { view }, retry: 0 } : {}),
+      },
       'List tasks',
     );
+  }
+
+  async removeTask(gid: string, choice?: TaskRemovalChoice) {
+    await this.runTaskRemoval(`tasks/${encodeURIComponent(gid)}/remove`, choice);
+  }
+
+  async clearFinishedTasks() {
+    await this.runTaskRemoval('tasks/clear-finished');
+  }
+
+  private async runTaskRemoval(path: string, choice?: TaskRemovalChoice) {
+    const result = await this.request(
+      path,
+      ActionResponseSchema,
+      {
+        method: 'POST',
+        headers: this.authHeaders(),
+        json: typeof choice === 'string' ? { action: choice } : (choice ?? {}),
+        timeout: API_HANDOFF_TIMEOUT_MS,
+        retry: 0,
+      },
+      'Remove tasks',
+    );
+    if (result.status !== 'ok') throw new ApiError(result.error || 'Task removal failed');
   }
 
   async pauseTask(gid: string): Promise<ActionResponse> {
@@ -386,13 +430,22 @@ export class DesktopApiClient {
     );
   }
 
-  async revealTask(gid: string): Promise<ActionResponse> {
-    return this.request(
-      `tasks/${encodeURIComponent(gid)}/reveal`,
+  async revealTask(gid: string): Promise<void> {
+    return this.runTaskContentAction(gid, 'reveal', 'Show task in folder');
+  }
+
+  async openTask(gid: string): Promise<void> {
+    return this.runTaskContentAction(gid, 'open', 'Open task file');
+  }
+
+  private async runTaskContentAction(gid: string, action: 'open' | 'reveal', label: string) {
+    const result = await this.request(
+      `tasks/${encodeURIComponent(gid)}/${action}`,
       ActionResponseSchema,
-      { method: 'POST', headers: this.authHeaders() },
-      'Show task in folder',
+      { method: 'POST', headers: this.authHeaders(), retry: 0 },
+      label,
     );
+    if (result.status !== 'ok') throw new ApiError(result.error || `${label} failed`);
   }
 
   async createCapture(id: string) {

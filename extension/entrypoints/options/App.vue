@@ -7,7 +7,7 @@ import {
   loadDesktopMemory,
   loadSnapshot,
   rememberDesktop,
-  saveConnectionConfig,
+  updateConnectionConfig,
   saveDiagnosticSettings,
   saveSiteRules,
   saveSnapshot,
@@ -17,7 +17,6 @@ import {
 } from '@/lib/storage';
 import {
   createDefaultSnapshot,
-  isValidApiHost,
   parseConnectionConfig,
   parseDesktopMemory,
   parseDiagnosticSettings,
@@ -116,8 +115,10 @@ async function persist(key: keyof StorageSnapshot, write: () => Promise<void>) {
 }
 function changeConnection(patch: Partial<StorageSnapshot['connection']>) {
   Object.assign(draft.value.connection, patch);
-  const next = { ...draft.value.connection };
-  if (isValidApiHost(next.host)) void persist('connection', () => saveConnectionConfig(next));
+  void persist('connection', async () => {
+    const connection = await updateConnectionConfig(patch);
+    if (pending.get('connection') === 1) draft.value.connection = connection;
+  });
 }
 function changeSettings(patch: Partial<DownloadSettings>) {
   Object.assign(draft.value.settings, patch);

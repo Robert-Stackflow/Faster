@@ -108,6 +108,12 @@
     "choose-file": "Velg fil"
   },
   "preferences": {
+    "task-removal-behavior": "Fjerning av oppgaver",
+    "task-removal-confirm": "Bekreft hver gang",
+    "task-removal-record": "Fjern bare oppføringen straks",
+    "task-removal-trash": "Fjern oppgaven og flytt filene rett til papirkurven",
+    "task-removal-permanent": "Fjern oppgaven og slett filene permanent",
+    "undo-changes": "Angre endringer",
     "general": "Generelt",
     "downloads": "Nedlastinger",
     "bt": "BitTorrent",

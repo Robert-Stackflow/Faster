@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Αποστολή στο Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Εκκαθάριση τερματισμένων εργασιών"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Τα ληφθέντα αρχεία θα διατηρηθούν."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Οριστική διαγραφή των ληφθέντων αρχείων"
+  },
+  "popup_remove_record": {
+    "message": "Αφαίρεση μόνο της εγγραφής λήψης"
+  },
+  "popup_remove_task": {
+    "message": "Διαγραφή εργασίας"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Μετακίνηση των αρχείων στον κάδο"
+  },
+  "popup_remove_failed": {
+    "message": "Αποτυχία διαγραφής"
   }
 }

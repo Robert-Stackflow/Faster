@@ -108,6 +108,12 @@
     "choose-file": "Tria un fitxer"
   },
   "preferences": {
+    "task-removal-behavior": "Supressió de tasques",
+    "task-removal-confirm": "Confirma cada vegada",
+    "task-removal-record": "Suprimeix només el registre directament",
+    "task-removal-trash": "Suprimeix la tasca i mou els fitxers a la paperera",
+    "task-removal-permanent": "Suprimeix definitivament la tasca i els fitxers",
+    "undo-changes": "Desfés els canvis",
     "general": "General",
     "downloads": "Descàrregues",
     "bt": "BitTorrent",

@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "ارسال به Faster"
+  },
+  "popup_clear_finished": {
+    "message": "پاک‌کردن کارهای پایان‌یافته"
+  },
+  "popup_clear_finished_hint": {
+    "message": "فایل‌های دانلودشده حفظ می‌شوند."
+  },
+  "popup_delete_files_permanent": {
+    "message": "حذف دائمی فایل‌های دانلودشده"
+  },
+  "popup_remove_record": {
+    "message": "فقط حذف سابقهٔ دانلود"
+  },
+  "popup_remove_task": {
+    "message": "حذف وظیفه"
+  },
+  "popup_move_files_to_trash": {
+    "message": "انتقال فایل‌ها به زباله‌دان"
+  },
+  "popup_remove_failed": {
+    "message": "حذف ناموفق بود"
   }
 }

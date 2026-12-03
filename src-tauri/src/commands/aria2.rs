@@ -730,14 +730,14 @@ pub struct BatchDeleteTaskTarget {
 #[serde(rename_all = "camelCase")]
 pub struct BatchTaskFailure {
     gid: String,
-    message: String,
+    pub(crate) message: String,
 }
 
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BatchTaskOperationResult {
     succeeded: Vec<String>,
-    failed: Vec<BatchTaskFailure>,
+    pub(crate) failed: Vec<BatchTaskFailure>,
 }
 
 impl BatchTaskOperationResult {
@@ -915,7 +915,9 @@ pub async fn aria2_delete_task(
     delete_task(&state.0, &history.0, &gid, delete_mode, &protected).await
 }
 
-fn protected_download_directories(app: &AppHandle) -> Result<HashSet<PathBuf>, AppError> {
+pub(crate) fn protected_download_directories(
+    app: &AppHandle,
+) -> Result<HashSet<PathBuf>, AppError> {
     use crate::services::{
         downloads::{category, preferences},
         tasks::files::path_identity,
@@ -928,6 +930,45 @@ fn protected_download_directories(app: &AppHandle) -> Result<HashSet<PathBuf>, A
         )?)));
     }
     Ok(roots)
+}
+
+/// Clear terminal records while leaving live tasks and every file on disk alone.
+pub(crate) async fn clear_finished_tasks(
+    client: &TaskService,
+    history: &Database,
+) -> Result<BatchTaskOperationResult, AppError> {
+    let _mutation = client.mutation.lock().await;
+    let visible = client.tell_task_snapshot(true).await?;
+    let internal = client.tasks.internal_ids().await;
+    let live: HashSet<_> = visible.iter().map(|task| task.gid.as_str()).collect();
+    let records = history.get_records(None).await?;
+    let targets = visible
+        .iter()
+        .filter(|task| is_terminal_download_status(&task.status))
+        .map(|task| (task.gid.as_str(), true))
+        .chain(
+            records
+                .iter()
+                .filter(|record| {
+                    is_terminal_download_status(&record.status)
+                        && !live.contains(record.gid.as_str())
+                        && !internal.contains(&record.gid)
+                })
+                .map(|record| (record.gid.as_str(), false)),
+        );
+    let mut result = BatchTaskOperationResult::default();
+    for (gid, engine_owned) in targets {
+        let operation = async {
+            if engine_owned {
+                client.remove_download_result(gid).await?;
+            }
+            client.tasks.mark_deleted(gid);
+            history.remove_task_records(gid).await
+        }
+        .await;
+        result.record(gid.to_owned(), operation);
+    }
+    Ok(result)
 }
 
 /// Inspect only engine/database-owned paths, never paths supplied by a card.

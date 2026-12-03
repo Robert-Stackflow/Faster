@@ -108,6 +108,12 @@
     "choose-file": "파일 선택"
   },
   "preferences": {
+    "task-removal-behavior": "작업 삭제",
+    "task-removal-confirm": "항상 확인",
+    "task-removal-record": "기록만 즉시 삭제",
+    "task-removal-trash": "작업을 즉시 삭제하고 파일을 휴지통으로 이동",
+    "task-removal-permanent": "작업을 즉시 삭제하고 파일을 영구 삭제",
+    "undo-changes": "변경 사항 되돌리기",
     "general": "일반",
     "downloads": "다운로드",
     "bt": "BitTorrent",

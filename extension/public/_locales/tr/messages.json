@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Faster’a gönder"
+  },
+  "popup_clear_finished": {
+    "message": "Sona eren görevleri temizle"
+  },
+  "popup_clear_finished_hint": {
+    "message": "İndirilen dosyalar korunur."
+  },
+  "popup_delete_files_permanent": {
+    "message": "İndirilen dosyaları kalıcı olarak sil"
+  },
+  "popup_remove_record": {
+    "message": "Yalnızca indirme kaydını kaldır"
+  },
+  "popup_remove_task": {
+    "message": "Görevi sil"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Dosyaları çöp kutusuna taşı"
+  },
+  "popup_remove_failed": {
+    "message": "Silme başarısız"
   }
 }

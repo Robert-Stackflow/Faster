@@ -1,70 +1,90 @@
 <script lang="ts" setup>
-/** Popup task list: progress of each download with pause, resume and show-in-folder. */
+/** Popup task list with transfer controls and shortcuts to downloaded files. */
 import { computed } from 'vue';
 import { createElement as el } from 'react';
 import { EmptyState, IconButton } from '@robert-stackflow/oneui';
 import {
-  Archive,
-  AppWindow,
   CircleCheck,
-  CodeXml,
   Download,
-  File,
-  Film,
+  ExternalLink,
   FolderOpen,
   Pause,
   Play,
+  Trash2,
   type LucideIcon,
 } from 'lucide-react';
+import { fileAppearance } from '@task-ui/fileAppearance';
 import OneControl from '@/shared/components/OneControl.vue';
 import type { DesktopTask } from '@/lib/api';
 import { formatBytes, formatSpeed } from '@/lib/format';
 import { useI18n } from '@/shared/i18n/engine';
 
-type TaskEvent = 'pause' | 'resume' | 'reveal';
+type TaskAction = { id: string; icon: LucideIcon; label: string; run(): void };
 
 const props = defineProps<{
   tasks: DesktopTask[];
   /** Faster runs on another machine, whose folders cannot be shown here. */
   remote?: boolean;
+  canRemove?: boolean;
+  confirmRemoval?: boolean;
+  activeRemoval?: string;
+  removing?: boolean;
 }>();
-const emit = defineEmits<{ pause: [gid: string]; resume: [gid: string]; reveal: [gid: string] }>();
+const emit = defineEmits<{
+  pause: [gid: string];
+  resume: [gid: string];
+  reveal: [gid: string];
+  open: [gid: string];
+  remove: [task: DesktopTask, anchor: globalThis.HTMLButtonElement];
+}>();
 const { t: i18n } = useI18n();
 
 const rows = computed(() =>
   props.tasks.map((task) => ({
     task,
-    mark: fileMark(task.name),
+    mark: fileAppearance(task.name),
     detail: detail(task),
     percent: percent(task),
     transferring: ['active', 'waiting', 'paused'].includes(task.status),
-    action: action(task),
+    actions: actions(task),
   })),
 );
 
-function action(task: DesktopTask): { event: TaskEvent; icon: LucideIcon; label: string } | null {
-  switch (task.status) {
-    case 'active':
-    case 'waiting':
-      return { event: 'pause', icon: Pause, label: i18n('popup_task_pause', 'Pause') };
-    case 'paused':
-      return { event: 'resume', icon: Play, label: i18n('popup_task_resume', 'Resume') };
-    case 'complete':
-      if (props.remote) return null;
-      return {
-        event: 'reveal',
-        icon: FolderOpen,
-        label: i18n('popup_task_reveal', 'Show in folder'),
-      };
-    default:
-      return null;
+function actions(task: DesktopTask): TaskAction[] {
+  const { gid, status, canOpen } = task;
+  const result: TaskAction[] = [];
+  if (status === 'active' || status === 'waiting') {
+    result.push({
+      id: 'pause',
+      icon: Pause,
+      label: i18n('popup_task_pause', 'Pause'),
+      run: () => emit('pause', gid),
+    });
+  } else if (status === 'paused') {
+    result.push({
+      id: 'resume',
+      icon: Play,
+      label: i18n('popup_task_resume', 'Resume'),
+      run: () => emit('resume', gid),
+    });
   }
-}
-
-function run(event: TaskEvent, gid: string): void {
-  if (event === 'pause') emit('pause', gid);
-  else if (event === 'resume') emit('resume', gid);
-  else emit('reveal', gid);
+  if (!props.remote && canOpen) {
+    result.push({
+      id: 'open',
+      icon: ExternalLink,
+      label: i18n('resources_open_file', 'Open file'),
+      run: () => emit('open', gid),
+    });
+  }
+  if (!props.remote && (status === 'complete' || canOpen)) {
+    result.push({
+      id: 'reveal',
+      icon: FolderOpen,
+      label: i18n('popup_task_reveal', 'Show in folder'),
+      run: () => emit('reveal', gid),
+    });
+  }
+  return result;
 }
 
 function percent(task: DesktopTask): number {
@@ -95,15 +115,6 @@ function detail(task: DesktopTask): string {
       return task.errorMessage || i18n('popup_task_failed', 'Failed');
   }
 }
-function fileMark(name: string) {
-  const suffix = name.split('.').pop()?.toLowerCase() || '';
-  if (['html', 'htm', 'json', 'js', 'css', 'xml'].includes(suffix))
-    return { icon: CodeXml, tone: 'code' };
-  if (['zip', '7z', 'rar', 'gz', 'tar'].includes(suffix)) return { icon: Archive, tone: 'archive' };
-  if (['exe', 'msi', 'apk', 'dmg'].includes(suffix)) return { icon: AppWindow, tone: 'app' };
-  if (['mp4', 'mkv', 'webm', 'mov'].includes(suffix)) return { icon: Film, tone: 'media' };
-  return { icon: File, tone: 'file' };
-}
 </script>
 <template>
   <ul v-if="rows.length" class="task-list">
@@ -111,8 +122,8 @@ function fileMark(name: string) {
       <OneControl
         aria-hidden="true"
         class="file-mark"
-        :data-tone="row.mark.tone"
-        :render="() => el(row.mark.icon, { size: 19 })"
+        :data-file-kind="row.mark.kind"
+        :render="() => el(row.mark.icon, { size: 21, strokeWidth: 1.65 })"
       />
       <div class="task-copy">
         <strong :title="row.task.name">{{ row.task.name }}</strong>
@@ -132,7 +143,7 @@ function fileMark(name: string) {
           }}</span>
         </div>
         <div
-          class="task-progress"
+          class="task-progress task-transfer-progress"
           :data-status="row.task.status"
           :class="{ 'task-progress--reserved': !row.transferring }"
           :role="row.transferring ? 'progressbar' : undefined"
@@ -154,22 +165,40 @@ function fileMark(name: string) {
           </template>
         </div>
       </div>
-      <OneControl
-        v-if="row.action"
-        :render="
-          () =>
-            row.action &&
-            el(
-              IconButton,
-              {
-                label: row.action.label,
-                size: 'small',
-                onClick: () => row.action && run(row.action.event, row.task.gid),
-              },
-              el(row.action.icon, { size: 16 }),
-            )
-        "
-      />
+      <div class="task-actions">
+        <OneControl
+          v-for="action in row.actions"
+          :key="action.id"
+          :render="
+            () =>
+              el(
+                IconButton,
+                { label: action.label, size: 'small', onClick: action.run },
+                el(action.icon, { size: 16 }),
+              )
+          "
+        />
+        <OneControl
+          v-if="canRemove"
+          :render="
+            () =>
+              el(
+                IconButton,
+                {
+                  label: i18n('popup_remove_task'),
+                  size: 'small',
+                  disabled: removing,
+                  'aria-haspopup': confirmRemoval ? 'dialog' : undefined,
+                  'aria-expanded': confirmRemoval ? activeRemoval === row.task.gid : undefined,
+                  'aria-controls':
+                    activeRemoval === row.task.gid ? 'popup-task-removal' : undefined,
+                  onClick: (event) => emit('remove', row.task, event.currentTarget),
+                },
+                el(Trash2, { size: 15 }),
+              )
+          "
+        />
+      </div>
     </li>
   </ul>
   <OneControl
@@ -186,11 +215,17 @@ function fileMark(name: string) {
 }
 .task-row {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 32px;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 10px;
   margin-inline: var(--popup-inset);
   padding-block: 13px;
+}
+.task-actions {
+  display: flex;
+  min-width: 32px;
+  justify-content: flex-end;
+  gap: 2px;
 }
 .task-row + .task-row {
   border-top: 1px solid var(--line);
@@ -200,21 +235,6 @@ function fileMark(name: string) {
   place-items: center;
   height: 36px;
   border-radius: 10px;
-  background: var(--soft);
-  color: var(--muted);
-}
-.file-mark[data-tone='code'] {
-  color: light-dark(#995427, #e7a779);
-  background: light-dark(#faeee3, #3c2c23);
-}
-.file-mark[data-tone='app'],
-.file-mark[data-tone='archive'] {
-  color: light-dark(#59558e, #b8b4ec);
-  background: light-dark(#edecf8, #302e41);
-}
-.file-mark[data-tone='media'] {
-  color: light-dark(#396c69, #9acdc6);
-  background: light-dark(#e6f1ed, #253b38);
 }
 .task-copy {
   display: grid;
@@ -259,11 +279,6 @@ function fileMark(name: string) {
   gap: 2px;
   overflow: hidden;
   border-radius: 3px;
-  --piece-color: var(--color-primary, var(--fg));
-}
-.task-progress[data-status='waiting'],
-.task-progress[data-status='paused'] {
-  --piece-color: var(--muted);
 }
 .task-progress--reserved {
   visibility: hidden;
@@ -272,7 +287,7 @@ function fileMark(name: string) {
   flex: 1 1 0;
   background: linear-gradient(
     to var(--progress-direction, right),
-    var(--piece-color) var(--piece-fill),
+    var(--task-progress-color) var(--piece-fill),
     var(--soft) var(--piece-fill)
   );
 }

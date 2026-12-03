@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Gửi đến Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Xóa các tác vụ đã kết thúc"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Các tệp đã tải xuống sẽ được giữ lại."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Xóa vĩnh viễn các tệp đã tải xuống"
+  },
+  "popup_remove_record": {
+    "message": "Chỉ xóa mục tải xuống"
+  },
+  "popup_remove_task": {
+    "message": "Xóa tác vụ"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Chuyển tệp vào Thùng rác"
+  },
+  "popup_remove_failed": {
+    "message": "Xóa thất bại"
   }
 }

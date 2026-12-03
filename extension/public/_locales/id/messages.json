@@ -1278,5 +1278,26 @@
   },
   "page_send": {
     "message": "Kirim ke Faster"
+  },
+  "popup_clear_finished": {
+    "message": "Bersihkan tugas yang telah berakhir"
+  },
+  "popup_clear_finished_hint": {
+    "message": "Berkas unduhan akan tetap disimpan."
+  },
+  "popup_delete_files_permanent": {
+    "message": "Hapus berkas unduhan secara permanen"
+  },
+  "popup_remove_record": {
+    "message": "Hapus catatan unduhan saja"
+  },
+  "popup_remove_task": {
+    "message": "Hapus tugas"
+  },
+  "popup_move_files_to_trash": {
+    "message": "Pindahkan file ke Sampah"
+  },
+  "popup_remove_failed": {
+    "message": "Penghapusan gagal"
   }
 }
